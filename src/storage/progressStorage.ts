@@ -1,0 +1,165 @@
+import type { MisconceptionCode, UnitId } from '../types/learning';
+
+export const PROGRESS_STORAGE_KEY = 'g1_learning_lab_progress_v1';
+export const PROGRESS_SCHEMA_VERSION = 1;
+
+/** Reserved isolated keys for future extensions (never share with progress key) */
+export const FUTURE_EXTENSION_STORAGE_KEYS = {
+  visualAtlas: 'g1_learning_lab_atlas_v1',
+  feynmanLab: 'g1_learning_lab_feynman_v1',
+} as const;
+
+export interface UnitProgressRecord {
+  unlockedStages: number[];
+  stagePlayCounts: Record<number, number>;
+  misconceptionCounts: Record<MisconceptionCode, number>;
+  lastPlayedAt: string | null;
+}
+
+export interface G1LearningProgress {
+  schemaVersion: 1;
+  units: Record<UnitId, UnitProgressRecord>;
+}
+
+const ALL_MISCONCEPTIONS: readonly MisconceptionCode[] = [
+  'hand_swap',
+  'half_next_hour',
+  'half_read_as_six',
+  'period_mismatch',
+  'order_reversed',
+];
+
+export function createEmptyUnitProgress(): UnitProgressRecord {
+  return {
+    unlockedStages: [],
+    stagePlayCounts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+    misconceptionCounts: {
+      hand_swap: 0,
+      half_next_hour: 0,
+      half_read_as_six: 0,
+      period_mismatch: 0,
+      order_reversed: 0,
+    },
+    lastPlayedAt: null,
+  };
+}
+
+export function createEmptyProgress(): G1LearningProgress {
+  return {
+    schemaVersion: PROGRESS_SCHEMA_VERSION,
+    units: {
+      'math-1a-unit09-clock': createEmptyUnitProgress(),
+    },
+  };
+}
+
+function sanitizeUnitRecord(raw: unknown): UnitProgressRecord {
+  const base = createEmptyUnitProgress();
+  if (!raw || typeof raw !== 'object') return base;
+  const obj = raw as Record<string, unknown>;
+
+  if (Array.isArray(obj.unlockedStages)) {
+    const unique = new Set<number>();
+    for (const n of obj.unlockedStages) {
+      if (typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5) {
+        unique.add(n);
+      }
+    }
+    base.unlockedStages = Array.from(unique).sort((a, b) => a - b);
+  }
+
+  if (obj.stagePlayCounts && typeof obj.stagePlayCounts === 'object') {
+    const rawCounts = obj.stagePlayCounts as Record<string, unknown>;
+    for (const s of [1, 2, 3, 4, 5]) {
+      const val = rawCounts[String(s)];
+      if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+        base.stagePlayCounts[s] = Math.floor(val);
+      }
+    }
+  }
+
+  if (obj.misconceptionCounts && typeof obj.misconceptionCounts === 'object') {
+    const rawMisc = obj.misconceptionCounts as Record<string, unknown>;
+    for (const code of ALL_MISCONCEPTIONS) {
+      const val = rawMisc[code];
+      if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+        base.misconceptionCounts[code] = Math.floor(val);
+      }
+    }
+  }
+
+  if (typeof obj.lastPlayedAt === 'string') {
+    base.lastPlayedAt = obj.lastPlayedAt;
+  }
+
+  return base;
+}
+
+export function loadProgress(): G1LearningProgress {
+  try {
+    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) return createEmptyProgress();
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return createEmptyProgress();
+    const record = parsed as Record<string, unknown>;
+    if (record.schemaVersion !== PROGRESS_SCHEMA_VERSION) {
+      return createEmptyProgress();
+    }
+    const unitsRaw = (record.units ?? {}) as Record<string, unknown>;
+    return {
+      schemaVersion: PROGRESS_SCHEMA_VERSION,
+      units: {
+        'math-1a-unit09-clock': sanitizeUnitRecord(unitsRaw['math-1a-unit09-clock']),
+      },
+    };
+  } catch {
+    return createEmptyProgress();
+  }
+}
+
+export function saveProgress(progress: G1LearningProgress): void {
+  try {
+    window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
+  } catch {
+    // Ignore storage quota / private-browsing failures silently
+  }
+}
+
+export function recordStagePlay(unitId: UnitId, stageNumber: 1 | 2 | 3 | 4 | 5): G1LearningProgress {
+  const current = loadProgress();
+  const unit = current.units[unitId];
+  unit.stagePlayCounts[stageNumber] = (unit.stagePlayCounts[stageNumber] ?? 0) + 1;
+  unit.lastPlayedAt = new Date().toISOString();
+  saveProgress(current);
+  return current;
+}
+
+export function recordStageCleared(unitId: UnitId, stageNumber: 1 | 2 | 3 | 4 | 5): G1LearningProgress {
+  const current = loadProgress();
+  const unit = current.units[unitId];
+  if (!unit.unlockedStages.includes(stageNumber)) {
+    unit.unlockedStages = [...unit.unlockedStages, stageNumber].sort((a, b) => a - b);
+  }
+  unit.lastPlayedAt = new Date().toISOString();
+  saveProgress(current);
+  return current;
+}
+
+export function recordMisconception(unitId: UnitId, code: MisconceptionCode): G1LearningProgress {
+  const current = loadProgress();
+  const unit = current.units[unitId];
+  unit.misconceptionCounts[code] = (unit.misconceptionCounts[code] ?? 0) + 1;
+  unit.lastPlayedAt = new Date().toISOString();
+  saveProgress(current);
+  return current;
+}
+
+export function clearProgress(): G1LearningProgress {
+  const fresh = createEmptyProgress();
+  try {
+    window.localStorage.removeItem(PROGRESS_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  return fresh;
+}

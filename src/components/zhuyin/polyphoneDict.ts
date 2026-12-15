@@ -1,0 +1,343 @@
+/**
+ * Official Taiwan MOE / ButTaiwan bpmfvs v1.500 IVS polyphone dictionary.
+ *
+ * Verified directly against `BpmfIansui-Regular.ttf` cmap format 14 &
+ * `phonetic/phonic_table_Z.txt`:
+ * - Index 0 (default reading): plain base Hanzi (DO NOT append U+E01E0, which is blank Zhuyin!)
+ * - Index k >= 1: base Hanzi + String.fromCodePoint(0xE01E0 + k)
+ */
+
+/** 20 Grade-1 high-frequency polyphones required by design_principles.md */
+export const HIGH_FREQUENCY_POLYPHONES = [
+  '數',
+  '長',
+  '還',
+  '著',
+  '了',
+  '的',
+  '地',
+  '得',
+  '發',
+  '重',
+  '覺',
+  '為',
+  '行',
+  '好',
+  '分',
+  '看',
+  '教',
+  '倒',
+  '轉',
+  '差',
+] as const;
+
+/**
+ * Exact reading lists ordered identically to `ButTaiwan/bpmfvs` phonic_table_Z.txt
+ * and `BpmfIansui-Regular.ttf` cmap format 14 UVS selectors.
+ * Neutral tone dot is normalized to leading `˙` (e.g. `˙ㄓㄜ`).
+ */
+export const POLYPHONE_READINGS: Readonly<Record<string, readonly string[]>> = {
+  數: ['ㄕㄨˋ', 'ㄕㄨˇ', 'ㄕㄨㄛˋ', 'ㄘㄨˋ', 'ㄙㄨˋ'],
+  長: ['ㄔㄤˊ', 'ㄓㄤˇ', 'ㄓㄤˋ'],
+  還: ['ㄏㄞˊ', 'ㄏㄨㄢˊ'],
+  著: ['˙ㄓㄜ', 'ㄓㄨˋ', 'ㄓㄠ', 'ㄓㄠˊ', 'ㄓㄨㄛˊ'],
+  了: ['˙ㄌㄜ', 'ㄌㄧㄠˇ'],
+  的: ['˙ㄉㄜ', 'ㄉㄧˊ', 'ㄉㄧˋ'],
+  地: ['ㄉㄧˋ', '˙ㄉㄜ'],
+  得: ['ㄉㄜˊ', '˙ㄉㄜ', 'ㄉㄟˇ'],
+  發: ['ㄈㄚ'],
+  重: ['ㄓㄨㄥˋ', 'ㄔㄨㄥˊ'],
+  覺: ['ㄐㄩㄝˊ', 'ㄐㄧㄠˋ'],
+  為: ['ㄨㄟˊ', 'ㄨㄟˋ'],
+  行: ['ㄒㄧㄥˊ', 'ㄏㄤˊ', 'ㄒㄧㄥˋ', 'ㄏㄤˋ'],
+  好: ['ㄏㄠˇ', 'ㄏㄠˋ'],
+  分: ['ㄈㄣ', 'ㄈㄣˋ'],
+  看: ['ㄎㄢˋ', 'ㄎㄢ'],
+  教: ['ㄐㄧㄠˋ', 'ㄐㄧㄠ'],
+  倒: ['ㄉㄠˋ', 'ㄉㄠˇ'],
+  轉: ['ㄓㄨㄢˇ', 'ㄓㄨㄢˋ'],
+  差: ['ㄔㄚ', 'ㄔㄞ', 'ㄘ', 'ㄘㄨㄛ'],
+  // Additional Grade-1 & Unit 9 polyphones
+  調: ['ㄊㄧㄠˊ', 'ㄉㄧㄠˋ'],
+  樂: ['ㄌㄜˋ', 'ㄩㄝˋ', 'ㄧㄠˋ'],
+  中: ['ㄓㄨㄥ', 'ㄓㄨㄥˋ'],
+  哪: ['ㄋㄚˇ', '˙ㄋㄚ', 'ㄋㄨㄛˊ'],
+  嗎: ['˙ㄇㄚ', 'ㄇㄚˇ'],
+  呢: ['˙ㄋㄜ', 'ㄋㄧˊ'],
+  喔: ['ㄛ', '˙ㄛ', 'ㄨㄛˋ'],
+  會: ['ㄏㄨㄟˋ', 'ㄎㄨㄞˋ', 'ㄏㄨㄟˇ', 'ㄍㄨㄟˋ'],
+  當: ['ㄉㄤ', 'ㄉㄤˋ'],
+  應: ['ㄧㄥ', 'ㄧㄥˋ'],
+  空: ['ㄎㄨㄥ', 'ㄎㄨㄥˋ'],
+  間: ['ㄐㄧㄢ', 'ㄐㄧㄢˋ'],
+  沒: ['ㄇㄟˊ', 'ㄇㄛˋ'],
+  幾: ['ㄐㄧˇ', 'ㄐㄧ'],
+  答: ['ㄉㄚˊ', 'ㄉㄚ'],
+  挑: ['ㄊㄧㄠˇ', 'ㄊㄧㄠ'],
+  正: ['ㄓㄥˋ', 'ㄓㄥ'],
+  晃: ['ㄏㄨㄤˋ', 'ㄏㄨㄤˇ'],
+  號: ['ㄏㄠˋ', 'ㄏㄠˊ'],
+  和: ['ㄏㄜˊ', 'ㄏㄢˋ', 'ㄏㄜˋ', 'ㄏㄨㄛˋ', '˙ㄏㄨㄛ', 'ㄏㄨˊ'],
+  都: ['ㄉㄡ', 'ㄉㄨ'],
+  一: ['ㄧ', 'ㄧˊ', 'ㄧˋ'],
+  不: ['ㄅㄨˋ', 'ㄅㄨˊ', 'ㄈㄡ', 'ㄈㄨ'],
+};
+
+/**
+ * Longest-match phrase dictionary mapping natural Chinese text to explicit reading overrides.
+ * Only non-default readings need IVS injection, while default-reading entries explicitly lock
+ * and document intended pronunciation for compliance auditing.
+ */
+export const PHRASE_POLYPHONE_RULES: Readonly<Record<string, string>> = {
+  // 長 (ㄔㄤˊ vs ㄓㄤˇ)
+  小站長: '小站長[ㄓㄤˇ]',
+  火車站長: '火車站長[ㄓㄤˇ]',
+  站長: '站長[ㄓㄤˇ]',
+  長大: '長[ㄓㄤˇ]大',
+  家長: '家長[ㄓㄤˇ]',
+  長短針: '長[ㄔㄤˊ]短針',
+  長短: '長[ㄔㄤˊ]短',
+  長針: '長[ㄔㄤˊ]針',
+  細長: '細長[ㄔㄤˊ]',
+
+  // 調 (ㄊㄧㄠˊ vs ㄉㄧㄠˋ)
+  調度員: '調[ㄉㄧㄠˋ]度員',
+  調整: '調[ㄊㄧㄠˊ]整',
+
+  // 數 (ㄕㄨˋ vs ㄕㄨˇ)
+  數一數: '數[ㄕㄨˇ]一數[ㄕㄨˇ]',
+  數數: '數[ㄕㄨˇ]數[ㄕㄨˇ]',
+  倒數: '倒[ㄉㄠˋ]數[ㄕㄨˇ]',
+  數學: '數[ㄕㄨˋ]學',
+  數字: '數[ㄕㄨˋ]字',
+  點數: '點數[ㄕㄨˋ]',
+  次數: '次數[ㄕㄨˋ]',
+
+  // 還 (ㄏㄞˊ vs ㄏㄨㄢˊ)
+  還沒: '還[ㄏㄞˊ]沒',
+  還有: '還[ㄏㄞˊ]有',
+  還是: '還[ㄏㄞˊ]是',
+  退還: '退還[ㄏㄨㄢˊ]',
+  還給: '還[ㄏㄨㄢˊ]給',
+
+  // 著 (˙ㄓㄜ vs ㄓㄨˋ / ㄓㄠˊ)
+  指著: '指著[˙ㄓㄜ]',
+  看著: '看著[˙ㄓㄜ]',
+  放著: '放著[˙ㄓㄜ]',
+  帶著: '帶著[˙ㄓㄜ]',
+  跟著: '跟著[˙ㄓㄜ]',
+  著急: '著[ㄓㄠˊ]急',
+  睡著: '睡著[ㄓㄠˊ]',
+
+  // 了 (˙ㄌㄜ vs ㄌㄧㄠˇ)
+  出來了: '出來了[˙ㄌㄜ]',
+  說錯了: '說錯了[˙ㄌㄜ]',
+  答對了: '答對了[˙ㄌㄜ]',
+  排好了: '排好了[˙ㄌㄜ]',
+  撥好了: '撥好了[˙ㄌㄜ]',
+  超過: '超過',
+  過了: '過了[˙ㄌㄜ]',
+  到了: '到了[˙ㄌㄜ]',
+  好了: '好了[˙ㄌㄜ]',
+  錯了: '錯了[˙ㄌㄜ]',
+  走了: '走了[˙ㄌㄜ]',
+  了解: '了[ㄌㄧㄠˇ]解',
+  了不起: '了[ㄌㄧㄠˇ]不起',
+
+  // 的 / 地 / 得
+  慢慢地: '慢慢地[˙ㄉㄜ]',
+  輕輕地: '輕輕地[˙ㄉㄜ]',
+  開心地: '開心地[˙ㄉㄜ]',
+  仔細地: '仔細地[˙ㄉㄜ]',
+  土地: '土地[ㄉㄧˋ]',
+  地方: '地[ㄉㄧˋ]方',
+  覺得: '覺[ㄐㄩㄝˊ]得[˙ㄉㄜ]',
+  記得: '記得[˙ㄉㄜ]',
+  看得懂: '看[ㄎㄢˋ]得[˙ㄉㄜ]懂',
+  走得快: '走得[˙ㄉㄜ]快',
+  獲得: '獲得[ㄉㄜˊ]',
+  得到: '得[ㄉㄜˊ]到',
+  的確: '的[ㄉㄧˊ]確',
+  目的: '目的[ㄉㄧˋ]',
+
+  // 發 (ㄈㄚ)
+  準點發車: '準點發[ㄈㄚ]車',
+  發車: '發[ㄈㄚ]車',
+  出發: '出發[ㄈㄚ]',
+  發生: '發[ㄈㄚ]生',
+  發光: '發[ㄈㄚ]光',
+  發現: '發[ㄈㄚ]現',
+
+  // 重 (ㄓㄨㄥˋ vs ㄔㄨㄥˊ)
+  重排: '重[ㄔㄨㄥˊ]排',
+  重新: '重[ㄔㄨㄥˊ]新',
+  重來: '重[ㄔㄨㄥˊ]來',
+  重疊: '重[ㄔㄨㄥˊ]疊',
+  重複: '重[ㄔㄨㄥˊ]複',
+  重要: '重[ㄓㄨㄥˋ]要',
+
+  // 覺 (ㄐㄩㄝˊ vs ㄐㄧㄠˋ)
+  睡覺: '睡覺[ㄐㄧㄠˋ]',
+  午覺: '午覺[ㄐㄧㄠˋ]',
+  感覺: '感覺[ㄐㄩㄝˊ]',
+
+  // 為 (ㄨㄟˊ vs ㄨㄟˋ)
+  為什麼: '為[ㄨㄟˋ]什麼',
+  因為: '因為[ㄨㄟˋ]',
+  成為: '成為[ㄨㄟˊ]',
+
+  // 行 (ㄒㄧㄥˊ vs ㄏㄤˊ)
+  銀行: '銀行[ㄏㄤˊ]',
+  不行: '不行[ㄒㄧㄥˊ]',
+  行走: '行[ㄒㄧㄥˊ]走',
+  飛行: '飛行[ㄒㄧㄥˊ]',
+  進行: '進行[ㄒㄧㄥˊ]',
+
+  // 好 (ㄏㄠˇ vs ㄏㄠˋ)
+  好奇: '好[ㄏㄠˋ]奇',
+  撥好: '撥好[ㄏㄠˇ]',
+  排好: '排好[ㄏㄠˇ]',
+  剛好: '剛好[ㄏㄠˇ]',
+  好棒: '好[ㄏㄠˇ]棒',
+  好好: '好[ㄏㄠˇ]好[ㄏㄠˇ]',
+  很好: '很好[ㄏㄠˇ]',
+
+  // 分 (ㄈㄣ vs ㄈㄣˋ)
+  分針: '分[ㄈㄣ]針',
+  分鐘: '分[ㄈㄣ]鐘',
+  分辨: '分[ㄈㄣ]辨',
+  分開: '分[ㄈㄣ]開',
+  部分: '部分[ㄈㄣˋ]',
+
+  // 看 (ㄎㄢˋ vs ㄎㄢ)
+  看看: '看[ㄎㄢˋ]看[ㄎㄢˋ]',
+  看錯: '看[ㄎㄢˋ]錯',
+  看反: '看[ㄎㄢˋ]反',
+  看成: '看[ㄎㄢˋ]成',
+  看繪本: '看[ㄎㄢˋ]繪本',
+  看時鐘: '看[ㄎㄢˋ]時鐘',
+  看鐘面: '看[ㄎㄢˋ]鐘面',
+  看守: '看[ㄎㄢ]守',
+
+  // 教 (ㄐㄧㄠˋ vs ㄐㄧㄠ)
+  教室: '教[ㄐㄧㄠˋ]室',
+  教具: '教[ㄐㄧㄠˋ]具',
+  教書: '教[ㄐㄧㄠ]書',
+
+  // 倒 (ㄉㄠˋ vs ㄉㄠˇ)
+  倒退: '倒[ㄉㄠˋ]退',
+  跌倒: '跌倒[ㄉㄠˇ]',
+
+  // 轉 (ㄓㄨㄢˇ vs ㄓㄨㄢˋ)
+  轉動: '轉[ㄓㄨㄢˇ]動',
+  旋轉: '旋轉[ㄓㄨㄢˋ]',
+  轉圈: '轉[ㄓㄨㄢˋ]圈',
+
+  // 差 (ㄔㄚ vs ㄔㄞ)
+  差不多: '差[ㄔㄚ]不多',
+  差別: '差[ㄔㄚ]別',
+  出差: '出差[ㄔㄞ]',
+
+  // 樂 / 喔 / 呢 / 嗎 / 挑 / 答
+  音樂: '音樂[ㄩㄝˋ]',
+  樂園: '樂[ㄌㄜˋ]園',
+  快樂: '快樂[ㄌㄜˋ]',
+  挑戰: '挑[ㄊㄧㄠˇ]戰',
+  答應: '答[ㄉㄚ]應',
+  回答: '回答[ㄉㄚˊ]',
+};
+
+const SORTED_PHRASES = Object.keys(PHRASE_POLYPHONE_RULES).sort((a, b) => b.length - a.length);
+
+/** Normalize neutral tone dot so both `ㄓㄜ˙` and `˙ㄓㄜ` resolve identically. */
+export function normalizeBopomofo(reading: string): string {
+  const trimmed = reading.trim();
+  if (trimmed.endsWith('˙')) {
+    return `˙${trimmed.slice(0, -1)}`;
+  }
+  return trimmed;
+}
+
+/**
+ * Resolve a single Hanzi + target Bopomofo reading to its bpmfvs IVS sequence.
+ * Returns plain base char when reading is index 0 (font default).
+ */
+export function resolveCharWithReading(char: string, reading: string): string {
+  const list = POLYPHONE_READINGS[char];
+  if (!list) return char;
+  const normalized = normalizeBopomofo(reading);
+  const idx = list.indexOf(normalized);
+  if (idx <= 0) {
+    // Index 0 is the built-in default Zhuyin glyph in BpmfIansui.
+    return char;
+  }
+  return char + String.fromCodePoint(0xE01E0 + idx);
+}
+
+const EXPLICIT_TOKEN_RE = /(.)\[([^\]]+)\]/gu;
+
+/**
+ * Convert plain Chinese text (with optional explicit `字[注音]` annotations)
+ * into BpmfIansui IVS text ready for rendering.
+ */
+export function convertToZhuyinIvs(input: string): string {
+  // Step 1: Split around existing explicit `字[注音]` annotations so they are never overwritten
+  const segments: Array<{ raw: string; explicit: boolean }> = [];
+  let cursor = 0;
+  for (const match of input.matchAll(EXPLICIT_TOKEN_RE)) {
+    const start = match.index ?? 0;
+    if (start > cursor) {
+      segments.push({ raw: input.slice(cursor, start), explicit: false });
+    }
+    segments.push({ raw: match[0], explicit: true });
+    cursor = start + match[0].length;
+  }
+  if (cursor < input.length) {
+    segments.push({ raw: input.slice(cursor), explicit: false });
+  }
+
+  // Step 2: Apply longest-match phrase rules to non-explicit text
+  const annotated = segments
+    .map((seg) => {
+      if (seg.explicit) return seg.raw;
+      let out = '';
+      let i = 0;
+      const text = seg.raw;
+      while (i < text.length) {
+        let matched = false;
+        for (const phrase of SORTED_PHRASES) {
+          if (text.startsWith(phrase, i)) {
+            out += PHRASE_POLYPHONE_RULES[phrase];
+            i += phrase.length;
+            matched = true;
+            break;
+          }
+        }
+        if (!matched) {
+          out += text[i];
+          i += 1;
+        }
+      }
+      return out;
+    })
+    .join('');
+
+  // Step 3: Replace all `字[注音]` tokens with exact bpmfvs IVS characters
+  return annotated.replace(EXPLICIT_TOKEN_RE, (_full, char: string, reading: string) =>
+    resolveCharWithReading(char, reading),
+  );
+}
+
+/** Strip explicit `[注音]` brackets and IVS variation selectors for character counting & testing. */
+export function stripZhuyinAnnotations(input: string): string {
+  return input
+    .replace(EXPLICIT_TOKEN_RE, '$1')
+    .replace(/[\u{E01E0}-\u{E01EF}]/gu, '');
+}
+
+/** Count Chinese Hanzi characters in a prompt (excluding digits, spaces, punctuation, brackets). */
+export function countChineseChars(input: string): number {
+  const plain = stripZhuyinAnnotations(input);
+  const matches = plain.match(/[\u4E00-\u9FFF]/g);
+  return matches ? matches.length : 0;
+}
