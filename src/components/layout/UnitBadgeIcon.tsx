@@ -1,0 +1,25 @@
+import type { UnitId } from '../../types/learning';
+import { SportsRaceBadge } from '../../units/math-1a-unit08-subtraction/components/SportsRaceBadges';
+import { TrainBadge } from '../../units/math-1a-unit09-clock/components/TrainBadges';
+
+export interface UnitBadgeIconProps {
+  unitId: UnitId;
+  badgeId: string;
+  unlocked: boolean;
+  sizeClass?: string;
+}
+
+/**
+ * Shared badge icon dispatcher rendering each unit's original pure-vector SVG badge set.
+ */
+export function UnitBadgeIcon({
+  unitId,
+  badgeId,
+  unlocked,
+  sizeClass = 'w-16 h-16',
+}: UnitBadgeIconProps) {
+  if (unitId === 'math-1a-unit08-subtraction') {
+    return <SportsRaceBadge badgeId={badgeId} unlocked={unlocked} sizeClass={sizeClass} />;
+  }
+  return <TrainBadge badgeId={badgeId} unlocked={unlocked} sizeClass={sizeClass} />;
+}

@@ -2,7 +2,7 @@ import type { StageDescriptor, UnitManifest } from '../types/learning';
 import type { UnitProgressRecord } from '../storage/progressStorage';
 import { StageLayout } from '../components/layout/StageLayout';
 import { ZhuyinText } from '../components/zhuyin/ZhuyinText';
-import { TrainBadge } from '../units/math-1a-unit09-clock/components/TrainBadges';
+import { UnitBadgeIcon } from '../components/layout/UnitBadgeIcon';
 
 export interface UnitLobbyPageProps {
   unit: UnitManifest;
@@ -37,7 +37,12 @@ export function UnitLobbyPage({
             : 'bg-white/95 border-amber-300 hover:border-orange-500 hover:bg-amber-50/70'
         }`}
       >
-        <TrainBadge badgeId={stage.badgeId} unlocked={unlocked} sizeClass="w-14 h-14 lg:w-20 lg:h-20" />
+        <UnitBadgeIcon
+          unitId={unit.id}
+          badgeId={stage.badgeId}
+          unlocked={unlocked}
+          sizeClass="w-14 h-14 lg:w-20 lg:h-20"
+        />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center rounded-xl bg-orange-500 px-2.5 py-0.5 text-xs lg:text-sm font-extrabold text-white">
@@ -62,7 +67,7 @@ export function UnitLobbyPage({
 
   return (
     <StageLayout
-      title={`${unit.unitNumberLabel}《${unit.title}》${unit.themeTitle}`}
+      title={`${unit.unitNumberLabel}《${unit.title}》`}
       backLabel="回首頁"
       onBack={onBackHome}
       onOpenParentNotes={onOpenParentNotes}
@@ -70,6 +75,7 @@ export function UnitLobbyPage({
       <div
         className="flex-1 min-h-0 flex flex-col justify-between gap-3.5 max-w-6xl w-full mx-auto"
         data-testid="unit-lobby-page"
+        data-unit-id={unit.id}
       >
         {/* Top Badge Collection Shelf (0 / 5) */}
         <section
@@ -78,7 +84,7 @@ export function UnitLobbyPage({
         >
           <div className="shrink-0">
             <h2 className="text-lg lg:text-xl font-extrabold text-slate-900">
-              <ZhuyinText text="小站長火車徽章架" />
+              <ZhuyinText text={unit.badgeShelfTitle} />
             </h2>
             <p className="text-sm font-bold text-orange-600 font-clock-num">
               {progress.unlockedStages.length} ∕ {unit.stages.length}
@@ -99,7 +105,12 @@ export function UnitLobbyPage({
                   data-testid={`badge-slot-${stage.stageNumber}`}
                   data-unlocked={unlocked ? 'true' : 'false'}
                 >
-                  <TrainBadge badgeId={stage.badgeId} unlocked={unlocked} sizeClass="w-12 h-12 lg:w-14 lg:h-14" />
+                  <UnitBadgeIcon
+                    unitId={unit.id}
+                    badgeId={stage.badgeId}
+                    unlocked={unlocked}
+                    sizeClass="w-12 h-12 lg:w-14 lg:h-14"
+                  />
                   <span className="text-[11px] lg:text-xs font-bold text-slate-700 leading-snug mt-0.5">
                     <ZhuyinText text={stage.badgeName} />
                   </span>
@@ -109,7 +120,7 @@ export function UnitLobbyPage({
           </div>
         </section>
 
-        {/* 5 Railway Station Stage Cards (3 top + 2 bottom centered) */}
+        {/* 5 Stage Cards (3 top + 2 bottom centered) */}
         <section className="flex-1 min-h-0 flex flex-col justify-center gap-3.5">
           <div className="grid grid-cols-3 gap-4">{topStages.map(renderStageCard)}</div>
           <div className="grid grid-cols-2 gap-4 max-w-4xl w-full mx-auto">

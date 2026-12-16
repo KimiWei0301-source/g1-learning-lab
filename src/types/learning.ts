@@ -2,14 +2,23 @@ export type SubjectId = 'math' | 'mandarin' | 'life';
 
 export type ExtensionId = 'visual-atlas' | 'feynman-lab';
 
-export type MisconceptionCode =
+export type Unit09MisconceptionCode =
   | 'hand_swap'
   | 'half_next_hour'
   | 'half_read_as_six'
   | 'period_mismatch'
   | 'order_reversed';
 
-export type UnitId = 'math-1a-unit09-clock';
+export type Unit08MisconceptionCode =
+  | 'keyword_more_add'
+  | 'sub_zero_trap'
+  | 'wrong_op_add_sub'
+  | 'count_off_by_one'
+  | 'story_order_mix';
+
+export type MisconceptionCode = Unit09MisconceptionCode | Unit08MisconceptionCode;
+
+export type UnitId = 'math-1a-unit08-subtraction' | 'math-1a-unit09-clock';
 
 export interface MisconceptionGuide {
   code: MisconceptionCode;
@@ -31,13 +40,16 @@ export interface StageDescriptor {
 }
 
 export interface UnitManifest {
-  id: string;
+  id: UnitId;
   subject: SubjectId;
   gradeLabel: string;
   publisherLabel: string;
   unitNumberLabel: string;
   title: string;
   themeTitle: string;
+  badgeShelfTitle: string;
+  heroBadgeId: string;
+  enterButtonLabel: string;
   available: boolean;
   stages: readonly StageDescriptor[];
 }
