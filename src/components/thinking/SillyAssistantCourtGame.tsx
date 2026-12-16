@@ -14,12 +14,14 @@ export function SillyAssistantCourtGame({
   cards,
   onAttemptWrong,
   onSolved,
+  idleMessage = '看看時鐘，點出說錯的那張廣播牌！',
+  successMessage = '抓到迷糊小助手了！你看得真仔細！',
 }: SillyAssistantCourtProps) {
   const [selectedWrongId, setSelectedWrongId] = useState<string | null>(null);
   const [solvedId, setSolvedId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'idle' | 'hint' | 'success'; message: string }>({
     tone: 'idle',
-    message: '看看時鐘，點出說錯的那張廣播牌！',
+    message: idleMessage,
   });
 
   const handleChoose = (cardId: string) => {
@@ -30,7 +32,7 @@ export function SillyAssistantCourtGame({
     if (card.isSilly) {
       setSolvedId(card.id);
       setSelectedWrongId(null);
-      setFeedback({ tone: 'success', message: '抓到迷糊小助手了！你看得真仔細！' });
+      setFeedback({ tone: 'success', message: successMessage });
       onSolved();
     } else {
       setSelectedWrongId(card.id);

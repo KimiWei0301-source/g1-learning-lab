@@ -19,11 +19,17 @@ export function TwoQuestionGuessGame<T>({
   askFirstHint,
   onAttemptWrong,
   onSolved,
+  idleMessage = '先點下方兩張問題卡問站長，再選出對的列車！',
+  yesFollowupMessage = '站長說「是喔！」再點另一張問題卡吧！',
+  noFollowupMessage = '站長說「不是喔！」再點另一張問題卡吧！',
+  readyToPickMessage = '兩題都問完了！請點亮著的那班列車！',
+  successMessage = '太棒了！你用兩題就找到準點列車！',
+  wrongMisconception = 'hand_swap',
 }: TwoQuestionGuessProps<T>) {
   const [askedIds, setAskedIds] = useState<string[]>([]);
   const [feedback, setFeedback] = useState<{ tone: 'idle' | 'hint' | 'success'; message: string }>({
     tone: 'idle',
-    message: '先點下方兩張問題卡問站長，再選出對的列車！',
+    message: idleMessage,
   });
   const [solved, setSolved] = useState(false);
 
@@ -49,14 +55,12 @@ export function TwoQuestionGuessGame<T>({
     if (nextAsked.length < 2) {
       setFeedback({
         tone: 'idle',
-        message: answerIsYes
-          ? '站長說「是喔！」再點另一張問題卡吧！'
-          : '站長說「不是喔！」再點另一張問題卡吧！',
+        message: answerIsYes ? yesFollowupMessage : noFollowupMessage,
       });
     } else {
       setFeedback({
         tone: 'idle',
-        message: '兩題都問完了！請點亮著的那班列車！',
+        message: readyToPickMessage,
       });
     }
   };
@@ -70,10 +74,10 @@ export function TwoQuestionGuessGame<T>({
 
     if (candidateId === targetId) {
       setSolved(true);
-      setFeedback({ tone: 'success', message: '太棒了！你用兩題就找到準點列車！' });
+      setFeedback({ tone: 'success', message: successMessage });
       onSolved();
     } else {
-      onAttemptWrong('hand_swap');
+      onAttemptWrong(wrongMisconception);
       setFeedback({ tone: 'hint', message: wrongChoiceHint });
     }
   };

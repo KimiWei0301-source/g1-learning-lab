@@ -22,11 +22,18 @@ export interface G1LearningProgress {
 }
 
 const ALL_MISCONCEPTIONS: readonly MisconceptionCode[] = [
+  // Unit 9 (Clock)
   'hand_swap',
   'half_next_hour',
   'half_read_as_six',
   'period_mismatch',
   'order_reversed',
+  // Unit 8 (Subtraction & Applications)
+  'keyword_more_add',
+  'sub_zero_trap',
+  'wrong_op_add_sub',
+  'count_off_by_one',
+  'story_order_mix',
 ];
 
 export function createEmptyUnitProgress(): UnitProgressRecord {
@@ -39,6 +46,11 @@ export function createEmptyUnitProgress(): UnitProgressRecord {
       half_read_as_six: 0,
       period_mismatch: 0,
       order_reversed: 0,
+      keyword_more_add: 0,
+      sub_zero_trap: 0,
+      wrong_op_add_sub: 0,
+      count_off_by_one: 0,
+      story_order_mix: 0,
     },
     lastPlayedAt: null,
   };
@@ -48,6 +60,7 @@ export function createEmptyProgress(): G1LearningProgress {
   return {
     schemaVersion: PROGRESS_SCHEMA_VERSION,
     units: {
+      'math-1a-unit08-subtraction': createEmptyUnitProgress(),
       'math-1a-unit09-clock': createEmptyUnitProgress(),
     },
   };
@@ -95,6 +108,11 @@ function sanitizeUnitRecord(raw: unknown): UnitProgressRecord {
   return base;
 }
 
+/**
+ * Loads g1_learning_lab_progress_v1 with 100% backward compatibility:
+ * legacy payloads containing only `math-1a-unit09-clock` keep all U9 progress intact
+ * while initializing `math-1a-unit08-subtraction` cleanly.
+ */
 export function loadProgress(): G1LearningProgress {
   try {
     const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
@@ -109,6 +127,9 @@ export function loadProgress(): G1LearningProgress {
     return {
       schemaVersion: PROGRESS_SCHEMA_VERSION,
       units: {
+        'math-1a-unit08-subtraction': sanitizeUnitRecord(
+          unitsRaw['math-1a-unit08-subtraction'],
+        ),
         'math-1a-unit09-clock': sanitizeUnitRecord(unitsRaw['math-1a-unit09-clock']),
       },
     };

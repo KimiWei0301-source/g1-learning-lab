@@ -23,6 +23,13 @@ export interface TwoQuestionGuessProps<T> {
   askFirstHint: string;
   onAttemptWrong: (misconception: MisconceptionCode) => void;
   onSolved: () => void;
+  /** Optional unit-themed feedback overrides (defaults preserve Unit 9 behavior) */
+  idleMessage?: string;
+  yesFollowupMessage?: string;
+  noFollowupMessage?: string;
+  readyToPickMessage?: string;
+  successMessage?: string;
+  wrongMisconception?: MisconceptionCode;
 }
 
 export interface SillyAssistantCard {
@@ -40,6 +47,8 @@ export interface SillyAssistantCourtProps {
   cards: readonly [SillyAssistantCard, SillyAssistantCard];
   onAttemptWrong: (misconception: MisconceptionCode) => void;
   onSolved: () => void;
+  idleMessage?: string;
+  successMessage?: string;
 }
 
 export interface ThreeStepOrderItem {
@@ -57,4 +66,10 @@ export interface ThreeStepOrderProps {
   wrongHint: string;
   onAttemptWrong: (misconception: MisconceptionCode) => void;
   onSolved: () => void;
+  /** Optional unit-themed label & misconception overrides (defaults preserve Unit 9 behavior) */
+  slotUnitLabel?: string;
+  idleMessage?: string;
+  readyMessage?: string;
+  successMessage?: string;
+  wrongMisconception?: MisconceptionCode;
 }

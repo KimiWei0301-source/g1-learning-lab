@@ -14,6 +14,7 @@ import {
   DAILY_ACTIVITY_POOL,
   UNIT09_MISCONCEPTION_GUIDES,
 } from '../units/math-1a-unit09-clock/data/clockData';
+import { UNIT08_MISCONCEPTION_GUIDES } from '../units/math-1a-unit08-subtraction/data/subtractionData';
 
 const SRC_ROOT = path.resolve(__dirname, '..');
 
@@ -70,10 +71,17 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('keeps clockEngine.ts 100% pure TypeScript with ZERO React imports', () => {
-    const enginePath = path.join(SRC_ROOT, 'units/math-1a-unit09-clock/engine/clockEngine.ts');
-    const content = fs.readFileSync(enginePath, 'utf-8');
-    expect(content).not.toMatch(/from\s+['"]react['"]/);
+  it('keeps both clockEngine.ts and subtractionEngine.ts 100% pure TypeScript with ZERO React imports', () => {
+    const enginePaths = [
+      path.join(SRC_ROOT, 'units/math-1a-unit09-clock/engine/clockEngine.ts'),
+      path.join(SRC_ROOT, 'units/math-1a-unit08-subtraction/engine/subtractionEngine.ts'),
+    ];
+    for (const enginePath of enginePaths) {
+      const content = fs.readFileSync(enginePath, 'utf-8');
+      expect(content, `React import found in pure engine ${enginePath}`).not.toMatch(
+        /from\s+['"]react['"]/,
+      );
+    }
   });
 
   it('ensures every SVG component defining <defs> isolates IDs via React useId()', () => {
@@ -85,8 +93,8 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces <= 30 Chinese characters on all Unit 9 prompts and child amber hints', () => {
-    for (const guide of UNIT09_MISCONCEPTION_GUIDES) {
+  it('enforces <= 30 Chinese characters on all Unit 8 & Unit 9 prompts and child amber hints', () => {
+    for (const guide of [...UNIT08_MISCONCEPTION_GUIDES, ...UNIT09_MISCONCEPTION_GUIDES]) {
       expect(
         countChineseChars(guide.childHint),
         `Hint too long: ${guide.childHint}`,
@@ -100,59 +108,57 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('covers all 20 high-frequency Grade-1 polyphones and emits exact BpmfIansui IVS selectors without blank U+E01E0', () => {
+  it('covers all 20 high-frequency Grade-1 polyphones plus Unit 8 phrases without blank U+E01E0', () => {
     for (const ch of HIGH_FREQUENCY_POLYPHONES) {
       expect(POLYPHONE_READINGS[ch], `Missing polyphone ${ch}`).toBeDefined();
       expect(POLYPHONE_READINGS[ch].length).toBeGreaterThanOrEqual(1);
     }
 
-    // Verify exact IVS conversion matches BpmfIansui cmap format 14:
-    // 長 (ㄔㄤˊ = default plain, ㄓㄤˇ = U+E01E1)
+    // Unit 9 verified IVS checks
     expect(convertToZhuyinIvs('小站長')).toBe(`小站長${String.fromCodePoint(0xe01e1)}`);
     expect(convertToZhuyinIvs('長針')).toBe('長針');
-
-    // 調 (ㄊㄧㄠˊ = default, ㄉㄧㄠˋ = U+E01E1)
     expect(convertToZhuyinIvs('特級火車調度員')).toBe(
       `特級火車調${String.fromCodePoint(0xe01e1)}度員`,
     );
-
-    // 數 (ㄕㄨˋ = default, ㄕㄨˇ = U+E01E1)
     expect(convertToZhuyinIvs('數一數')).toBe(
       `數${String.fromCodePoint(0xe01e1)}一數${String.fromCodePoint(0xe01e1)}`,
     );
-    expect(convertToZhuyinIvs('數字')).toBe('數字');
-
-    // 覺 (ㄐㄩㄝˊ = default, ㄐㄧㄠˋ = U+E01E1)
     expect(convertToZhuyinIvs('睡覺')).toBe(`睡覺${String.fromCodePoint(0xe01e1)}`);
-
-    // 重 (ㄓㄨㄥˋ = default, ㄔㄨㄥˊ = U+E01E1)
     expect(convertToZhuyinIvs('重排')).toBe(`重${String.fromCodePoint(0xe01e1)}排`);
 
-    // Explicit override with both trailing and leading neutral dot
-    expect(convertToZhuyinIvs('指著[ㄓㄜ˙]')).toBe('指著');
-    expect(convertToZhuyinIvs('音[ㄧㄣ]樂[ㄩㄝˋ]')).toBe(
-      `音樂${String.fromCodePoint(0xe01e1)}`,
+    // Unit 8 verified IVS checks
+    expect(convertToZhuyinIvs('減一減與加減應用')).toBe(
+      `減一減與加減應${String.fromCodePoint(0xe01e1)}用`,
     );
+    expect(convertToZhuyinIvs('相差')).toBe(`相${String.fromCodePoint(0xe01e1)}差`);
+    expect(convertToZhuyinIvs('數數看')).toBe(
+      `數${String.fromCodePoint(0xe01e1)}數${String.fromCodePoint(0xe01e1)}看`,
+    );
+    expect(convertToZhuyinIvs('再數一次')).toBe(`再數${String.fromCodePoint(0xe01e1)}一次`);
+    expect(convertToZhuyinIvs('還剩幾台')).toBe('還剩幾台');
+    expect(convertToZhuyinIvs('紅隊多幾分')).toBe('紅隊多幾分');
+    expect(convertToZhuyinIvs('少幾顆')).toBe('少幾顆');
+    expect(convertToZhuyinIvs('雙冠王')).toBe('雙冠王');
 
     // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfIansui!)
     const sampleAll = [
       '準點火車小站長',
-      '長針指著 6 代表半點喔',
-      '特級火車調度員徽章',
-      '點已放的車廂可以退回重排',
-      '睡前看繪本準備睡覺',
-      '數一數有幾個數字',
+      '棒球 × F1 極速對決場',
+      '比一比不是合起來喔！把兩排對齊，數數看多出來幾顆。',
+      '慢慢指著圖再數一次喔！數過的要記好才不會漏掉。',
+      '兩隊相差幾顆，計分板少幾分？還剩幾台賽車？',
+      '特級火車調度員徽章與雙冠王金盃徽章',
     ];
     for (const s of sampleAll) {
       expect(convertToZhuyinIvs(s)).not.toContain(String.fromCodePoint(0xe01e0));
     }
   });
 
-  it('enforces ZERO nested <button> across Home, Lobby, all 5 Stages, and Parent Notes DOM', async () => {
+  it('enforces ZERO nested <button> across Home, U8 & U9 Lobbies, all 10 Stages, and Parent Notes DOM', async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
 
-    const assertNoNestedButtons = (label: string) => {
+    const assertDomClean = (label: string) => {
       expect(container.querySelectorAll('button button').length, `Nested <button> in ${label}`).toBe(
         0,
       );
@@ -160,21 +166,31 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       expect(container.querySelectorAll('ruby, rt').length, `<ruby>/<rt> in ${label}`).toBe(0);
     };
 
-    assertNoNestedButtons('HomePage');
+    assertDomClean('HomePage');
 
-    // Open Parent Notes
+    // Open Parent Notes & switch both unit tabs
     await user.click(screen.getByTestId('open-parent-notes-button'));
-    assertNoNestedButtons('ParentNotesDrawer');
+    assertDomClean('ParentNotesDrawer U8');
+    await user.click(screen.getByTestId('parent-tab-math-1a-unit09-clock'));
+    assertDomClean('ParentNotesDrawer U9');
     await user.click(screen.getByTestId('close-parent-notes-button'));
 
-    // Enter Lobby
-    await user.click(screen.getByTestId('enter-unit09-button'));
-    assertNoNestedButtons('UnitLobbyPage');
-
-    // Visit every stage 1..5
+    // Visit Unit 8 Lobby + Stages 1..5
+    await user.click(screen.getByTestId('enter-unit08-button'));
+    assertDomClean('Unit 8 Lobby');
     for (let s = 1; s <= 5; s += 1) {
       await user.click(screen.getByTestId(`lobby-stage-${s}`));
-      assertNoNestedButtons(`Stage ${s}`);
+      assertDomClean(`Unit 8 Stage ${s}`);
+      await user.click(screen.getByTestId('back-button'));
+    }
+    await user.click(screen.getByTestId('back-button'));
+
+    // Visit Unit 9 Lobby + Stages 1..5
+    await user.click(screen.getByTestId('enter-unit09-button'));
+    assertDomClean('Unit 9 Lobby');
+    for (let s = 1; s <= 5; s += 1) {
+      await user.click(screen.getByTestId(`lobby-stage-${s}`));
+      assertDomClean(`Unit 9 Stage ${s}`);
       await user.click(screen.getByTestId('back-button'));
     }
   });

@@ -16,6 +16,11 @@ export function ThreeStepOrderGame({
   wrongHint,
   onAttemptWrong,
   onSolved,
+  slotUnitLabel = '號車廂',
+  idleMessage = '點圖卡放進車廂，點已放的車廂可以退回重排！',
+  readyMessage = '排好三節車廂後，按「開車檢查！」',
+  successMessage = '班車順序排得完全正確！準時出發！',
+  wrongMisconception = 'order_reversed',
 }: ThreeStepOrderProps) {
   const [slots, setSlots] = useState<[string | null, string | null, string | null]>([
     null,
@@ -25,7 +30,7 @@ export function ThreeStepOrderGame({
   const [solved, setSolved] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'idle' | 'hint' | 'success'; message: string }>({
     tone: 'idle',
-    message: '點圖卡放進車廂，點已放的車廂可以退回重排！',
+    message: idleMessage,
   });
 
   const placedIds = new Set(slots.filter((id): id is string => id !== null));
@@ -39,7 +44,7 @@ export function ThreeStepOrderGame({
     nextSlots[nextEmptyIdx] = itemId;
     setSlots(nextSlots);
     if (feedback.tone === 'hint') {
-      setFeedback({ tone: 'idle', message: '排好三節車廂後，按「開車檢查！」' });
+      setFeedback({ tone: 'idle', message: readyMessage });
     }
   };
 
@@ -58,10 +63,10 @@ export function ThreeStepOrderGame({
 
     if (isCorrect) {
       setSolved(true);
-      setFeedback({ tone: 'success', message: '班車順序排得完全正確！準時出發！' });
+      setFeedback({ tone: 'success', message: successMessage });
       onSolved();
     } else {
-      onAttemptWrong('order_reversed');
+      onAttemptWrong(wrongMisconception);
       setFeedback({ tone: 'hint', message: wrongHint });
     }
   };
@@ -103,7 +108,7 @@ export function ThreeStepOrderGame({
         })}
       </div>
 
-      {/* Middle row: 3 train car slots (1 -> 2 -> 3) */}
+      {/* Middle row: 3 slots (1 -> 2 -> 3) */}
       <div className="flex-1 min-h-0 flex items-center justify-center max-w-5xl w-full mx-auto">
         <div className="w-full grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-2">
           {([0, 1, 2] as const).map((slotIdx) => {
@@ -126,7 +131,7 @@ export function ThreeStepOrderGame({
                 >
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/90 px-2.5 py-0.5 text-xs lg:text-sm font-extrabold text-amber-950">
                     <span className="font-clock-num">{slotIdx + 1}</span>
-                    <ZhuyinText text="號車廂" />
+                    <ZhuyinText text={slotUnitLabel} />
                   </span>
                   {placedItem ? (
                     <>

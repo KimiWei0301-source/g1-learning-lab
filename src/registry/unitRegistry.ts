@@ -1,4 +1,4 @@
-import type { ExtensionManifest, SubjectId, UnitManifest } from '../types/learning';
+import type { ExtensionManifest, SubjectId, UnitId, UnitManifest } from '../types/learning';
 import { FUTURE_EXTENSION_STORAGE_KEYS } from '../storage/progressStorage';
 
 export interface SubjectInfo {
@@ -13,7 +13,7 @@ export const SUBJECT_CATALOG: readonly SubjectInfo[] = [
   {
     id: 'math',
     title: '數學樂園',
-    tagline: '認識鐘錶與數字魔法',
+    tagline: '加減對決與認識鐘錶',
     accentClass: 'border-amber-300 bg-amber-50/90',
     badgeBgClass: 'bg-amber-500 text-white',
   },
@@ -35,6 +35,66 @@ export const SUBJECT_CATALOG: readonly SubjectInfo[] = [
 
 export const UNIT_REGISTRY: readonly UnitManifest[] = [
   {
+    id: 'math-1a-unit08-subtraction',
+    subject: 'math',
+    gradeLabel: '一上',
+    publisherLabel: '南一版',
+    unitNumberLabel: '第 8 單元',
+    title: '減一減與加減應用',
+    themeTitle: '棒球 × F1 極速對決場',
+    badgeShelfTitle: '極速對決徽章架',
+    heroBadgeId: 'checkered-flag',
+    enterButtonLabel: '進入對決場出發！',
+    available: true,
+    stages: [
+      {
+        stageNumber: 1,
+        id: 'u8-stage-1-f1-pit',
+        title: 'F1 維修站出車',
+        subtitle: '點賽車開走算還剩幾台',
+        badgeId: 'checkered-flag',
+        badgeName: '極速方格旗徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 2,
+        id: 'u8-stage-2-baseball-compare',
+        title: '棒球排隊比一比',
+        subtitle: '一對一對齊比多和少',
+        badgeId: 'baseball',
+        badgeName: '紅白縫線棒球徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 3,
+        id: 'u8-stage-3-zero-equation',
+        title: '神奇的 0 與減法算式',
+        subtitle: '看圖選出對的減法算式',
+        badgeId: 'bat-trophy',
+        badgeName: '金色球棒獎盃徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 4,
+        id: 'u8-stage-4-add-sub-referee',
+        title: '加減大裁判',
+        subtitle: '判斷什麼時候用加或減',
+        badgeId: 'referee-whistle',
+        badgeName: '裁判金哨徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 5,
+        id: 'u8-stage-5-sports-thinking',
+        title: '棒球 × F1 思維挑戰室',
+        subtitle: '三大加減桌遊大挑戰',
+        badgeId: 'double-crown',
+        badgeName: '雙冠王金盃徽章',
+        questionCount: 3,
+      },
+    ],
+  },
+  {
     id: 'math-1a-unit09-clock',
     subject: 'math',
     gradeLabel: '一上',
@@ -42,6 +102,9 @@ export const UNIT_REGISTRY: readonly UnitManifest[] = [
     unitNumberLabel: '第 9 單元',
     title: '讀鐘錶',
     themeTitle: '準點火車小站長',
+    badgeShelfTitle: '小站長火車徽章架',
+    heroBadgeId: 'station-clock',
+    enterButtonLabel: '進入車站出發！',
     available: true,
     stages: [
       {
@@ -110,6 +173,10 @@ export const EXTENSION_REGISTRY: readonly ExtensionManifest[] = [
   },
 ] as const;
 
-export function getUnitManifest(unitId: string): UnitManifest | undefined {
-  return UNIT_REGISTRY.find((u) => u.id === unitId);
+export function getUnitManifest(unitId: UnitId): UnitManifest {
+  const found = UNIT_REGISTRY.find((u) => u.id === unitId);
+  if (!found) {
+    throw new Error(`Unknown unitId: ${unitId}`);
+  }
+  return found;
 }

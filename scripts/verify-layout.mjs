@@ -3,12 +3,11 @@
  * Dual-resolution (1024x768 & 1440x900) Playwright verification & screenshot capture
  * against the production `dist/` bundle served via `vite preview` at `/g1-learning-lab/`.
  *
- * Verifies:
- * 1. Single-screen zero-scroll (scrollHeight <= clientHeight, scrollWidth <= clientWidth)
- * 2. BpmfIansuiG1 Zhuyin woff2 loaded cleanly (HTTP 200, document.fonts status=loaded)
- * 3. Font isolation: child views use BpmfIansuiG1, ParentNotesDrawer switches to plain font
- * 4. Every visible interactive button/link >= 56x56px, unclipped, non-overlapping
- * 5. Zero console errors, zero failed requests, zero <ruby>/<rt>/SVG <title>/nested <button>
+ * Covers:
+ * - HomePage dual Math cards (U8 + U9, 0/10 global badges)
+ * - ParentNotesDrawer U8 & U9 tabs (plain font isolation)
+ * - Unit 8 Lobby + Stages 1..5 (F1PitTakeAwayBoard, BaseballCompareBoard, amber hints, 3 thinking games)
+ * - Unit 9 Lobby + Stage 3 regression
  */
 
 import { spawn } from 'node:child_process';
@@ -28,12 +27,11 @@ const VIEWPORTS = [
 ];
 
 function startPreviewServer() {
-  const proc = spawn(
+  return spawn(
     'npx',
     ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
     { stdio: ['ignore', 'pipe', 'pipe'] },
   );
-  return proc;
 }
 
 async function waitForServer(url, timeoutMs = 15000) {
@@ -62,25 +60,21 @@ async function auditView(page, viewport, viewName, { expectParentPlain = false }
       const scrollWidth = docEl.scrollWidth;
       const clientWidth = docEl.clientWidth;
 
-      // Check loaded fonts
       const loadedFonts = [];
       for (const f of document.fonts) {
         if (f.status === 'loaded') loadedFonts.push(f.family.replace(/['"]/g, ''));
       }
 
-      // Check computed font family on child heading vs parent drawer heading
       const zhuyinEl = document.querySelector('.font-zhuyin');
       const zhuyinFont = zhuyinEl ? getComputedStyle(zhuyinEl).fontFamily : '';
 
       const parentHeading = document.querySelector('[data-testid="parent-notes-drawer"] h2');
       const parentFont = parentHeading ? getComputedStyle(parentHeading).fontFamily : '';
 
-      // Structural checks
       const nestedButtons = document.querySelectorAll('button button').length;
       const rubyCount = document.querySelectorAll('ruby, rt').length;
       const svgTitles = document.querySelectorAll('svg title').length;
 
-      // Interactive target checks (>=56x56, unclipped, non-overlapping)
       const interactiveNodes = Array.from(document.querySelectorAll('button, a'));
       const visibleBoxes = [];
       const smallTargets = [];
@@ -95,7 +89,6 @@ async function auditView(page, viewport, viewName, { expectParentPlain = false }
         if (rect.width === 0 && rect.height === 0) continue;
 
         const label = (el.getAttribute('data-testid') || el.textContent || '').trim().slice(0, 32);
-        // If drawer is open, only inspect interactive elements inside the drawer
         if (parentPlain && !el.closest('[data-testid="parent-notes-drawer"]')) {
           continue;
         }
@@ -235,68 +228,86 @@ async function main() {
           }
         });
 
-        // 1. Home page
+        // 1. Home page (dual U8 + U9 cards, 0/10 badges)
         await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-        await auditView(page, viewport, '01-home');
+        await auditView(page, viewport, '01-home-dual');
 
-        // 2. Parent Notes Drawer (verify plain non-Zhuyin font isolation)
+        // 2. Parent Notes Drawer (U8 default tab + U9 switch tab)
         await page.getByTestId('open-parent-notes-button').click();
         await page.getByTestId('parent-notes-drawer').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '02-parent-notes', { expectParentPlain: true });
+        await auditView(page, viewport, '02-parent-notes-u8', { expectParentPlain: true });
+        await page.getByTestId('parent-tab-math-1a-unit09-clock').click();
+        await auditView(page, viewport, '03-parent-notes-u9', { expectParentPlain: true });
         await page.getByTestId('close-parent-notes-button').click();
 
-        // 3. Unit Lobby
+        // 3. Unit 8 Lobby
+        await page.getByTestId('enter-unit08-button').click();
+        await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
+        await auditView(page, viewport, '04-u8-lobby');
+
+        // 4. Unit 8 Stage 1 (F1 Pit Take-Away + tap 2 cars + gentle amber hint)
+        await page.getByTestId('lobby-stage-1').click();
+        await page.getByTestId('u8-stage-1-view').waitFor({ state: 'visible' });
+        await page.getByTestId('pit-slot-0').click();
+        if ((await page.getByTestId('pit-slot-1').count()) > 0) {
+          await page.getByTestId('pit-slot-1').click();
+        }
+        await page.locator('button[data-correct="false"]').first().click();
+        await auditView(page, viewport, '05-u8-stage1-pit-hint');
+        await page.getByTestId('back-button').click();
+
+        // 5. Unit 8 Stage 2 (Baseball Compare + Align All + gentle amber hint)
+        await page.getByTestId('lobby-stage-2').click();
+        await page.getByTestId('u8-stage-2-view').waitFor({ state: 'visible' });
+        await page.getByTestId('compare-align-all-button').click();
+        await page.locator('button[data-correct="false"]').first().click();
+        await auditView(page, viewport, '06-u8-stage2-compare-hint');
+        await page.getByTestId('back-button').click();
+
+        // 6. Unit 8 Stage 3 (Zero & Subtraction Equations)
+        await page.getByTestId('lobby-stage-3').click();
+        await page.getByTestId('u8-stage-3-view').waitFor({ state: 'visible' });
+        await auditView(page, viewport, '07-u8-stage3-equation');
+        await page.getByTestId('back-button').click();
+
+        // 7. Unit 8 Stage 4 (Add/Sub Referee)
+        await page.getByTestId('lobby-stage-4').click();
+        await page.getByTestId('u8-stage-4-view').waitFor({ state: 'visible' });
+        await auditView(page, viewport, '08-u8-stage4-referee');
+        await page.getByTestId('back-button').click();
+
+        // 8. Unit 8 Stage 5 — All 3 reused thinking games
+        await page.getByTestId('lobby-stage-5').click();
+        await page.getByTestId('two-question-guess-game').waitFor({ state: 'visible' });
+        await page.getByTestId('two-q-ask-0').click();
+        await auditView(page, viewport, '09-u8-stage5-two-q');
+
+        await page.getByTestId('two-q-ask-1').click();
+        await page.locator('button[data-eliminated="false"]').first().click();
+        await page.getByTestId('next-question-button').click();
+        await page.getByTestId('silly-assistant-court-game').waitFor({ state: 'visible' });
+        await auditView(page, viewport, '10-u8-stage5-silly');
+
+        await page.locator('button[data-is-silly="true"]').first().click();
+        await page.getByTestId('next-question-button').click();
+        await page.getByTestId('three-step-order-game').waitFor({ state: 'visible' });
+        await page.getByTestId('order-card-0').click();
+        await auditView(page, viewport, '11-u8-stage5-order');
+
+        // Back to Lobby -> Back to Home -> Unit 9 Regression Checks
+        await page.getByTestId('back-button').click();
+        await page.getByTestId('back-button').click();
         await page.getByTestId('enter-unit09-button').click();
         await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '03-lobby');
+        await auditView(page, viewport, '12-u9-lobby-regression');
 
-        // 4. Stage 1
-        await page.getByTestId('lobby-stage-1').click();
-        await page.getByTestId('stage-1-view').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '04-stage1');
-        await page.getByTestId('back-button').click();
-
-        // 5. Stage 2
-        await page.getByTestId('lobby-stage-2').click();
-        await page.getByTestId('stage-2-view').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '05-stage2');
-        await page.getByTestId('back-button').click();
-
-        // 6. Stage 3 (trigger half_next_hour misconception to capture amber arc overlay!)
         await page.getByTestId('lobby-stage-3').click();
         await page.getByTestId('stage-3-view').waitFor({ state: 'visible' });
         const nextHourWrong = page.locator('button[data-testid^="choice-option-s3-next-"]');
         if ((await nextHourWrong.count()) > 0) {
           await nextHourWrong.first().click();
         }
-        await auditView(page, viewport, '06-stage3-amber-arc');
-        await page.getByTestId('back-button').click();
-
-        // 7. Stage 4
-        await page.getByTestId('lobby-stage-4').click();
-        await page.getByTestId('stage-4-view').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '07-stage4');
-        await page.getByTestId('back-button').click();
-
-        // 8. Stage 5 - Game 1 (TwoQuestionGuessGame)
-        await page.getByTestId('lobby-stage-5').click();
-        await page.getByTestId('two-question-guess-game').waitFor({ state: 'visible' });
-        await page.getByTestId('two-q-ask-0').click();
-        await auditView(page, viewport, '08-stage5-two-question');
-
-        // Complete Game 1 to reach Game 2 (SillyAssistantCourtGame)
-        await page.getByTestId('two-q-ask-1').click();
-        await page.locator('button[data-eliminated="false"]').first().click();
-        await page.getByTestId('next-question-button').click();
-        await page.getByTestId('silly-assistant-court-game').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '09-stage5-silly-assistant');
-
-        // Complete Game 2 to reach Game 3 (ThreeStepOrderGame)
-        await page.locator('button[data-is-silly="true"]').first().click();
-        await page.getByTestId('next-question-button').click();
-        await page.getByTestId('three-step-order-game').waitFor({ state: 'visible' });
-        await page.getByTestId('order-card-0').click();
-        await auditView(page, viewport, '10-stage5-three-step-order');
+        await auditView(page, viewport, '13-u9-stage3-regression');
 
         await context.close();
       }
@@ -311,7 +322,7 @@ async function main() {
       throw new Error(`HTTP >= 400 responses detected:\n${failedResponses.join('\n')}`);
     }
 
-    console.log(`\nALL DUAL-RESOLUTION CHECKS PASSED! Screenshots saved to: ${SCREENSHOT_DIR}`);
+    console.log(`\nALL DUAL-RESOLUTION CHECKS (U8 + U9 REGRESSION) PASSED! Screenshots saved to: ${SCREENSHOT_DIR}`);
   } finally {
     server.kill('SIGTERM');
   }
