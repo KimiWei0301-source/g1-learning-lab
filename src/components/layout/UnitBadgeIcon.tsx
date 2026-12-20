@@ -1,5 +1,6 @@
 import type { UnitId } from '../../types/learning';
 import { DinoBadge } from '../../units/math-1a-unit06-addition/components/DinoBadges';
+import { ShapeBadge } from '../../units/math-1a-unit07-shapes/components/ShapeBadges';
 import { SportsRaceBadge } from '../../units/math-1a-unit08-subtraction/components/SportsRaceBadges';
 import { TrainBadge } from '../../units/math-1a-unit09-clock/components/TrainBadges';
 
@@ -21,6 +22,9 @@ export function UnitBadgeIcon({
 }: UnitBadgeIconProps) {
   if (unitId === 'math-1a-unit06-addition') {
     return <DinoBadge badgeId={badgeId} unlocked={unlocked} sizeClass={sizeClass} />;
+  }
+  if (unitId === 'math-1a-unit07-shapes') {
+    return <ShapeBadge badgeId={badgeId} unlocked={unlocked} sizeClass={sizeClass} />;
   }
   if (unitId === 'math-1a-unit08-subtraction') {
     return <SportsRaceBadge badgeId={badgeId} unlocked={unlocked} sizeClass={sizeClass} />;

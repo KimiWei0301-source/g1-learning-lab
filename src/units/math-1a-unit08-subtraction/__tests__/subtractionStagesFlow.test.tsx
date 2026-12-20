@@ -9,7 +9,7 @@ describe('Unit 8 Subtraction: Full 5-stage flow, manipulatives, U9 backward comp
     window.localStorage.clear();
   });
 
-  it('preserves legacy U9-only localStorage records, completes all 5 U8 stages with manipulatives & amber hints, upgrades global badges to 8/15, and verifies multi-unit Parent Notes', async () => {
+  it('preserves legacy U9-only localStorage records, completes all 5 U8 stages with manipulatives & amber hints, upgrades global badges to 8/20, and verifies multi-unit Parent Notes', async () => {
     // Seed a LEGACY U9-only progress payload (no math-1a-unit08-subtraction entry)
     window.localStorage.setItem(
       PROGRESS_STORAGE_KEY,
@@ -35,12 +35,13 @@ describe('Unit 8 Subtraction: Full 5-stage flow, manipulatives, U9 backward comp
     const user = userEvent.setup();
     render(<App />);
 
-    // Home page shows ALL THREE Math cards side-by-side and global 3 / 15 badges
+    // Home page shows ALL FOUR Math cards (2x2) and global 3 / 20 badges
     expect(screen.getByTestId('home-page')).toBeInTheDocument();
     expect(screen.getByTestId('home-card-unit06')).toBeInTheDocument();
+    expect(screen.getByTestId('home-card-unit07')).toBeInTheDocument();
     expect(screen.getByTestId('home-card-unit08')).toBeInTheDocument();
     expect(screen.getByTestId('home-card-unit09')).toBeInTheDocument();
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('3 ∕ 15');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('3 ∕ 20');
 
     // Enter Unit 8 Lobby
     await user.click(screen.getByTestId('enter-unit08-button'));
@@ -220,8 +221,8 @@ describe('Unit 8 Subtraction: Full 5-stage flow, manipulatives, U9 backward comp
 
     await user.click(screen.getByTestId('close-parent-notes-button'));
 
-    // Return Home -> global badge counter shows 8 / 15 (0 U6 + 5 U8 + 3 U9)
+    // Return Home -> global badge counter shows 8 / 20 (0 U6 + 0 U7 + 5 U8 + 3 U9)
     await user.click(screen.getByTestId('back-button'));
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('8 ∕ 15');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('8 ∕ 20');
   });
 });

@@ -41,13 +41,13 @@ export function HomePage({
       data-testid="home-page"
     >
       {/* Top navigation bar */}
-      <header className="shrink-0 h-[72px] px-5 lg:px-8 flex items-center justify-between gap-3 bg-white/90 border-b-2 border-amber-200 shadow-xs">
+      <header className="shrink-0 h-[66px] xl:h-[72px] px-5 xl:px-8 flex items-center justify-between gap-3 bg-white/90 border-b-2 border-amber-200 shadow-xs">
         <div className="flex items-center gap-3">
           <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center shadow-sm">
             <TrainBadge badgeId="locomotive" unlocked sizeClass="w-10 h-10" />
           </div>
           <div>
-            <h1 className="text-xl lg:text-2xl font-extrabold text-slate-900 leading-tight">
+            <h1 className="text-xl xl:text-2xl font-extrabold text-slate-900 leading-tight">
               <ZhuyinText text="小一互動學習樂園" />
             </h1>
           </div>
@@ -78,25 +78,25 @@ export function HomePage({
       </header>
 
       {/* Main single-screen dashboard */}
-      <main className="flex-1 min-h-0 overflow-hidden px-5 lg:px-8 py-3 flex flex-col justify-between gap-3 max-w-6xl w-full mx-auto">
-        {/* Welcome banner + Global Badge Counter (0 / 10) */}
-        <section className="shrink-0 rounded-3xl bg-white/90 border-2 border-amber-300 shadow-sm px-5 py-2.5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-lg lg:text-2xl font-extrabold text-slate-900">
+      <main className="flex-1 min-h-0 overflow-hidden px-5 xl:px-8 py-2 xl:py-3 flex flex-col justify-between gap-2 xl:gap-3 max-w-6xl w-full mx-auto">
+        {/* Welcome banner + Global Badge Counter (0 / 20) */}
+        <section className="shrink-0 rounded-2xl xl:rounded-3xl bg-white/90 border-2 border-amber-300 shadow-sm px-4 xl:px-5 py-1.5 xl:py-2.5 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-base xl:text-2xl font-extrabold text-slate-900 leading-snug">
               <ZhuyinText text="歡迎來到小一樂園！今天想挑戰哪一座學習館？" />
             </p>
-            <p className="text-xs lg:text-base text-slate-600">
+            <p className="text-xs xl:text-base text-slate-600 leading-snug">
               <ZhuyinText text="自己看注音、動手點一點，收集全部閃亮徽章！" />
             </p>
           </div>
           <div
-            className="shrink-0 rounded-2xl bg-amber-100 border border-amber-300 px-4 py-1.5 text-center"
+            className="shrink-0 rounded-2xl bg-amber-100 border border-amber-300 px-3.5 py-1 text-center"
             data-testid="total-badge-count"
           >
-            <div className="text-xs font-bold text-amber-900">
+            <div className="text-[11px] xl:text-xs font-bold text-amber-900">
               <ZhuyinText text="全站總徽章" />
             </div>
-            <div className="text-2xl font-extrabold text-orange-600 font-clock-num">
+            <div className="text-xl xl:text-2xl font-extrabold text-orange-600 font-clock-num leading-tight">
               {totalUnlocked} ∕ {totalCapacity}
             </div>
           </div>
@@ -104,7 +104,7 @@ export function HomePage({
 
         {/* Subject Tabs Row: Math / Mandarin / Life */}
         <section
-          className="shrink-0 grid grid-cols-3 gap-3"
+          className="shrink-0 grid grid-cols-3 gap-2.5 xl:gap-3"
           role="tablist"
           aria-label="學習科目分頁"
         >
@@ -120,7 +120,7 @@ export function HomePage({
                 aria-selected={isSelected}
                 variant={isSelected ? 'primary' : 'neutral'}
                 onClick={() => setActiveSubject(subject.id)}
-                className="w-full justify-between px-4 text-base lg:text-lg"
+                className="w-full justify-between px-4 text-base xl:text-lg"
                 data-testid={`subject-tab-${subject.id}`}
               >
                 <ZhuyinText text={subject.title} />
@@ -140,10 +140,10 @@ export function HomePage({
           })}
         </section>
 
-        {/* Active Subject Units Arena: side-by-side 3 big cards for Math (U6 + U8 + U9) */}
+        {/* Active Subject Units Arena: 2x2 four-unit grid for Math (U6, U7, U8, U9) */}
         <section className="flex-1 min-h-0 flex flex-col">
           {subjectUnits.length > 0 ? (
-            <div className="flex-1 min-h-0 grid grid-cols-3 gap-3.5 lg:gap-4 items-stretch">
+            <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-2.5 xl:gap-3.5 items-stretch">
               {subjectUnits.map((unit) => {
                 const unitProgress = progress.units[unit.id];
                 const unlockedCount = unitProgress?.unlockedStages.length ?? 0;
@@ -160,71 +160,79 @@ export function HomePage({
                         stripClass: 'border-emerald-200',
                         btnVariant: 'success' as const,
                       }
-                    : unit.id === 'math-1a-unit08-subtraction'
+                    : unit.id === 'math-1a-unit07-shapes'
                       ? {
-                          cardTestId: 'home-card-unit08',
-                          btnTestId: 'enter-unit08-button',
+                          cardTestId: 'home-card-unit07',
+                          btnTestId: 'enter-unit07-button',
                           cardClass:
-                            'bg-gradient-to-br from-rose-50/90 via-white to-orange-50/80 border-rose-300',
-                          metaClass: 'text-rose-600',
-                          pillClass: 'border-rose-300 text-rose-600',
-                          stripClass: 'border-rose-200',
-                          btnVariant: 'secondary' as const,
+                            'bg-gradient-to-br from-indigo-50/95 via-white to-violet-50/85 border-indigo-300',
+                          metaClass: 'text-indigo-700',
+                          pillClass: 'border-indigo-300 text-indigo-700',
+                          stripClass: 'border-indigo-200',
+                          btnVariant: 'indigo' as const,
                         }
-                      : {
-                          cardTestId: 'home-card-unit09',
-                          btnTestId: 'enter-unit09-button',
-                          cardClass:
-                            'bg-gradient-to-br from-amber-50/90 via-white to-sky-50/80 border-amber-300',
-                          metaClass: 'text-orange-600',
-                          pillClass: 'border-amber-300 text-orange-600',
-                          stripClass: 'border-amber-200',
-                          btnVariant: 'primary' as const,
-                        };
+                      : unit.id === 'math-1a-unit08-subtraction'
+                        ? {
+                            cardTestId: 'home-card-unit08',
+                            btnTestId: 'enter-unit08-button',
+                            cardClass:
+                              'bg-gradient-to-br from-rose-50/90 via-white to-orange-50/80 border-rose-300',
+                            metaClass: 'text-rose-600',
+                            pillClass: 'border-rose-300 text-rose-600',
+                            stripClass: 'border-rose-200',
+                            btnVariant: 'secondary' as const,
+                          }
+                        : {
+                            cardTestId: 'home-card-unit09',
+                            btnTestId: 'enter-unit09-button',
+                            cardClass:
+                              'bg-gradient-to-br from-amber-50/90 via-white to-sky-50/80 border-amber-300',
+                            metaClass: 'text-orange-600',
+                            pillClass: 'border-amber-300 text-orange-600',
+                            stripClass: 'border-amber-200',
+                            btnVariant: 'primary' as const,
+                          };
 
                 return (
                   <div
                     key={unit.id}
                     data-testid={theme.cardTestId}
-                    className={`rounded-3xl border-2 p-3.5 lg:p-4 flex flex-col justify-between gap-2.5 shadow-sm min-w-0 ${theme.cardClass}`}
+                    className={`rounded-2xl xl:rounded-3xl border-2 px-3.5 py-2.5 xl:p-3.5 flex flex-col justify-between gap-1.5 xl:gap-2 shadow-sm min-w-0 min-h-0 ${theme.cardClass}`}
                   >
-                    {/* Top row: publisher/unit meta + per-unit badge progress pill */}
-                    <div className="flex items-center justify-between gap-1.5">
-                      <div
-                        className={`text-[11px] lg:text-xs font-bold leading-snug whitespace-nowrap ${theme.metaClass}`}
-                      >
-                        <ZhuyinText
-                          text={`${unit.publisherLabel} ${unit.gradeLabel}・${unit.unitNumberLabel}`}
+                    {/* Hero row: badge icon + meta + full title + right badge counter pill */}
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <div className="flex items-center gap-2.5 xl:gap-3 min-w-0">
+                        <UnitBadgeIcon
+                          unitId={unit.id}
+                          badgeId={unit.heroBadgeId}
+                          unlocked
+                          sizeClass="w-11 h-11 xl:w-14 xl:h-14"
                         />
+                        <div className="min-w-0">
+                          <div className={`text-[11px] xl:text-xs font-bold leading-snug ${theme.metaClass}`}>
+                            <ZhuyinText
+                              text={`${unit.publisherLabel} ${unit.gradeLabel}・${unit.unitNumberLabel}`}
+                            />
+                          </div>
+                          <h2 className="text-[15px] xl:text-lg font-extrabold text-slate-900 leading-snug">
+                            <ZhuyinText text={`《${unit.title}》`} />
+                          </h2>
+                          <p className="text-xs xl:text-sm font-bold text-slate-600 leading-snug">
+                            <ZhuyinText text={unit.themeTitle} />
+                          </p>
+                        </div>
                       </div>
+
                       <span
-                        className={`shrink-0 rounded-xl bg-white border px-2 py-0.5 text-xs lg:text-sm font-extrabold font-clock-num ${theme.pillClass}`}
+                        className={`shrink-0 self-start rounded-xl bg-white border px-2.5 py-0.5 text-xs xl:text-sm font-extrabold font-clock-num ${theme.pillClass}`}
                       >
                         {unlockedCount} ∕ {unit.stages.length}
                       </span>
                     </div>
 
-                    {/* Hero row: badge icon + full untruncated title & theme */}
-                    <div className="flex items-center gap-2.5 lg:gap-3 min-w-0">
-                      <UnitBadgeIcon
-                        unitId={unit.id}
-                        badgeId={unit.heroBadgeId}
-                        unlocked
-                        sizeClass="w-12 h-12 lg:w-14 lg:h-14"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <h2 className="text-[15px] lg:text-[17px] font-extrabold text-slate-900 leading-snug">
-                          <ZhuyinText text={`《${unit.title}》`} />
-                        </h2>
-                        <p className="text-xs lg:text-sm font-bold text-slate-600 leading-snug mt-0.5">
-                          <ZhuyinText text={unit.themeTitle} />
-                        </p>
-                      </div>
-                    </div>
-
                     {/* 5-badge preview strip */}
                     <div
-                      className={`rounded-2xl bg-white/90 border px-2 py-1.5 lg:py-2 flex items-center justify-around ${theme.stripClass}`}
+                      className={`rounded-xl xl:rounded-2xl bg-white/90 border px-2.5 py-1 xl:py-1.5 flex items-center justify-around ${theme.stripClass}`}
                     >
                       {unit.stages.map((st) => (
                         <UnitBadgeIcon
@@ -232,7 +240,7 @@ export function HomePage({
                           unitId={unit.id}
                           badgeId={st.badgeId}
                           unlocked={unitProgress?.unlockedStages.includes(st.stageNumber) ?? false}
-                          sizeClass="w-10 h-10 lg:w-12 lg:h-12"
+                          sizeClass="w-9 h-9 xl:w-12 xl:h-12"
                         />
                       ))}
                     </div>
@@ -240,7 +248,7 @@ export function HomePage({
                     <TouchButton
                       variant={theme.btnVariant}
                       onClick={() => onEnterUnit(unit.id)}
-                      className="w-full text-base lg:text-lg"
+                      className="w-full text-base xl:text-lg"
                       data-testid={theme.btnTestId}
                     >
                       <ZhuyinText text={unit.enterButtonLabel} />
@@ -264,22 +272,22 @@ export function HomePage({
         </section>
 
         {/* Future Extensions Row: Visual Atlas & Star Fox Feynman Lab */}
-        <section className="shrink-0 grid grid-cols-2 gap-4">
+        <section className="shrink-0 grid grid-cols-2 gap-3 xl:gap-4">
           {EXTENSION_REGISTRY.map((ext) => (
             <div
               key={ext.id}
-              className="rounded-2xl bg-white/80 border-2 border-dashed border-amber-300/90 px-5 py-2.5 flex items-center justify-between gap-3"
+              className="rounded-2xl bg-white/80 border-2 border-dashed border-amber-300/90 px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3"
               data-testid={`extension-slot-${ext.id}`}
             >
               <div>
-                <div className="text-base lg:text-lg font-extrabold text-slate-800">
+                <div className="text-sm xl:text-base font-extrabold text-slate-800 leading-snug">
                   <ZhuyinText text={ext.title} />
                 </div>
-                <div className="text-xs lg:text-sm text-slate-500">
+                <div className="text-[11px] xl:text-xs text-slate-500 leading-snug">
                   <ZhuyinText text={ext.description} />
                 </div>
               </div>
-              <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-3 py-1 text-xs font-bold text-slate-500">
+              <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-2.5 py-0.5 text-xs font-bold text-slate-500">
                 <ZhuyinText text="未來擴充館" />
               </span>
             </div>

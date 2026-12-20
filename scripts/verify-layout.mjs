@@ -228,95 +228,109 @@ async function main() {
           }
         });
 
-        // 1. Home page (triple U6 + U8 + U9 cards, 0/15 badges)
+        // 1. Home page (2x2 four-unit grid: U6, U7, U8, U9 & 0/20 badges)
         await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-        await auditView(page, viewport, '01-home-triple');
+        await auditView(page, viewport, '01-home-2x2-quad');
 
-        // 2. Parent Notes Drawer (U6 default + U8 & U9 tabs)
+        // 2. Parent Notes Drawer (2x2 tabs: U6 default + U7, U8, U9 switches)
         await page.getByTestId('open-parent-notes-button').click();
         await page.getByTestId('parent-notes-drawer').waitFor({ state: 'visible' });
         await auditView(page, viewport, '02-parent-notes-u6', { expectParentPlain: true });
+        await page.getByTestId('parent-tab-math-1a-unit07-shapes').click();
+        await auditView(page, viewport, '03-parent-notes-u7', { expectParentPlain: true });
         await page.getByTestId('parent-tab-math-1a-unit08-subtraction').click();
-        await auditView(page, viewport, '03-parent-notes-u8', { expectParentPlain: true });
+        await auditView(page, viewport, '04-parent-notes-u8', { expectParentPlain: true });
         await page.getByTestId('parent-tab-math-1a-unit09-clock').click();
-        await auditView(page, viewport, '04-parent-notes-u9', { expectParentPlain: true });
+        await auditView(page, viewport, '05-parent-notes-u9', { expectParentPlain: true });
         await page.getByTestId('close-parent-notes-button').click();
 
-        // 3. Unit 6 Lobby
-        await page.getByTestId('enter-unit06-button').click();
+        // 3. Unit 7 Lobby
+        await page.getByTestId('enter-unit07-button').click();
         await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '05-u6-lobby');
+        await auditView(page, viewport, '06-u7-lobby');
 
-        // 4. Unit 6 Stage 1 (DinoEggTenFrame two-color + place eggs + gentle amber hint)
+        // 4. Unit 7 Stage 1 (Ramp & Stack Lab + roll test + gentle amber hint)
         await page.getByTestId('lobby-stage-1').click();
-        await page.getByTestId('u6-stage-1-view').waitFor({ state: 'visible' });
-        await page.getByTestId('ten-frame-slot-0').click();
-        await page.getByTestId('ten-frame-slot-1').click();
-        await page.getByTestId('ten-frame-color-orange').click();
-        await page.getByTestId('ten-frame-slot-2').click();
+        await page.getByTestId('u7-stage-1-view').waitFor({ state: 'visible' });
+        await page.getByTestId('lab-solid-can').click();
+        await page.getByTestId('lab-test-roll-button').click();
         await page.locator('button[data-correct="false"]').first().click();
-        await auditView(page, viewport, '06-u6-stage1-tenframe-hint');
+        await auditView(page, viewport, '07-u7-stage1-ramp-stack');
         await page.getByTestId('back-button').click();
 
-        // 5. Unit 6 Stage 2 (Add-More Eggs ten-frame + tap empty slot + gentle amber hint)
+        // 5. Unit 7 Stage 2 (Shape Stamp Pad + press stamp + gentle amber hint)
         await page.getByTestId('lobby-stage-2').click();
-        await page.getByTestId('u6-stage-2-view').waitFor({ state: 'visible' });
-        const emptySlot = page.locator('button[data-locked="false"][data-egg="empty"]').first();
-        if ((await emptySlot.count()) > 0) {
-          await emptySlot.click();
-        }
+        await page.getByTestId('u7-stage-2-view').waitFor({ state: 'visible' });
+        await page.getByTestId('stamp-press-button').click();
         await page.locator('button[data-correct="false"]').first().click();
-        await auditView(page, viewport, '07-u6-stage2-add-on');
+        await auditView(page, viewport, '08-u7-stage2-stamp');
         await page.getByTestId('back-button').click();
 
-        // 6. Unit 6 Stage 3 (Zero & Addition Equations)
+        // 6. Unit 7 Stage 3 (Anti-Rotation Shape Recognition + first wrong straighten hint)
         await page.getByTestId('lobby-stage-3').click();
-        await page.getByTestId('u6-stage-3-view').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '08-u6-stage3-equation');
+        await page.getByTestId('u7-stage-3-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await auditView(page, viewport, '09-u7-stage3-rotate-hint');
         await page.getByTestId('back-button').click();
 
-        // 7. Unit 6 Stage 4 (Commutative Swap / Make-Ten)
+        // 7. Unit 7 Stage 4 (Collage Counting / Dual Classification — capture BOTH kinds!)
         await page.getByTestId('lobby-stage-4').click();
-        await page.getByTestId('u6-stage-4-view').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '09-u6-stage4-comm-ten');
+        await page.getByTestId('u7-stage-4-view').waitFor({ state: 'visible' });
+        let capturedCollage = false;
+        let capturedClassify = false;
+        for (let step = 0; step < 4 && (!capturedCollage || !capturedClassify); step += 1) {
+          const qKind = await page.getByTestId('u7-stage-4-view').getAttribute('data-question-kind');
+          if (qKind === 'collage' && !capturedCollage) {
+            const firstPiece = page.locator('button[data-testid^="collage-piece-"]').first();
+            if ((await firstPiece.count()) > 0) await firstPiece.click();
+            await auditView(page, viewport, '10a-u7-stage4-collage');
+            capturedCollage = true;
+          } else if (qKind === 'classify' && !capturedClassify) {
+            await auditView(page, viewport, '10b-u7-stage4-classify');
+            capturedClassify = true;
+          }
+          if (!capturedCollage || !capturedClassify) {
+            await page.locator('button[data-correct="true"]').first().click();
+            await page.getByTestId('next-question-button').click();
+          }
+        }
         await page.getByTestId('back-button').click();
 
-        // 8. Unit 6 Stage 5 — All 3 reused thinking games
+        // 8. Unit 7 Stage 5 — All 3 reused thinking games
         await page.getByTestId('lobby-stage-5').click();
         await page.getByTestId('two-question-guess-game').waitFor({ state: 'visible' });
         await page.getByTestId('two-q-ask-0').click();
-        await auditView(page, viewport, '10-u6-stage5-two-q');
+        await auditView(page, viewport, '11-u7-stage5-two-q');
 
         await page.getByTestId('two-q-ask-1').click();
         await page.locator('button[data-eliminated="false"]').first().click();
         await page.getByTestId('next-question-button').click();
         await page.getByTestId('silly-assistant-court-game').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '11-u6-stage5-silly');
+        await auditView(page, viewport, '12-u7-stage5-silly');
 
         await page.locator('button[data-is-silly="true"]').first().click();
         await page.getByTestId('next-question-button').click();
         await page.getByTestId('three-step-order-game').waitFor({ state: 'visible' });
         await page.getByTestId('order-card-0').click();
-        await auditView(page, viewport, '12-u6-stage5-order');
+        await auditView(page, viewport, '13-u7-stage5-order');
 
-        // Back to U6 Lobby -> Back to Home -> Unit 8 Regression Checks
+        // Back to U7 Lobby -> Back to Home -> U6, U8, U9 Regression Checks
         await page.getByTestId('back-button').click();
         await page.getByTestId('back-button').click();
+
+        await page.getByTestId('enter-unit06-button').click();
+        await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
+        await auditView(page, viewport, '14-u6-lobby-regression');
+        await page.getByTestId('back-button').click();
+
         await page.getByTestId('enter-unit08-button').click();
         await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '13-u8-lobby-regression');
-
-        await page.getByTestId('lobby-stage-2').click();
-        await page.getByTestId('u8-stage-2-view').waitFor({ state: 'visible' });
-        await page.getByTestId('compare-align-all-button').click();
-        await auditView(page, viewport, '14-u8-stage2-regression');
-
-        // Back to U8 Lobby -> Back to Home -> Unit 9 Regression Check
+        await auditView(page, viewport, '15-u8-lobby-regression');
         await page.getByTestId('back-button').click();
-        await page.getByTestId('back-button').click();
+
         await page.getByTestId('enter-unit09-button').click();
         await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '15-u9-lobby-regression');
+        await auditView(page, viewport, '16-u9-lobby-regression');
 
         await context.close();
       }
@@ -332,7 +346,7 @@ async function main() {
     }
 
     console.log(
-      `\nALL DUAL-RESOLUTION CHECKS (U6 + U8/U9 REGRESSION) PASSED! Screenshots saved to: ${SCREENSHOT_DIR}`,
+      `\nALL DUAL-RESOLUTION CHECKS (U7 + U6/U8/U9 REGRESSION) PASSED! Screenshots saved to: ${SCREENSHOT_DIR}`,
     );
   } finally {
     server.kill('SIGTERM');

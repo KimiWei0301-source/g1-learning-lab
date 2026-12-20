@@ -9,6 +9,13 @@ export type Unit06MisconceptionCode =
   | 'commutative_confusion'
   | 'make_ten_gap_error';
 
+export type Unit07MisconceptionCode =
+  | 'roll_stack_mix'
+  | 'stamp_face_error'
+  | 'rotated_shape_trap'
+  | 'collage_count_miss'
+  | 'classify_rule_mix';
+
 export type Unit08MisconceptionCode =
   | 'keyword_more_add'
   | 'sub_zero_trap'
@@ -25,11 +32,13 @@ export type Unit09MisconceptionCode =
 
 export type MisconceptionCode =
   | Unit06MisconceptionCode
+  | Unit07MisconceptionCode
   | Unit08MisconceptionCode
   | Unit09MisconceptionCode;
 
 export type UnitId =
   | 'math-1a-unit06-addition'
+  | 'math-1a-unit07-shapes'
   | 'math-1a-unit08-subtraction'
   | 'math-1a-unit09-clock';
 

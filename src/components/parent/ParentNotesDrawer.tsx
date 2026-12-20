@@ -88,9 +88,9 @@ export function ParentNotesDrawer({
 
       <aside className="w-full max-w-[600px] h-full bg-white shadow-2xl border-l border-slate-200 flex flex-col overflow-hidden">
         {/* Top bar */}
-        <div className="shrink-0 px-5 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+        <div className="shrink-0 px-5 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 leading-tight">
+            <h2 className="text-base xl:text-lg font-bold text-slate-900 leading-tight">
               家長小筆記（全站徽章 {totalUnlockedAll} / {totalCapacityAll}）
             </h2>
             <p className="text-xs text-slate-600 mt-0.5">
@@ -107,9 +107,9 @@ export function ParentNotesDrawer({
           </TouchButton>
         </div>
 
-        <div className="flex-1 min-h-0 px-5 py-2.5 flex flex-col gap-2 overflow-hidden">
-          {/* Unit switcher tabs (U6 / U8 / U9, >= 56px height) */}
-          <div className="shrink-0 grid grid-cols-3 gap-1.5" role="tablist" aria-label="單元切換">
+        <div className="flex-1 min-h-0 px-5 py-2 flex flex-col gap-1.5 overflow-hidden">
+          {/* Unit switcher tabs: 2x2 four-unit grid (U6 / U7 / U8 / U9, >= 56px height each) */}
+          <div className="shrink-0 grid grid-cols-2 gap-1.5" role="tablist" aria-label="單元切換">
             {units.map((u) => {
               const isSelected = u.unitId === activeUnit.unitId;
               return (
@@ -119,7 +119,7 @@ export function ParentNotesDrawer({
                   aria-selected={isSelected}
                   variant={isSelected ? 'secondary' : 'ghost'}
                   onClick={() => setSelectedUnitId(u.unitId)}
-                  className="w-full text-xs lg:text-sm px-2"
+                  className="w-full text-xs xl:text-sm px-2.5"
                   data-testid={`parent-tab-${u.unitId}`}
                 >
                   {u.tabLabel}
@@ -130,22 +130,26 @@ export function ParentNotesDrawer({
 
           {/* Summary KPI strip for active unit */}
           <section className="shrink-0 grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-center">
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1 text-center">
               <div className="text-[11px] text-slate-600">本單元徽章</div>
               <div
-                className="text-lg font-extrabold text-amber-700"
+                className="text-base xl:text-lg font-extrabold text-amber-700 leading-tight"
                 data-testid="parent-unit-badges"
               >
                 {activeUnit.progress.unlockedStages.length} / {activeUnit.stages.length}
               </div>
             </div>
-            <div className="rounded-xl bg-sky-50 border border-sky-200 px-2.5 py-1.5 text-center">
+            <div className="rounded-xl bg-sky-50 border border-sky-200 px-2.5 py-1 text-center">
               <div className="text-[11px] text-slate-600">累計挑戰次數</div>
-              <div className="text-lg font-extrabold text-sky-700">{unitPlays}</div>
+              <div className="text-base xl:text-lg font-extrabold text-sky-700 leading-tight">
+                {unitPlays}
+              </div>
             </div>
-            <div className="rounded-xl bg-orange-50 border border-orange-200 px-2.5 py-1.5 text-center">
+            <div className="rounded-xl bg-orange-50 border border-orange-200 px-2.5 py-1 text-center">
               <div className="text-[11px] text-slate-600">迷思試錯提示</div>
-              <div className="text-lg font-extrabold text-orange-700">{unitMisconceptions}</div>
+              <div className="text-base xl:text-lg font-extrabold text-orange-700 leading-tight">
+                {unitMisconceptions}
+              </div>
             </div>
           </section>
 
@@ -158,14 +162,14 @@ export function ParentNotesDrawer({
                 return (
                   <div
                     key={stage.id}
-                    className={`rounded-xl border px-1.5 py-1 text-center ${
+                    className={`rounded-xl border px-1.5 py-0.5 text-center ${
                       unlocked
                         ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
                         : 'bg-slate-50 border-slate-200 text-slate-500'
                     }`}
                   >
                     <div className="text-[11px] font-bold">第 {stage.stageNumber} 關</div>
-                    <div className="text-[11px] font-semibold">
+                    <div className="text-[10px] font-semibold">
                       {unlocked ? '已通關' : '未解鎖'}
                     </div>
                     <div className="text-[10px] text-slate-500">玩 {plays} 次</div>
@@ -186,18 +190,18 @@ export function ParentNotesDrawer({
                 return (
                   <div
                     key={guide.code}
-                    className={`rounded-xl border px-3 py-1.5 flex flex-col justify-center ${
+                    className={`rounded-xl border px-2.5 py-1 flex flex-col justify-center ${
                       count > 0
                         ? 'bg-amber-50/90 border-amber-300'
                         : 'bg-slate-50/80 border-slate-200'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-800">
+                      <span className="text-xs font-bold text-slate-800 leading-snug">
                         {guide.studentErrorLabel}
                       </span>
                       <span
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
                           count > 0
                             ? 'bg-amber-200 text-amber-950'
                             : 'bg-slate-200 text-slate-600'
@@ -206,7 +210,7 @@ export function ParentNotesDrawer({
                         試錯 {count} 次
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-700 mt-0.5 leading-snug">
+                    <p className="text-[11px] text-slate-700 leading-snug">
                       陪聊建議：{guide.parentChatTip}
                     </p>
                   </div>
@@ -217,7 +221,7 @@ export function ParentNotesDrawer({
         </div>
 
         {/* Footer: clear progress */}
-        <div className="shrink-0 px-5 py-2.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+        <div className="shrink-0 px-5 py-2 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
           {!confirmClear ? (
             <>
               <span className="text-xs text-slate-500">
