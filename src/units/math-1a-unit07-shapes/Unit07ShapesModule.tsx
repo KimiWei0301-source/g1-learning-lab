@@ -1,0 +1,181 @@
+import { useState } from 'react';
+import type { MisconceptionCode, StageDescriptor } from '../../types/learning';
+import { StageLayout } from '../../components/layout/StageLayout';
+import { TouchButton } from '../../components/layout/TouchButton';
+import { ZhuyinText } from '../../components/zhuyin/ZhuyinText';
+import { ShapeBadge } from './components/ShapeBadges';
+import { Stage1RollAndStack } from './stages/Stage1RollAndStack';
+import { Stage2StampFaces } from './stages/Stage2StampFaces';
+import { Stage3RotatedShapes } from './stages/Stage3RotatedShapes';
+import { Stage4CollageAndClassify } from './stages/Stage4CollageAndClassify';
+import { Stage5ShapeThinkingLab } from './stages/Stage5ShapeThinkingLab';
+
+export interface Unit07ShapesModuleProps {
+  stage: StageDescriptor;
+  onBackToLobby: () => void;
+  onOpenParentNotes: () => void;
+  onMisconception: (code: MisconceptionCode) => void;
+  onStageCompleted: (stageNumber: 1 | 2 | 3 | 4 | 5) => void;
+  onReplayStage: (stageNumber: 1 | 2 | 3 | 4 | 5) => void;
+  onNextStage?: (nextStageNumber: 1 | 2 | 3 | 4 | 5) => void;
+}
+
+export function Unit07ShapesModule({
+  stage,
+  onBackToLobby,
+  onOpenParentNotes,
+  onMisconception,
+  onStageCompleted,
+  onReplayStage,
+  onNextStage,
+}: Unit07ShapesModuleProps) {
+  const [roundKey, setRoundKey] = useState(1);
+  const [progressCurrent, setProgressCurrent] = useState(1);
+  const [progressTotal, setProgressTotal] = useState(stage.questionCount);
+  const [cleared, setCleared] = useState(false);
+
+  const handleStageComplete = () => {
+    setCleared(true);
+    onStageCompleted(stage.stageNumber);
+  };
+
+  const handlePlayNewRound = () => {
+    setCleared(false);
+    setProgressCurrent(1);
+    setProgressTotal(stage.questionCount);
+    setRoundKey((k) => k + 1);
+    onReplayStage(stage.stageNumber);
+  };
+
+  const stageTitle = `第 ${stage.stageNumber} 關・${stage.title}`;
+
+  return (
+    <StageLayout
+      title={stageTitle}
+      backLabel="回道館"
+      onBack={onBackToLobby}
+      onOpenParentNotes={onOpenParentNotes}
+      progressCurrent={cleared ? progressTotal : progressCurrent}
+      progressTotal={progressTotal}
+    >
+      {cleared ? (
+        <div
+          className="flex-1 min-h-0 flex items-center justify-center"
+          data-testid="stage-clear-view"
+        >
+          <div className="max-w-xl w-full rounded-3xl bg-white/95 border-4 border-indigo-400 shadow-xl px-8 py-7 flex flex-col items-center text-center gap-4">
+            <div className="rounded-full bg-indigo-100 p-3 shadow-inner">
+              <ShapeBadge badgeId={stage.badgeId} unlocked sizeClass="w-28 h-28" />
+            </div>
+
+            <div className="space-y-1">
+              <p className="text-base font-bold text-indigo-700">
+                <ZhuyinText text="恭喜能量精靈訓練家通關！" />
+              </p>
+              <h2 className="text-2xl xl:text-3xl font-extrabold text-slate-900">
+                <ZhuyinText text={`獲得「${stage.badgeName}」`} />
+              </h2>
+              <p className="text-base xl:text-lg text-slate-600">
+                <ZhuyinText text="形狀道館挑戰超精彩！再挑戰一輪新題目，或前往下一關。" />
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2 w-full">
+              <TouchButton
+                variant="neutral"
+                onClick={handlePlayNewRound}
+                className="px-5 text-lg"
+                data-testid="replay-new-round-button"
+              >
+                <ZhuyinText text="再挑戰一輪新題目" />
+              </TouchButton>
+
+              {stage.stageNumber < 5 && onNextStage ? (
+                <TouchButton
+                  variant="primary"
+                  onClick={() => onNextStage((stage.stageNumber + 1) as 1 | 2 | 3 | 4 | 5)}
+                  className="px-6 text-lg"
+                  data-testid="go-next-stage-button"
+                >
+                  <ZhuyinText text={`前往第 ${stage.stageNumber + 1} 關 ▶`} />
+                </TouchButton>
+              ) : (
+                <TouchButton
+                  variant="primary"
+                  onClick={onBackToLobby}
+                  className="px-6 text-lg"
+                  data-testid="back-to-lobby-after-clear"
+                >
+                  <ZhuyinText text="看徽章收藏架" />
+                </TouchButton>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {stage.stageNumber === 1 && (
+            <Stage1RollAndStack
+              key={`u7-s1-${roundKey}`}
+              roundKey={roundKey}
+              onProgressChange={(cur, tot) => {
+                setProgressCurrent(cur);
+                setProgressTotal(tot);
+              }}
+              onMisconception={onMisconception}
+              onStageComplete={handleStageComplete}
+            />
+          )}
+          {stage.stageNumber === 2 && (
+            <Stage2StampFaces
+              key={`u7-s2-${roundKey}`}
+              roundKey={roundKey}
+              onProgressChange={(cur, tot) => {
+                setProgressCurrent(cur);
+                setProgressTotal(tot);
+              }}
+              onMisconception={onMisconception}
+              onStageComplete={handleStageComplete}
+            />
+          )}
+          {stage.stageNumber === 3 && (
+            <Stage3RotatedShapes
+              key={`u7-s3-${roundKey}`}
+              roundKey={roundKey}
+              onProgressChange={(cur, tot) => {
+                setProgressCurrent(cur);
+                setProgressTotal(tot);
+              }}
+              onMisconception={onMisconception}
+              onStageComplete={handleStageComplete}
+            />
+          )}
+          {stage.stageNumber === 4 && (
+            <Stage4CollageAndClassify
+              key={`u7-s4-${roundKey}`}
+              roundKey={roundKey}
+              onProgressChange={(cur, tot) => {
+                setProgressCurrent(cur);
+                setProgressTotal(tot);
+              }}
+              onMisconception={onMisconception}
+              onStageComplete={handleStageComplete}
+            />
+          )}
+          {stage.stageNumber === 5 && (
+            <Stage5ShapeThinkingLab
+              key={`u7-s5-${roundKey}`}
+              roundKey={roundKey}
+              onProgressChange={(cur, tot) => {
+                setProgressCurrent(cur);
+                setProgressTotal(tot);
+              }}
+              onMisconception={onMisconception}
+              onStageComplete={handleStageComplete}
+            />
+          )}
+        </>
+      )}
+    </StageLayout>
+  );
+}

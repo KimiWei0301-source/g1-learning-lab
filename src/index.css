@@ -98,3 +98,90 @@
   animation: g1-egg-hatch-glow 1.15s ease-in-out infinite;
 }
 
+@keyframes g1-ramp-roll {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  100% {
+    transform: translate(118px, 60px) rotate(360deg);
+  }
+}
+
+@keyframes g1-ramp-slide-stop {
+  0% {
+    transform: translate(0px, 0px);
+  }
+  45% {
+    transform: translate(18px, 9px);
+  }
+  100% {
+    transform: translate(14px, 7px);
+  }
+}
+
+@keyframes g1-stack-wobble-fall {
+  0% {
+    transform: translate(0px, -24px) rotate(0deg);
+  }
+  40% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  70% {
+    transform: translate(18px, 4px) rotate(45deg);
+  }
+  100% {
+    transform: translate(44px, 48px) rotate(160deg);
+  }
+}
+
+@keyframes g1-stack-settle {
+  0% {
+    transform: translateY(-28px);
+    opacity: 0.7;
+  }
+  75% {
+    transform: translateY(2px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0px);
+    opacity: 1;
+  }
+}
+
+@keyframes g1-stamp-press {
+  0% {
+    transform: translateY(0px);
+  }
+  42% {
+    transform: translateY(44px) scaleY(0.95);
+  }
+  62% {
+    transform: translateY(44px) scaleY(0.95);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+.animate-ramp-roll {
+  animation: g1-ramp-roll 1.05s cubic-bezier(0.35, 0, 0.25, 1) forwards;
+}
+
+.animate-ramp-slide-stop {
+  animation: g1-ramp-slide-stop 0.7s ease-out forwards;
+}
+
+.animate-stack-wobble-fall {
+  animation: g1-stack-wobble-fall 1.05s ease-in forwards;
+}
+
+.animate-stack-settle {
+  animation: g1-stack-settle 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-stamp-press {
+  animation: g1-stamp-press 0.95s ease-in-out forwards;
+}
+
+

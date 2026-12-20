@@ -28,6 +28,12 @@ const ALL_MISCONCEPTIONS: readonly MisconceptionCode[] = [
   'ten_frame_count_error',
   'commutative_confusion',
   'make_ten_gap_error',
+  // Unit 7 (Shapes)
+  'roll_stack_mix',
+  'stamp_face_error',
+  'rotated_shape_trap',
+  'collage_count_miss',
+  'classify_rule_mix',
   // Unit 8 (Subtraction & Applications)
   'keyword_more_add',
   'sub_zero_trap',
@@ -52,6 +58,11 @@ export function createEmptyUnitProgress(): UnitProgressRecord {
       ten_frame_count_error: 0,
       commutative_confusion: 0,
       make_ten_gap_error: 0,
+      roll_stack_mix: 0,
+      stamp_face_error: 0,
+      rotated_shape_trap: 0,
+      collage_count_miss: 0,
+      classify_rule_mix: 0,
       keyword_more_add: 0,
       sub_zero_trap: 0,
       wrong_op_add_sub: 0,
@@ -72,6 +83,7 @@ export function createEmptyProgress(): G1LearningProgress {
     schemaVersion: PROGRESS_SCHEMA_VERSION,
     units: {
       'math-1a-unit06-addition': createEmptyUnitProgress(),
+      'math-1a-unit07-shapes': createEmptyUnitProgress(),
       'math-1a-unit08-subtraction': createEmptyUnitProgress(),
       'math-1a-unit09-clock': createEmptyUnitProgress(),
     },
@@ -122,8 +134,8 @@ function sanitizeUnitRecord(raw: unknown): UnitProgressRecord {
 
 /**
  * Loads g1_learning_lab_progress_v1 with 100% backward compatibility:
- * legacy payloads containing only U9 or U8+U9 keep all existing progress intact
- * while cleanly hydrating `math-1a-unit06-addition`.
+ * legacy payloads containing U6/U8/U9 keep all existing progress intact
+ * while cleanly hydrating `math-1a-unit07-shapes`.
  */
 export function loadProgress(): G1LearningProgress {
   try {
@@ -140,6 +152,7 @@ export function loadProgress(): G1LearningProgress {
       schemaVersion: PROGRESS_SCHEMA_VERSION,
       units: {
         'math-1a-unit06-addition': sanitizeUnitRecord(unitsRaw['math-1a-unit06-addition']),
+        'math-1a-unit07-shapes': sanitizeUnitRecord(unitsRaw['math-1a-unit07-shapes']),
         'math-1a-unit08-subtraction': sanitizeUnitRecord(unitsRaw['math-1a-unit08-subtraction']),
         'math-1a-unit09-clock': sanitizeUnitRecord(unitsRaw['math-1a-unit09-clock']),
       },

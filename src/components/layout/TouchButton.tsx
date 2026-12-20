@@ -1,6 +1,13 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-export type TouchButtonVariant = 'primary' | 'secondary' | 'neutral' | 'amber' | 'success' | 'ghost';
+export type TouchButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'neutral'
+  | 'amber'
+  | 'success'
+  | 'indigo'
+  | 'ghost';
 
 export interface TouchButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: TouchButtonVariant;
@@ -18,6 +25,8 @@ const VARIANT_CLASSES: Record<TouchButtonVariant, string> = {
     'bg-amber-100 hover:bg-amber-200 active:scale-[0.98] text-amber-950 border-2 border-amber-400 shadow-sm',
   success:
     'bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white border-2 border-emerald-700 shadow-md',
+  indigo:
+    'bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white border-2 border-indigo-700 shadow-md',
   ghost:
     'bg-white/80 hover:bg-white active:scale-[0.98] text-slate-700 border-2 border-slate-300 shadow-xs',
 };

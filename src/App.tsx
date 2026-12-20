@@ -10,11 +10,13 @@ import {
 } from './storage/progressStorage';
 import type { MisconceptionCode, StageDescriptor, UnitId } from './types/learning';
 import { UNIT06_MISCONCEPTION_GUIDES } from './units/math-1a-unit06-addition/data/additionData';
+import { UNIT07_MISCONCEPTION_GUIDES } from './units/math-1a-unit07-shapes/data/shapesData';
 import { UNIT08_MISCONCEPTION_GUIDES } from './units/math-1a-unit08-subtraction/data/subtractionData';
 import { UNIT09_MISCONCEPTION_GUIDES } from './units/math-1a-unit09-clock/data/clockData';
 import { HomePage } from './pages/HomePage';
 import { UnitLobbyPage } from './pages/UnitLobbyPage';
 import { Unit06AdditionModule } from './units/math-1a-unit06-addition/Unit06AdditionModule';
+import { Unit07ShapesModule } from './units/math-1a-unit07-shapes/Unit07ShapesModule';
 import { Unit08SubtractionModule } from './units/math-1a-unit08-subtraction/Unit08SubtractionModule';
 import { Unit09ClockModule } from './units/math-1a-unit09-clock/Unit09ClockModule';
 import {
@@ -33,6 +35,7 @@ export function App() {
   const [parentNotesOpen, setParentNotesOpen] = useState(false);
 
   const unit06 = getUnitManifest('math-1a-unit06-addition');
+  const unit07 = getUnitManifest('math-1a-unit07-shapes');
   const unit08 = getUnitManifest('math-1a-unit08-subtraction');
   const unit09 = getUnitManifest('math-1a-unit09-clock');
 
@@ -100,8 +103,16 @@ export function App() {
       misconceptionGuides: UNIT06_MISCONCEPTION_GUIDES,
     },
     {
+      unitId: 'math-1a-unit07-shapes',
+      tabLabel: '第 7 單元《認識形狀》',
+      unitTitle: `${unit07.publisherLabel} ${unit07.gradeLabel} ${unit07.unitNumberLabel}《${unit07.title}》`,
+      stages: unit07.stages,
+      progress: progress.units['math-1a-unit07-shapes'],
+      misconceptionGuides: UNIT07_MISCONCEPTION_GUIDES,
+    },
+    {
       unitId: 'math-1a-unit08-subtraction',
-      tabLabel: '第 8 單元《減一減》',
+      tabLabel: '第 8 單元《減一減與加減應用》',
       unitTitle: `${unit08.publisherLabel} ${unit08.gradeLabel} ${unit08.unitNumberLabel}《${unit08.title}》`,
       stages: unit08.stages,
       progress: progress.units['math-1a-unit08-subtraction'],
@@ -149,6 +160,21 @@ export function App() {
           onStageCompleted={(n) => handleStageCompleted('math-1a-unit06-addition', n)}
           onReplayStage={(n) => handleReplayStage('math-1a-unit06-addition', n)}
           onNextStage={(n) => handleNextStage('math-1a-unit06-addition', n)}
+        />
+      )}
+
+      {route.view === 'stage' && activeStage && route.unitId === 'math-1a-unit07-shapes' && (
+        <Unit07ShapesModule
+          key={`unit07-stage-${activeStage.stageNumber}`}
+          stage={activeStage}
+          onBackToLobby={() =>
+            setRoute({ view: 'unit-lobby', unitId: 'math-1a-unit07-shapes' })
+          }
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+          onMisconception={(code) => handleMisconception('math-1a-unit07-shapes', code)}
+          onStageCompleted={(n) => handleStageCompleted('math-1a-unit07-shapes', n)}
+          onReplayStage={(n) => handleReplayStage('math-1a-unit07-shapes', n)}
+          onNextStage={(n) => handleNextStage('math-1a-unit07-shapes', n)}
         />
       )}
 

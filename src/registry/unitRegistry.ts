@@ -33,7 +33,7 @@ export const SUBJECT_CATALOG: readonly SubjectInfo[] = [
   },
 ] as const;
 
-/** Registered in natural curriculum unit order: Unit 6 -> Unit 8 -> Unit 9 */
+/** Registered in natural curriculum unit order: Unit 6 -> Unit 7 -> Unit 8 -> Unit 9 */
 export const UNIT_REGISTRY: readonly UnitManifest[] = [
   {
     id: 'math-1a-unit06-addition',
@@ -91,6 +91,66 @@ export const UNIT_REGISTRY: readonly UnitManifest[] = [
         subtitle: '三大加法桌遊大挑戰',
         badgeId: 'dino-professor-cup',
         badgeName: '恐龍大博士金盃徽章',
+        questionCount: 3,
+      },
+    ],
+  },
+  {
+    id: 'math-1a-unit07-shapes',
+    subject: 'math',
+    gradeLabel: '一上',
+    publisherLabel: '南一版',
+    unitNumberLabel: '第 7 單元',
+    title: '認識形狀',
+    themeTitle: '能量精靈形狀道館',
+    badgeShelfTitle: '能量精靈徽章架',
+    heroBadgeId: 'rolling-star-orb',
+    enterButtonLabel: '進入道館出發！',
+    available: true,
+    stages: [
+      {
+        stageNumber: 1,
+        id: 'u7-stage-1-roll-stack',
+        title: '積木滾滾試車場',
+        subtitle: '試滾試疊認立體積木特徵',
+        badgeId: 'rolling-star-orb',
+        badgeName: '滾滾星光球精靈徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 2,
+        id: 'u7-stage-2-stamp-faces',
+        title: '形狀蓋印道館',
+        subtitle: '壓出立體積木的平面圖形',
+        badgeId: 'stamp-square-spirit',
+        badgeName: '印泥方方精靈徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 3,
+        id: 'u7-stage-3-rotated-shapes',
+        title: '旋轉變身認形大師',
+        subtitle: '轉斜或倒立也能認出形狀',
+        badgeId: 'whirl-triangle-spirit',
+        badgeName: '旋風三角精靈徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 4,
+        id: 'u7-stage-4-collage-classify',
+        title: '精靈拼貼＆雙標準分類',
+        subtitle: '數拼貼圖形與看懂分堆法',
+        badgeId: 'rainbow-collage-spirit',
+        badgeName: '彩虹拼貼精靈徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 5,
+        id: 'u7-stage-5-shape-thinking',
+        title: '能量精靈思維挑戰室',
+        subtitle: '三大形狀桌遊大挑戰',
+        badgeId: 'gym-champion-star',
+        badgeName: '道館冠軍金星徽章',
         questionCount: 3,
       },
     ],
