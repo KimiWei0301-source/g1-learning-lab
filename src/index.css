@@ -184,4 +184,36 @@
   animation: g1-stamp-press 0.95s ease-in-out forwards;
 }
 
+@keyframes g1-atlas-glow {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
 
+@keyframes g1-atlas-star-pop {
+  0% {
+    transform: scale(0.6) rotate(-14deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.16) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.animate-atlas-glow {
+  animation: g1-atlas-glow 1.5s ease-in-out infinite;
+}
+
+.animate-atlas-star-pop {
+  animation: g1-atlas-star-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

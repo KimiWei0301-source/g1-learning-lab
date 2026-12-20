@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { MisconceptionGuide, StageDescriptor, UnitId } from '../../types/learning';
 import type { UnitProgressRecord } from '../../storage/progressStorage';
+import {
+  countCompletedAtlases,
+  countTotalAtlasPuzzleCompletions,
+  createEmptyVisualAtlasProgress,
+  type G1VisualAtlasProgress,
+} from '../../storage/visualAtlasStorage';
+import { ALL_ATLAS_IDS, VISUAL_ATLAS_CATALOG } from '../atlas/visualAtlasEngine';
 import { TouchButton } from '../layout/TouchButton';
 
 export interface ParentNotesUnitEntry {
@@ -17,13 +24,14 @@ export interface ParentNotesDrawerProps {
   onClose: () => void;
   units: readonly ParentNotesUnitEntry[];
   defaultUnitId: UnitId;
+  atlasProgress?: G1VisualAtlasProgress;
   onClearProgress: () => void;
 }
 
 /**
  * Parent Notes Drawer strictly isolated to plain Traditional Chinese sans-serif
  * (`.font-parent-plain`, NO Zhuyin font, NO IVS characters).
- * Automatically focuses the currently active unit and lets parents switch between U8 & U9.
+ * Automatically focuses the currently active unit and lets parents switch between U6–U9.
  * Fits single-screen 1024x768 & 1440x900 with zero scroll and >=56x56 touch targets.
  */
 export function ParentNotesDrawer({
@@ -31,6 +39,7 @@ export function ParentNotesDrawer({
   onClose,
   units,
   defaultUnitId,
+  atlasProgress,
   onClearProgress,
 }: ParentNotesDrawerProps) {
   const [selectedUnitId, setSelectedUnitId] = useState<UnitId>(defaultUnitId);
@@ -50,6 +59,9 @@ export function ParentNotesDrawer({
 
   const totalUnlockedAll = units.reduce((sum, u) => sum + u.progress.unlockedStages.length, 0);
   const totalCapacityAll = units.reduce((sum, u) => sum + u.stages.length, 0);
+  const resolvedAtlasProgress = atlasProgress ?? createEmptyVisualAtlasProgress();
+  const atlasCompletedCount = countCompletedAtlases(resolvedAtlasProgress);
+  const atlasTotalRuns = countTotalAtlasPuzzleCompletions(resolvedAtlasProgress);
 
   const unitPlays = Object.values(activeUnit.progress.stagePlayCounts).reduce(
     (sum, n) => sum + n,
@@ -127,6 +139,33 @@ export function ParentNotesDrawer({
               );
             })}
           </div>
+
+          {/* Compact Visual Atlas completion summary (isolated key, plain Chinese) */}
+          <section
+            className="shrink-0 rounded-xl bg-violet-50 border border-violet-200 px-3 py-1 flex items-center justify-between gap-2"
+            data-testid="parent-atlas-summary"
+          >
+            <div className="text-xs font-bold text-violet-950 leading-tight">
+              考前 3 分鐘圖像圖鑑：{atlasCompletedCount} / {ALL_ATLAS_IDS.length} 張完成（拼圖 {atlasTotalRuns} 次）
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              {VISUAL_ATLAS_CATALOG.map((item) => {
+                const done = resolvedAtlasProgress.cards[item.id]?.puzzleCompleted ?? false;
+                return (
+                  <span
+                    key={item.id}
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${
+                      done
+                        ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                        : 'bg-white border-violet-200 text-slate-500'
+                    }`}
+                  >
+                    {item.shortCode} {done ? '✓' : '○'}
+                  </span>
+                );
+              })}
+            </div>
+          </section>
 
           {/* Summary KPI strip for active unit */}
           <section className="shrink-0 grid grid-cols-3 gap-2">

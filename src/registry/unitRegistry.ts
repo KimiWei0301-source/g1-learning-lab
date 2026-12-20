@@ -280,10 +280,10 @@ export const UNIT_REGISTRY: readonly UnitManifest[] = [
 export const EXTENSION_REGISTRY: readonly ExtensionManifest[] = [
   {
     id: 'visual-atlas',
-    title: '圖像記憶圖鑑',
-    description: '收集每個單元的圖像卡片',
+    title: '考前 3 分鐘：圖像記憶圖鑑',
+    description: '南一數學 U6–U9 互動記憶圖與貼紙拼圖',
     storageKey: FUTURE_EXTENSION_STORAGE_KEYS.visualAtlas,
-    available: false,
+    available: true,
   },
   {
     id: 'feynman-lab',

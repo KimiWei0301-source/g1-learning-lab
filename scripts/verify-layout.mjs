@@ -12,9 +12,10 @@
  * - All interactive touch targets >= 56x56px, zero clipping, zero overlap
  * - Zero nested <button>, zero <ruby>/<rt>, zero SVG <title>, zero console/HTTP errors
  *
- * Full-Site Coverage: 40 unique views x 2 resolutions = 80 screenshots
- * (Home 2x2, 4 ParentNotes tabs, all 4 Lobbies, all 20 Stages across U6-U9 including dual modes,
- *  all 3 Thinking Games per unit, and Stage Clear celebration view).
+ * Full-Site Coverage: 50 unique views x 2 resolutions = 100 screenshots
+ * (Home 2x2 + Visual Atlas entry, 4 ParentNotes tabs w/ Atlas summary, all 4 Lobbies,
+ *  all 20 Stages across U6-U9 including dual modes, all 3 Thinking Games per unit,
+ *  Stage Clear view, Visual Atlas 2x2 Hub, all 4 Atlases in Study & Puzzle modes, and 4/4 Atlas Clear).
  */
 
 import { spawn } from 'node:child_process';
@@ -637,6 +638,84 @@ async function main() {
         });
         totalChecked += 4;
 
+        // ==================== VISUAL MEMORY ATLAS (10 views: 39..48) ====================
+        await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+        await page.getByTestId('enter-visual-atlas-button').click();
+        await page.getByTestId('visual-atlas-hub').waitFor({ state: 'visible' });
+        await runCheck('39-atlas-hub-2x2');
+
+        const ATLAS_AUDIT_LIST = [
+          {
+            id: 'math-u6-ten-frame-dino',
+            tag: 'u6',
+            numStudy: '40',
+            numPuzzle: '41',
+            slots: ['u6-top-five', 'u6-full-ten', 'u6-swap-same', 'u6-add-zero'],
+          },
+          {
+            id: 'math-u7-shapes-gym',
+            tag: 'u7',
+            numStudy: '42',
+            numPuzzle: '43',
+            slots: ['u7-ball-roll', 'u7-can-roll-stack', 'u7-flat-stamp', 'u7-rotate-same'],
+          },
+          {
+            id: 'math-u8-sub-compare',
+            tag: 'u8',
+            numStudy: '44',
+            numPuzzle: '45',
+            slots: ['u8-take-away', 'u8-compare-line', 'u8-sub-zero', 'u8-sub-all-zero'],
+          },
+          {
+            id: 'math-u9-clock-station',
+            tag: 'u9',
+            numStudy: '46',
+            numPuzzle: '47',
+            slots: ['u9-short-hand', 'u9-oclock-12', 'u9-half-6', 'u9-past-3-before-4'],
+          },
+        ];
+
+        for (const item of ATLAS_AUDIT_LIST) {
+          await page.getByTestId(`atlas-card-${item.id}`).click();
+          await page.getByTestId('visual-atlas-stage').waitFor({ state: 'visible' });
+          // Tap 2nd quadrant hotspot in Study mode to show glowing focus + mnemonic
+          await page.getByTestId(`atlas-slot-${item.slots[1]}`).click();
+          await runCheck(`${item.numStudy}-atlas-${item.tag}-study`);
+
+          // Switch to Puzzle mode -> verify strict anti-spoiler before any solve
+          await page.getByTestId('atlas-mode-puzzle').click();
+          await page.getByTestId('atlas-sticker-tray').waitFor({ state: 'visible' });
+          const leakedReveals = await page.locator('[data-testid^="atlas-reveal-"]').count();
+          if (leakedReveals > 0) {
+            failures.push({
+              viewport: viewport.name,
+              viewName: `${item.numPuzzle}-atlas-${item.tag}-puzzle`,
+              errors: [`Anti-spoiler leak: ${leakedReveals} reveal badges visible before solving`],
+            });
+          }
+
+          // Solve slot[0], then trigger wrong placement (sticker[2] -> slot[1]) so amber spatial hint renders
+          await page.getByTestId(`atlas-sticker-${item.slots[0]}`).click();
+          await page.getByTestId(`atlas-slot-${item.slots[0]}`).click();
+          await page.getByTestId(`atlas-sticker-${item.slots[2]}`).click();
+          await page.getByTestId(`atlas-slot-${item.slots[1]}`).click();
+          await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+          await runCheck(`${item.numPuzzle}-atlas-${item.tag}-puzzle`);
+
+          // Complete all 4 slots on U9 to capture 4/4 celebration & verify persistence
+          if (item.id === 'math-u9-clock-station') {
+            for (const slotId of item.slots.slice(1)) {
+              await page.getByTestId(`atlas-sticker-${slotId}`).click();
+              await page.getByTestId(`atlas-slot-${slotId}`).click();
+            }
+            await page.getByTestId('atlas-puzzle-complete').waitFor({ state: 'visible' });
+            await runCheck('48-atlas-u9-puzzle-clear');
+          }
+
+          await page.getByTestId('back-button').click();
+          await page.getByTestId('visual-atlas-hub').waitFor({ state: 'visible' });
+        }
+
         await context.close();
       }
     } finally {
@@ -657,7 +736,7 @@ async function main() {
     }
 
     console.log(
-      `\nALL ${totalChecked} FULL-SITE DUAL-RESOLUTION CHECKS (40 views x 2 viewports, ${EXPECTED_FONT}, 34px/30px prompts, >=22px floor, zero ellipsis) PASSED!\nScreenshots saved to: ${SCREENSHOT_DIR}`,
+      `\nALL ${totalChecked} FULL-SITE DUAL-RESOLUTION CHECKS (50 views x 2 viewports, ${EXPECTED_FONT}, 34px/30px prompts, >=22px floor, zero ellipsis) PASSED!\nScreenshots saved to: ${SCREENSHOT_DIR}`,
     );
   } finally {
     server.kill('SIGTERM');
