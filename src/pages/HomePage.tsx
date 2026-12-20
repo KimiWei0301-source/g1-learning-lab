@@ -6,6 +6,11 @@ import {
 } from '../registry/unitRegistry';
 import type { SubjectId, UnitId } from '../types/learning';
 import type { G1LearningProgress } from '../storage/progressStorage';
+import {
+  countCompletedAtlases,
+  type G1VisualAtlasProgress,
+} from '../storage/visualAtlasStorage';
+import { ALL_ATLAS_IDS } from '../components/atlas/visualAtlasEngine';
 import { ZhuyinText } from '../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../components/layout/TouchButton';
 import { UnitBadgeIcon } from '../components/layout/UnitBadgeIcon';
@@ -13,13 +18,17 @@ import { TrainBadge } from '../units/math-1a-unit09-clock/components/TrainBadges
 
 export interface HomePageProps {
   progress: G1LearningProgress;
+  atlasProgress: G1VisualAtlasProgress;
   onEnterUnit: (unitId: UnitId) => void;
+  onEnterVisualAtlas: () => void;
   onOpenParentNotes: () => void;
 }
 
 export function HomePage({
   progress,
+  atlasProgress,
   onEnterUnit,
+  onEnterVisualAtlas,
   onOpenParentNotes,
 }: HomePageProps) {
   const [activeSubject, setActiveSubject] = useState<SubjectId>('math');
@@ -268,22 +277,52 @@ export function HomePage({
           )}
         </section>
 
-        {/* Future Extensions Row: Visual Atlas & Star Fox Feynman Lab */}
+        {/* Extensions Row: Visual Atlas (Active) & Star Fox Feynman Lab (Future) */}
         <section className="shrink-0 grid grid-cols-2 gap-3 xl:gap-4">
-          {EXTENSION_REGISTRY.map((ext) => (
-            <div
-              key={ext.id}
-              className="rounded-2xl bg-white/85 border-2 border-dashed border-amber-300/90 px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3"
-              data-testid={`extension-slot-${ext.id}`}
-            >
-              <div className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.25]">
-                <ZhuyinText text={ext.title} className="leading-[1.25]" />
+          {EXTENSION_REGISTRY.map((ext) => {
+            if (ext.id === 'visual-atlas' && ext.available) {
+              const atlasCompletedCount = countCompletedAtlases(atlasProgress);
+              return (
+                <div
+                  key={ext.id}
+                  data-testid={`extension-slot-${ext.id}`}
+                  className="min-w-0"
+                >
+                  <button
+                    type="button"
+                    onClick={onEnterVisualAtlas}
+                    data-testid="enter-visual-atlas-button"
+                    className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-amber-100 via-white to-violet-100 hover:from-amber-200 hover:to-violet-200 border-2 border-violet-400 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                  >
+                    <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
+                      <ZhuyinText text={ext.title} className="leading-[1.24]" />
+                    </span>
+                    <span
+                      data-testid="home-visual-atlas-progress"
+                      className="shrink-0 rounded-xl bg-violet-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
+                    >
+                      {atlasCompletedCount} ∕ {ALL_ATLAS_IDS.length}
+                    </span>
+                  </button>
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={ext.id}
+                className="min-h-[56px] rounded-2xl bg-white/85 border-2 border-dashed border-amber-300/90 px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3"
+                data-testid={`extension-slot-${ext.id}`}
+              >
+                <div className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.25]">
+                  <ZhuyinText text={ext.title} className="leading-[1.25]" />
+                </div>
+                <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-3 py-0.5 text-[22px] font-bold text-slate-700 leading-[1.2] whitespace-nowrap">
+                  <ZhuyinText text="未來擴充館" className="leading-[1.2]" />
+                </span>
               </div>
-              <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-3 py-0.5 text-[22px] font-bold text-slate-700 leading-[1.2] whitespace-nowrap">
-                <ZhuyinText text="未來擴充館" className="leading-[1.2]" />
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </section>
       </main>
     </div>

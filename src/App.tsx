@@ -8,13 +8,25 @@ import {
   recordStagePlay,
   type G1LearningProgress,
 } from './storage/progressStorage';
+import {
+  loadVisualAtlasProgress,
+  recordAtlasPuzzleCompleted,
+  recordAtlasSlotExplored,
+  type G1VisualAtlasProgress,
+} from './storage/visualAtlasStorage';
 import type { MisconceptionCode, StageDescriptor, UnitId } from './types/learning';
+import {
+  getVisualAtlasById,
+  type AtlasId,
+} from './components/atlas/visualAtlasEngine';
 import { UNIT06_MISCONCEPTION_GUIDES } from './units/math-1a-unit06-addition/data/additionData';
 import { UNIT07_MISCONCEPTION_GUIDES } from './units/math-1a-unit07-shapes/data/shapesData';
 import { UNIT08_MISCONCEPTION_GUIDES } from './units/math-1a-unit08-subtraction/data/subtractionData';
 import { UNIT09_MISCONCEPTION_GUIDES } from './units/math-1a-unit09-clock/data/clockData';
 import { HomePage } from './pages/HomePage';
 import { UnitLobbyPage } from './pages/UnitLobbyPage';
+import { VisualAtlasHub } from './components/atlas/VisualAtlasHub';
+import { VisualAtlasStage } from './components/atlas/VisualAtlasStage';
 import { Unit06AdditionModule } from './units/math-1a-unit06-addition/Unit06AdditionModule';
 import { Unit07ShapesModule } from './units/math-1a-unit07-shapes/Unit07ShapesModule';
 import { Unit08SubtractionModule } from './units/math-1a-unit08-subtraction/Unit08SubtractionModule';
@@ -27,11 +39,16 @@ import {
 type AppRoute =
   | { view: 'home' }
   | { view: 'unit-lobby'; unitId: UnitId }
-  | { view: 'stage'; unitId: UnitId; stageNumber: 1 | 2 | 3 | 4 | 5 };
+  | { view: 'stage'; unitId: UnitId; stageNumber: 1 | 2 | 3 | 4 | 5 }
+  | { view: 'visual-atlas-hub' }
+  | { view: 'visual-atlas-stage'; atlasId: AtlasId };
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>({ view: 'home' });
   const [progress, setProgress] = useState<G1LearningProgress>(() => loadProgress());
+  const [atlasProgress, setAtlasProgress] = useState<G1VisualAtlasProgress>(() =>
+    loadVisualAtlasProgress(),
+  );
   const [parentNotesOpen, setParentNotesOpen] = useState(false);
 
   const unit06 = getUnitManifest('math-1a-unit06-addition');
@@ -40,7 +57,11 @@ export function App() {
   const unit09 = getUnitManifest('math-1a-unit09-clock');
 
   const activeUnitId: UnitId =
-    route.view === 'home' ? 'math-1a-unit06-addition' : route.unitId;
+    route.view === 'unit-lobby' || route.view === 'stage'
+      ? route.unitId
+      : route.view === 'visual-atlas-stage'
+        ? getVisualAtlasById(route.atlasId).unitId
+        : 'math-1a-unit06-addition';
   const activeUnitManifest = getUnitManifest(activeUnitId);
   const activeUnitProgress = progress.units[activeUnitId];
 
@@ -84,13 +105,29 @@ export function App() {
   };
 
   const handleClearProgress = () => {
+    // Strictly clears only g1_learning_lab_progress_v1; leaves Visual Atlas storage 100% isolated.
     const fresh = clearProgress();
     setProgress(fresh);
+  };
+
+  const handleAtlasSlotExplored = (atlasId: AtlasId, slotId: string) => {
+    const updated = recordAtlasSlotExplored(atlasId, slotId);
+    setAtlasProgress(updated);
+  };
+
+  const handleAtlasPuzzleCompleted = (atlasId: AtlasId) => {
+    const updated = recordAtlasPuzzleCompleted(atlasId);
+    setAtlasProgress(updated);
   };
 
   const activeStage =
     route.view === 'stage'
       ? activeUnitManifest.stages.find((s) => s.stageNumber === route.stageNumber)
+      : undefined;
+
+  const activeAtlas =
+    route.view === 'visual-atlas-stage'
+      ? getVisualAtlasById(route.atlasId)
       : undefined;
 
   const parentNotesUnits: readonly ParentNotesUnitEntry[] = [
@@ -133,7 +170,30 @@ export function App() {
       {route.view === 'home' && (
         <HomePage
           progress={progress}
+          atlasProgress={atlasProgress}
           onEnterUnit={handleEnterUnit}
+          onEnterVisualAtlas={() => setRoute({ view: 'visual-atlas-hub' })}
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+        />
+      )}
+
+      {route.view === 'visual-atlas-hub' && (
+        <VisualAtlasHub
+          atlasProgress={atlasProgress}
+          onBackHome={() => setRoute({ view: 'home' })}
+          onSelectAtlas={(atlasId) => setRoute({ view: 'visual-atlas-stage', atlasId })}
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+        />
+      )}
+
+      {route.view === 'visual-atlas-stage' && activeAtlas && (
+        <VisualAtlasStage
+          key={`visual-atlas-${activeAtlas.id}`}
+          atlas={activeAtlas}
+          onBackToHub={() => setRoute({ view: 'visual-atlas-hub' })}
+          onSelectNextAtlas={(nextId) => setRoute({ view: 'visual-atlas-stage', atlasId: nextId })}
+          onSlotExplored={handleAtlasSlotExplored}
+          onPuzzleCompleted={handleAtlasPuzzleCompleted}
           onOpenParentNotes={() => setParentNotesOpen(true)}
         />
       )}
@@ -213,6 +273,7 @@ export function App() {
         onClose={() => setParentNotesOpen(false)}
         units={parentNotesUnits}
         defaultUnitId={activeUnitId}
+        atlasProgress={atlasProgress}
         onClearProgress={handleClearProgress}
       />
     </>

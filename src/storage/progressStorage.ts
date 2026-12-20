@@ -3,9 +3,9 @@ import type { MisconceptionCode, UnitId } from '../types/learning';
 export const PROGRESS_STORAGE_KEY = 'g1_learning_lab_progress_v1';
 export const PROGRESS_SCHEMA_VERSION = 1;
 
-/** Reserved isolated keys for future extensions (never share with progress key) */
+/** Reserved isolated keys for extensions (never share with progress key) */
 export const FUTURE_EXTENSION_STORAGE_KEYS = {
-  visualAtlas: 'g1_learning_lab_atlas_v1',
+  visualAtlas: 'g1_learning_lab_visual_atlas_v1',
   feynmanLab: 'g1_learning_lab_feynman_v1',
 } as const;
 

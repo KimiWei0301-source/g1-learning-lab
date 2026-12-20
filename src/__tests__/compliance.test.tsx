@@ -17,6 +17,7 @@ import {
 import { UNIT06_MISCONCEPTION_GUIDES } from '../units/math-1a-unit06-addition/data/additionData';
 import { UNIT07_MISCONCEPTION_GUIDES } from '../units/math-1a-unit07-shapes/data/shapesData';
 import { UNIT08_MISCONCEPTION_GUIDES } from '../units/math-1a-unit08-subtraction/data/subtractionData';
+import { VISUAL_ATLAS_CATALOG } from '../components/atlas/visualAtlasEngine';
 
 const SRC_ROOT = path.resolve(__dirname, '..');
 
@@ -73,7 +74,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces ZERO upper-grade out-of-scope geometry terms across Unit 7 production files', () => {
+  it('enforces ZERO upper-grade out-of-scope geometry terms across Unit 7 & Visual Atlas production files', () => {
     const forbiddenTerms = [
       '圓柱',
       '角柱',
@@ -88,22 +89,28 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       '半徑',
       '圓心',
     ];
-    const u7Files = PRODUCTION_FILES.filter((f) => f.includes('math-1a-unit07-shapes'));
-    expect(u7Files.length).toBeGreaterThanOrEqual(8);
-    for (const file of u7Files) {
+    const targetFiles = PRODUCTION_FILES.filter(
+      (f) => f.includes('math-1a-unit07-shapes') || f.includes(`${path.sep}atlas${path.sep}`),
+    );
+    expect(targetFiles.length).toBeGreaterThanOrEqual(15);
+    for (const file of targetFiles) {
       const code = stripComments(fs.readFileSync(file, 'utf-8'));
       for (const term of forbiddenTerms) {
         expect(code, `Out-of-scope term "${term}" found in ${file}`).not.toContain(term);
       }
+      if (file.includes(`${path.sep}atlas${path.sep}`)) {
+        expect(code, `Grade-2 clock term "幾時幾分" found in ${file}`).not.toContain('幾時幾分');
+      }
     }
   });
 
-  it('keeps all 4 unit engines 100% pure TypeScript with ZERO React imports', () => {
+  it('keeps all 4 unit engines and visualAtlasEngine 100% pure TypeScript with ZERO React imports', () => {
     const enginePaths = [
       path.join(SRC_ROOT, 'units/math-1a-unit06-addition/engine/additionEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit07-shapes/engine/shapesEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit08-subtraction/engine/subtractionEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit09-clock/engine/clockEngine.ts'),
+      path.join(SRC_ROOT, 'components/atlas/visualAtlasEngine.ts'),
     ];
     for (const enginePath of enginePaths) {
       const content = fs.readFileSync(enginePath, 'utf-8');
@@ -122,7 +129,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces <= 30 Chinese characters on all Unit 6, 7, 8 & 9 prompts and child amber hints', () => {
+  it('enforces <= 30 Chinese characters on all Unit 6-9 prompts/hints and <= 24 chars on Visual Atlas mnemonics', () => {
     for (const guide of [
       ...UNIT06_MISCONCEPTION_GUIDES,
       ...UNIT07_MISCONCEPTION_GUIDES,
@@ -140,9 +147,16 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         `Prompt too long: ${item.promptText}`,
       ).toBeLessThanOrEqual(30);
     }
+    for (const atlas of VISUAL_ATLAS_CATALOG) {
+      for (const slot of atlas.slots) {
+        expect(slot.stickerLabel.length, `Sticker > 7 chars: ${slot.stickerLabel}`).toBeLessThanOrEqual(7);
+        expect(slot.mnemonic.length, `Mnemonic > 24 chars: ${slot.mnemonic}`).toBeLessThanOrEqual(24);
+        expect(countChineseChars(slot.spatialHint), `Spatial hint > 30 chars: ${slot.spatialHint}`).toBeLessThanOrEqual(30);
+      }
+    }
   });
 
-  it('covers all 20 high-frequency Grade-1 polyphones plus U6/U7/U8/U9 phrases without blank U+E01E0', () => {
+  it('covers all 20 high-frequency Grade-1 polyphones plus U6/U7/U8/U9 and Visual Atlas phrases without blank U+E01E0', () => {
     for (const ch of HIGH_FREQUENCY_POLYPHONES) {
       expect(POLYPHONE_READINGS[ch], `Missing polyphone ${ch}`).toBeDefined();
       expect(POLYPHONE_READINGS[ch].length).toBeGreaterThanOrEqual(1);
@@ -216,7 +230,23 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     expect(convertToZhuyinIvs('挑積木')).toBe(`挑${String.fromCodePoint(0xe01e1)}積木`);
     expect(convertToZhuyinIvs('三角形')).toBe('三角形');
 
-    // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfIansui!)
+    // Visual Atlas verified IVS checks
+    expect(convertToZhuyinIvs('不用從1重數喔！')).toBe(
+      `不用從1重${String.fromCodePoint(0xe01e1)}數${String.fromCodePoint(0xe01e1)}喔！`,
+    );
+    expect(convertToZhuyinIvs('裝得滿滿的')).toBe(`裝得${String.fromCodePoint(0xe01e1)}滿滿的`);
+    expect(convertToZhuyinIvs('平平的面蓋印')).toBe('平平的面蓋印');
+    expect(convertToZhuyinIvs('正方形轉斜、三角形倒立，名字都一樣！')).toBe(
+      '正方形轉斜、三角形倒立，名字都一樣！',
+    );
+    expect(convertToZhuyinIvs('找找看哪一格的賽車通通留著沒開走！')).toBe(
+      '找找看哪一格的賽車通通留著沒開走！',
+    );
+    expect(convertToZhuyinIvs('短針在3和4中間，剛過3就是3點半！')).toBe(
+      '短針在3和4中間，剛過3就是3點半！',
+    );
+
+    // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfGenSenRounded-M!)
     const sampleAll = [
       '能量精靈形狀道館',
       '摸摸看有沒有平平的面喔！平平的面才疊得穩喔。',
@@ -227,13 +257,18 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       '恐龍蛋孵化十格陣',
       '準點火車小站長',
       '棒球 × F1 極速對決場',
+      '考前 3 分鐘：圖像記憶圖鑑',
+      ...VISUAL_ATLAS_CATALOG.flatMap((a) => [
+        a.title,
+        ...a.slots.flatMap((s) => [s.stickerLabel, s.mnemonic, s.spatialHint]),
+      ]),
     ];
     for (const s of sampleAll) {
       expect(convertToZhuyinIvs(s)).not.toContain(String.fromCodePoint(0xe01e0));
     }
   });
 
-  it('enforces ZERO nested <button> across Home 2x2, U6/U7/U8/U9 Lobbies, all 20 Stages, and 2x2 Parent Notes DOM', async () => {
+  it('enforces ZERO nested <button> across Home 2x2, U6/U7/U8/U9 Lobbies, all 20 Stages, Visual Atlas Hub & 4 Dual-Mode Stages, and 2x2 Parent Notes DOM', async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
 
@@ -257,6 +292,18 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     await user.click(screen.getByTestId('parent-tab-math-1a-unit09-clock'));
     assertDomClean('ParentNotesDrawer U9');
     await user.click(screen.getByTestId('close-parent-notes-button'));
+
+    // Visit Visual Atlas Hub + all 4 Atlases (Study & Puzzle modes)
+    await user.click(screen.getByTestId('enter-visual-atlas-button'));
+    assertDomClean('VisualAtlasHub 2x2');
+    for (const atlas of VISUAL_ATLAS_CATALOG) {
+      await user.click(screen.getByTestId(`atlas-card-${atlas.id}`));
+      assertDomClean(`VisualAtlas ${atlas.id} Study`);
+      await user.click(screen.getByTestId('atlas-mode-puzzle'));
+      assertDomClean(`VisualAtlas ${atlas.id} Puzzle`);
+      await user.click(screen.getByTestId('back-button'));
+    }
+    await user.click(screen.getByTestId('back-button'));
 
     // Visit all 4 Unit Lobbies + all 20 Stages
     for (const unitBtn of [
