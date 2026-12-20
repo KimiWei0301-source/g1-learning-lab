@@ -9,10 +9,12 @@ import {
   type G1LearningProgress,
 } from './storage/progressStorage';
 import type { MisconceptionCode, StageDescriptor, UnitId } from './types/learning';
+import { UNIT06_MISCONCEPTION_GUIDES } from './units/math-1a-unit06-addition/data/additionData';
 import { UNIT08_MISCONCEPTION_GUIDES } from './units/math-1a-unit08-subtraction/data/subtractionData';
 import { UNIT09_MISCONCEPTION_GUIDES } from './units/math-1a-unit09-clock/data/clockData';
 import { HomePage } from './pages/HomePage';
 import { UnitLobbyPage } from './pages/UnitLobbyPage';
+import { Unit06AdditionModule } from './units/math-1a-unit06-addition/Unit06AdditionModule';
 import { Unit08SubtractionModule } from './units/math-1a-unit08-subtraction/Unit08SubtractionModule';
 import { Unit09ClockModule } from './units/math-1a-unit09-clock/Unit09ClockModule';
 import {
@@ -30,11 +32,12 @@ export function App() {
   const [progress, setProgress] = useState<G1LearningProgress>(() => loadProgress());
   const [parentNotesOpen, setParentNotesOpen] = useState(false);
 
+  const unit06 = getUnitManifest('math-1a-unit06-addition');
   const unit08 = getUnitManifest('math-1a-unit08-subtraction');
   const unit09 = getUnitManifest('math-1a-unit09-clock');
 
   const activeUnitId: UnitId =
-    route.view === 'home' ? 'math-1a-unit08-subtraction' : route.unitId;
+    route.view === 'home' ? 'math-1a-unit06-addition' : route.unitId;
   const activeUnitManifest = getUnitManifest(activeUnitId);
   const activeUnitProgress = progress.units[activeUnitId];
 
@@ -89,8 +92,16 @@ export function App() {
 
   const parentNotesUnits: readonly ParentNotesUnitEntry[] = [
     {
+      unitId: 'math-1a-unit06-addition',
+      tabLabel: '第 6 單元《加一加》',
+      unitTitle: `${unit06.publisherLabel} ${unit06.gradeLabel} ${unit06.unitNumberLabel}《${unit06.title}》`,
+      stages: unit06.stages,
+      progress: progress.units['math-1a-unit06-addition'],
+      misconceptionGuides: UNIT06_MISCONCEPTION_GUIDES,
+    },
+    {
       unitId: 'math-1a-unit08-subtraction',
-      tabLabel: '第 8 單元《減一減與加減應用》',
+      tabLabel: '第 8 單元《減一減》',
       unitTitle: `${unit08.publisherLabel} ${unit08.gradeLabel} ${unit08.unitNumberLabel}《${unit08.title}》`,
       stages: unit08.stages,
       progress: progress.units['math-1a-unit08-subtraction'],
@@ -123,6 +134,21 @@ export function App() {
           onBackHome={() => setRoute({ view: 'home' })}
           onSelectStage={(stage) => handleSelectStage(route.unitId, stage)}
           onOpenParentNotes={() => setParentNotesOpen(true)}
+        />
+      )}
+
+      {route.view === 'stage' && activeStage && route.unitId === 'math-1a-unit06-addition' && (
+        <Unit06AdditionModule
+          key={`unit06-stage-${activeStage.stageNumber}`}
+          stage={activeStage}
+          onBackToLobby={() =>
+            setRoute({ view: 'unit-lobby', unitId: 'math-1a-unit06-addition' })
+          }
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+          onMisconception={(code) => handleMisconception('math-1a-unit06-addition', code)}
+          onStageCompleted={(n) => handleStageCompleted('math-1a-unit06-addition', n)}
+          onReplayStage={(n) => handleReplayStage('math-1a-unit06-addition', n)}
+          onNextStage={(n) => handleNextStage('math-1a-unit06-addition', n)}
         />
       )}
 

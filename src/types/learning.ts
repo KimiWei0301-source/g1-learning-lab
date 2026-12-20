@@ -2,12 +2,12 @@ export type SubjectId = 'math' | 'mandarin' | 'life';
 
 export type ExtensionId = 'visual-atlas' | 'feynman-lab';
 
-export type Unit09MisconceptionCode =
-  | 'hand_swap'
-  | 'half_next_hour'
-  | 'half_read_as_six'
-  | 'period_mismatch'
-  | 'order_reversed';
+export type Unit06MisconceptionCode =
+  | 'add_zero_trap'
+  | 'add_used_sub'
+  | 'ten_frame_count_error'
+  | 'commutative_confusion'
+  | 'make_ten_gap_error';
 
 export type Unit08MisconceptionCode =
   | 'keyword_more_add'
@@ -16,9 +16,22 @@ export type Unit08MisconceptionCode =
   | 'count_off_by_one'
   | 'story_order_mix';
 
-export type MisconceptionCode = Unit09MisconceptionCode | Unit08MisconceptionCode;
+export type Unit09MisconceptionCode =
+  | 'hand_swap'
+  | 'half_next_hour'
+  | 'half_read_as_six'
+  | 'period_mismatch'
+  | 'order_reversed';
 
-export type UnitId = 'math-1a-unit08-subtraction' | 'math-1a-unit09-clock';
+export type MisconceptionCode =
+  | Unit06MisconceptionCode
+  | Unit08MisconceptionCode
+  | Unit09MisconceptionCode;
+
+export type UnitId =
+  | 'math-1a-unit06-addition'
+  | 'math-1a-unit08-subtraction'
+  | 'math-1a-unit09-clock';
 
 export interface MisconceptionGuide {
   code: MisconceptionCode;

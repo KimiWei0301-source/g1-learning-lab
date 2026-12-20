@@ -29,24 +29,24 @@ export function StageLayout({
 }: StageLayoutProps) {
   return (
     <div className="h-dvh max-h-dvh w-screen overflow-hidden flex flex-col bg-gradient-to-br from-amber-50 via-orange-50/70 to-sky-50/80">
-      <header className="shrink-0 h-[72px] px-4 lg:px-6 flex items-center justify-between gap-3 bg-white/90 border-b-2 border-amber-200 shadow-xs">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="shrink-0 h-[72px] px-4 xl:px-6 flex items-center justify-between gap-2 xl:gap-3 bg-white/90 border-b-2 border-amber-200 shadow-xs">
+        <div className="flex items-center gap-2 xl:gap-3 min-w-0">
           <TouchButton
             variant="ghost"
             onClick={onBack}
-            className="text-base lg:text-lg px-4 shrink-0"
+            className="text-sm xl:text-lg px-3.5 xl:px-4 shrink-0"
             data-testid="back-button"
           >
             <span aria-hidden="true">◀</span>
             <ZhuyinText text={backLabel} />
           </TouchButton>
 
-          <h1 className="text-xl lg:text-2xl font-bold text-slate-900 truncate">
+          <h1 className="text-[18px] xl:text-2xl font-bold text-slate-900 truncate">
             <ZhuyinText text={title} />
           </h1>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 xl:gap-3 shrink-0">
           {typeof progressCurrent === 'number' && typeof progressTotal === 'number' && (
             <div
               className="flex items-center gap-1.5 rounded-2xl bg-amber-100/90 border border-amber-300 px-3 py-1.5"
