@@ -10,6 +10,7 @@ import { BaseballCompareBoard } from '../components/BaseballCompareBoard';
 import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
 import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
+import { PromptHeading } from '../../../components/layout/PromptHeading';
 
 export function Stage2BaseballCompare({
   roundKey,
@@ -69,14 +70,10 @@ export function Stage2BaseballCompare({
   return (
     <div
       key={roundKey}
-      className="flex-1 min-h-0 flex flex-col justify-between gap-2.5 max-w-6xl w-full mx-auto"
+      className="flex-1 min-h-0 flex flex-col justify-between gap-2 max-w-[1360px] w-full mx-auto"
       data-testid="u8-stage-2-view"
     >
-      <div className="shrink-0 text-center">
-        <p className="text-2xl lg:text-3xl font-bold text-slate-900" data-testid="question-prompt">
-          <ZhuyinText text={currentQ.promptText} />
-        </p>
-      </div>
+      <PromptHeading text={currentQ.promptText} />
 
       {/* Full-width 1-to-1 aligned compare board guaranteeing >= 60px column width even at 10 balls */}
       <div className="flex-1 min-h-0 flex items-center justify-center">
@@ -90,7 +87,7 @@ export function Stage2BaseballCompare({
       </div>
 
       {/* 3 big horizontal choice buttons */}
-      <div className="shrink-0 grid grid-cols-3 gap-4 max-w-4xl w-full mx-auto">
+      <div className="shrink-0 grid grid-cols-3 gap-3.5 max-w-4xl w-full mx-auto">
         {currentQ.options.map((opt) => {
           const isWinner = solved && opt.isCorrect;
           const isWrongPicked = selectedWrongId === opt.id;
@@ -100,11 +97,11 @@ export function Stage2BaseballCompare({
               variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
               onClick={() => handleChoose(opt)}
               disabled={solved}
-              className="w-full min-h-[70px] text-2xl lg:text-3xl"
+              className="w-full min-h-[66px] xl:min-h-[76px] text-[28px] xl:text-[32px]"
               data-testid={`choice-option-${opt.id}`}
               data-correct={opt.isCorrect ? 'true' : 'false'}
             >
-              <ZhuyinText text={opt.label} />
+              <ZhuyinText text={opt.label} className="leading-[1.2]" />
             </TouchButton>
           );
         })}
@@ -118,10 +115,10 @@ export function Stage2BaseballCompare({
           <TouchButton
             variant="primary"
             onClick={advance}
-            className="px-6 text-xl shrink-0"
+            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
             data-testid="next-question-button"
           >
-            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} />
+            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
           </TouchButton>
         )}
       </div>

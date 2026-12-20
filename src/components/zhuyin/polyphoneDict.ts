@@ -1,7 +1,7 @@
 /**
  * Official Taiwan MOE / ButTaiwan bpmfvs v1.500 IVS polyphone dictionary.
  *
- * Verified directly against `BpmfIansui-Regular.ttf` cmap format 14 &
+ * Verified directly against `BpmfGenSenRounded-M.ttf` cmap format 14 &
  * `phonetic/phonic_table_Z.txt`:
  * - Index 0 (default reading): plain base Hanzi (DO NOT append U+E01E0, which is blank Zhuyin!)
  * - Index k >= 1: base Hanzi + String.fromCodePoint(0xE01E0 + k)
@@ -33,7 +33,7 @@ export const HIGH_FREQUENCY_POLYPHONES = [
 
 /**
  * Exact reading lists ordered identically to `ButTaiwan/bpmfvs` phonic_table_Z.txt
- * and `BpmfIansui-Regular.ttf` cmap format 14 UVS selectors.
+ * and `BpmfGenSenRounded-M.ttf` cmap format 14 UVS selectors.
  * Neutral tone dot is normalized to leading `˙` (e.g. `˙ㄓㄜ`).
  */
 export const POLYPHONE_READINGS: Readonly<Record<string, readonly string[]>> = {
@@ -386,7 +386,7 @@ export function resolveCharWithReading(char: string, reading: string): string {
   const normalized = normalizeBopomofo(reading);
   const idx = list.indexOf(normalized);
   if (idx <= 0) {
-    // Index 0 is the built-in default Zhuyin glyph in BpmfIansui.
+    // Index 0 is the built-in default Zhuyin glyph in BpmfGenSenRounded-M.
     return char;
   }
   return char + String.fromCodePoint(0xE01E0 + idx);
@@ -396,7 +396,7 @@ const EXPLICIT_TOKEN_RE = /(.)\[([^\]]+)\]/gu;
 
 /**
  * Convert plain Chinese text (with optional explicit `字[注音]` annotations)
- * into BpmfIansui IVS text ready for rendering.
+ * into BpmfGenSenRounded-M IVS text ready for rendering.
  */
 export function convertToZhuyinIvs(input: string): string {
   // Step 1: Split around existing explicit `字[注音]` annotations so they are never overwritten

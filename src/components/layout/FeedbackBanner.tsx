@@ -14,10 +14,10 @@ export function FeedbackBanner({ tone, message }: FeedbackBannerProps) {
   if (tone === 'idle') {
     return (
       <div
-        className="min-h-[56px] w-full rounded-2xl border-2 border-dashed border-amber-200/80 bg-white/60 px-4 py-2 flex items-center justify-center text-slate-500 text-lg"
+        className="min-h-[56px] w-full rounded-2xl border-2 border-dashed border-amber-300/90 bg-white/75 px-3.5 py-1.5 flex items-center justify-center text-slate-700 text-[26px] xl:text-[28px] font-bold leading-[1.28] text-center"
         aria-live="polite"
       >
-        <ZhuyinText text={message} />
+        <ZhuyinText text={message} className="leading-[1.28]" />
       </div>
     );
   }
@@ -28,15 +28,15 @@ export function FeedbackBanner({ tone, message }: FeedbackBannerProps) {
         role="status"
         aria-live="polite"
         data-testid="gentle-amber-hint"
-        className="min-h-[56px] w-full rounded-2xl border-2 border-amber-400 bg-amber-100/95 px-4 py-2 flex items-center justify-center gap-2.5 text-amber-950 text-lg font-bold shadow-sm"
+        className="min-h-[56px] w-full rounded-2xl border-2 border-amber-400 bg-amber-100/95 px-3.5 py-1.5 flex items-center justify-center gap-2.5 text-amber-950 text-[26px] xl:text-[28px] font-bold leading-[1.28] shadow-sm text-center"
       >
         <span
           aria-hidden="true"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-400 text-amber-950 text-base font-extrabold"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-400 text-amber-950 text-lg font-extrabold"
         >
           !
         </span>
-        <ZhuyinText text={message} />
+        <ZhuyinText text={message} className="leading-[1.28]" />
       </div>
     );
   }
@@ -46,15 +46,15 @@ export function FeedbackBanner({ tone, message }: FeedbackBannerProps) {
       role="status"
       aria-live="polite"
       data-testid="success-feedback"
-      className="min-h-[56px] w-full rounded-2xl border-2 border-emerald-400 bg-emerald-100/95 px-4 py-2 flex items-center justify-center gap-2.5 text-emerald-950 text-lg font-bold shadow-sm"
+      className="min-h-[56px] w-full rounded-2xl border-2 border-emerald-400 bg-emerald-100/95 px-3.5 py-1.5 flex items-center justify-center gap-2.5 text-emerald-950 text-[26px] xl:text-[28px] font-bold leading-[1.28] shadow-sm text-center"
     >
       <span
         aria-hidden="true"
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white text-base font-extrabold"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white text-lg font-extrabold"
       >
         ★
       </span>
-      <ZhuyinText text={message} />
+      <ZhuyinText text={message} className="leading-[1.28]" />
     </div>
   );
 }

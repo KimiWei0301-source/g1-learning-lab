@@ -15,6 +15,7 @@ import { TrainPlatformFeedback } from '../components/TrainPlatformFeedback';
 import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
 import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
+import { PromptHeading } from '../../../components/layout/PromptHeading';
 
 export function Stage2TrainDeparture({
   roundKey,
@@ -88,78 +89,78 @@ export function Stage2TrainDeparture({
   return (
     <div
       key={roundKey}
-      className="flex-1 min-h-0 flex flex-col justify-between gap-2.5 max-w-5xl w-full mx-auto"
+      className="flex-1 min-h-0 flex flex-col justify-between gap-2 max-w-[1360px] w-full mx-auto"
       data-testid="stage-2-view"
       data-target-hour={currentQ.targetTime.hour}
       data-target-minute={currentQ.targetTime.minute}
       data-current-hour={dialTime.hour}
       data-current-minute={dialTime.minute}
     >
-      <div className="shrink-0 text-center">
-        <p className="text-2xl lg:text-3xl font-bold text-slate-900" data-testid="question-prompt">
-          <ZhuyinText text={currentQ.promptText} />
-        </p>
-      </div>
+      <PromptHeading text={currentQ.promptText} />
 
-      <div className="flex-1 min-h-0 grid grid-cols-12 gap-5 items-center">
+      <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 xl:gap-6 items-center">
         {/* Left: Interactive clock (NO digital current-time spoiler before submission!) */}
         <div className="col-span-5 flex items-center justify-center">
-          <div className="rounded-3xl bg-white/90 border-2 border-amber-300 shadow-md p-4 flex items-center justify-center">
+          <div className="rounded-3xl bg-white/90 border-2 border-amber-300 shadow-md p-3 xl:p-4 flex items-center justify-center">
             <InteractiveTrainClock
               time={dialTime}
               hintMode={hintMode}
-              sizeClass="w-[244px] h-[244px] lg:w-[286px] lg:h-[286px]"
+              sizeClass="w-[218px] h-[218px] xl:w-[266px] xl:h-[266px]"
             />
           </div>
         </div>
 
         {/* Right: Train platform feedback + oversized tactile dial controls */}
-        <div className="col-span-7 flex flex-col gap-3 justify-center">
+        <div className="col-span-7 flex flex-col gap-2.5 xl:gap-3 justify-center">
           <div key={wiggleTick}>
             <TrainPlatformFeedback status={trainStatus} />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5 xl:gap-3">
             <TouchButton
               variant="neutral"
               disabled={solved}
               onClick={() => handleStep(-1)}
-              className="w-full min-h-[64px] text-lg lg:text-xl"
+              className="w-full min-h-[62px] xl:min-h-[68px] text-[24px] xl:text-[28px] whitespace-nowrap"
               data-testid="dial-minus-half"
             >
-              <span aria-hidden="true">◀</span>
-              <ZhuyinText text="倒退半小時" />
+              <span aria-hidden="true" className="text-xl">
+                ◀
+              </span>
+              <ZhuyinText text="倒退半小時" className="leading-[1.2]" />
             </TouchButton>
             <TouchButton
               variant="neutral"
               disabled={solved}
               onClick={() => handleStep(1)}
-              className="w-full min-h-[64px] text-lg lg:text-xl"
+              className="w-full min-h-[62px] xl:min-h-[68px] text-[24px] xl:text-[28px] whitespace-nowrap"
               data-testid="dial-plus-half"
             >
-              <ZhuyinText text="前進半小時" />
-              <span aria-hidden="true">▶</span>
+              <ZhuyinText text="前進半小時" className="leading-[1.2]" />
+              <span aria-hidden="true" className="text-xl">
+                ▶
+              </span>
             </TouchButton>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5 xl:gap-3">
             <TouchButton
               variant="secondary"
               disabled={solved}
               onClick={() => handleStep(2)}
-              className="w-full min-h-[64px] text-lg lg:text-xl"
+              className="w-full min-h-[62px] xl:min-h-[68px] text-[24px] xl:text-[28px] whitespace-nowrap"
               data-testid="dial-plus-hour"
             >
-              <ZhuyinText text="＋1 小時" />
+              <ZhuyinText text="＋1 小時" className="leading-[1.2]" />
             </TouchButton>
             <TouchButton
               variant="primary"
               disabled={solved}
               onClick={handleDepart}
-              className="w-full min-h-[64px] text-xl lg:text-2xl"
+              className="w-full min-h-[62px] xl:min-h-[68px] text-[26px] xl:text-[30px] whitespace-nowrap"
               data-testid="depart-submit-button"
             >
-              <ZhuyinText text="鳴笛發車！" />
+              <ZhuyinText text="鳴笛發車！" className="leading-[1.2]" />
             </TouchButton>
           </div>
         </div>
@@ -173,10 +174,10 @@ export function Stage2TrainDeparture({
           <TouchButton
             variant="primary"
             onClick={advanceQuestion}
-            className="px-6 text-xl shrink-0"
+            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
             data-testid="next-question-button"
           >
-            <ZhuyinText text={isLast ? '領取徽章！' : '下一班車 ▶'} />
+            <ZhuyinText text={isLast ? '領取徽章！' : '下一班車 ▶'} className="leading-[1.2]" />
           </TouchButton>
         )}
       </div>

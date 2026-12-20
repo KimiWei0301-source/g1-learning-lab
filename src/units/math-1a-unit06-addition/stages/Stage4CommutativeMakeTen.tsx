@@ -12,6 +12,7 @@ import { DinoNestScenarioCard } from '../components/DinoSceneCard';
 import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
 import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
+import { PromptHeading } from '../../../components/layout/PromptHeading';
 
 function getIdleMessage(q: Stage4AddQuestion): string {
   return q.kind === 'commutative'
@@ -96,18 +97,14 @@ export function Stage4CommutativeMakeTen({
   return (
     <div
       key={roundKey}
-      className="flex-1 min-h-0 flex flex-col justify-between gap-2.5 max-w-6xl w-full mx-auto"
+      className="flex-1 min-h-0 flex flex-col justify-between gap-2 max-w-[1360px] w-full mx-auto"
       data-testid="u6-stage-4-view"
       data-question-kind={currentQ.kind}
     >
-      <div className="shrink-0 text-center">
-        <p className="text-2xl lg:text-3xl font-bold text-slate-900" data-testid="question-prompt">
-          <ZhuyinText text={currentQ.promptText} />
-        </p>
-      </div>
+      <PromptHeading text={currentQ.promptText} />
 
       {currentQ.kind === 'commutative' ? (
-        <div className="flex-1 min-h-0 grid grid-cols-12 gap-5 items-center">
+        <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 xl:gap-6 items-center">
           <div className="col-span-6 flex items-center justify-center">
             <DinoNestScenarioCard
               kind="commutative"
@@ -117,7 +114,7 @@ export function Stage4CommutativeMakeTen({
             />
           </div>
 
-          <div className="col-span-6 flex flex-col gap-3.5 justify-center">
+          <div className="col-span-6 flex flex-col gap-3 justify-center">
             {currentQ.options.map((opt) => {
               const isWinner = solved && opt.isCorrect;
               const isWrongPicked = selectedWrongId === opt.id;
@@ -127,7 +124,7 @@ export function Stage4CommutativeMakeTen({
                   variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
                   onClick={() => handleChooseExpression(opt)}
                   disabled={solved}
-                  className="w-full min-h-[74px] text-2xl lg:text-3xl font-clock-num tracking-wider"
+                  className="w-full min-h-[72px] xl:min-h-[82px] text-[28px] xl:text-[32px] font-clock-num tracking-wider"
                   data-testid={`choice-option-${opt.id}`}
                   data-correct={opt.isCorrect ? 'true' : 'false'}
                 >
@@ -138,7 +135,7 @@ export function Stage4CommutativeMakeTen({
           </div>
         </div>
       ) : (
-        <div className="flex-1 min-h-0 grid grid-cols-12 gap-5 items-center">
+        <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 xl:gap-6 items-center">
           <div className="col-span-8 flex items-center justify-center">
             <DinoEggTenFrame
               key={currentQ.id}
@@ -149,7 +146,7 @@ export function Stage4CommutativeMakeTen({
             />
           </div>
 
-          <div className="col-span-4 flex flex-col gap-3.5 justify-center">
+          <div className="col-span-4 flex flex-col gap-3 justify-center">
             {currentQ.options.map((opt) => {
               const isWinner = solved && opt.isCorrect;
               const isWrongPicked = selectedWrongId === opt.id;
@@ -159,11 +156,11 @@ export function Stage4CommutativeMakeTen({
                   variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
                   onClick={() => handleChooseMakeTen(opt)}
                   disabled={solved}
-                  className="w-full min-h-[72px] text-2xl lg:text-3xl"
+                  className="w-full min-h-[70px] xl:min-h-[80px] text-[28px] xl:text-[32px]"
                   data-testid={`choice-option-${opt.id}`}
                   data-correct={opt.isCorrect ? 'true' : 'false'}
                 >
-                  <ZhuyinText text={opt.label} />
+                  <ZhuyinText text={opt.label} className="leading-[1.2]" />
                 </TouchButton>
               );
             })}
@@ -179,10 +176,10 @@ export function Stage4CommutativeMakeTen({
           <TouchButton
             variant="primary"
             onClick={advance}
-            className="px-6 text-xl shrink-0"
+            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
             data-testid="next-question-button"
           >
-            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} />
+            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
           </TouchButton>
         )}
       </div>

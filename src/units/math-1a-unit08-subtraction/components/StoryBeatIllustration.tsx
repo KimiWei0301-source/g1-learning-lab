@@ -48,31 +48,31 @@ export function ScenarioPicture({ kind, left, right }: ScenarioPictureProps) {
 
   if (kind === 'compare' || kind === 'compare-more' || kind === 'compare-less') {
     return (
-      <div className="w-full rounded-3xl bg-white/95 border-2 border-amber-300 shadow-md p-4 flex flex-col gap-3">
+      <div className="w-full rounded-3xl bg-white/95 border-2 border-amber-300 shadow-md p-3 xl:p-4 flex flex-col gap-2.5">
         <div className="flex items-center gap-2.5">
-          <span className="shrink-0 w-20 rounded-xl bg-rose-100 border border-rose-300 py-1 text-center text-xs lg:text-sm font-bold text-rose-900">
-            <ZhuyinText text={kind === 'compare-less' ? '棒球車' : '紅隊'} />
+          <span className="shrink-0 w-28 rounded-xl bg-rose-100 border border-rose-300 py-1 text-center text-[22px] xl:text-[24px] font-bold text-rose-900 leading-[1.2] whitespace-nowrap">
+            <ZhuyinText text={kind === 'compare-less' ? '棒球車' : '紅隊'} className="leading-[1.2]" />
           </span>
-          <div className="flex flex-nowrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {Array.from({ length: left }).map((_, i) => (
               <span
                 key={i}
                 aria-hidden="true"
-                className="w-6 h-6 lg:w-7 lg:h-7 rounded-full bg-rose-500 border-2 border-rose-700 inline-block shrink-0 shadow-2xs"
+                className="w-5 h-5 xl:w-7 xl:h-7 rounded-full bg-rose-500 border-2 border-rose-700 inline-block shrink-0 shadow-2xs"
               />
             ))}
           </div>
         </div>
         <div className="flex items-center gap-2.5">
-          <span className="shrink-0 w-20 rounded-xl bg-sky-100 border border-sky-300 py-1 text-center text-xs lg:text-sm font-bold text-sky-900">
-            <ZhuyinText text={kind === 'compare-less' ? 'F1 隊' : '藍隊'} />
+          <span className="shrink-0 w-28 rounded-xl bg-sky-100 border border-sky-300 py-1 text-center text-[22px] xl:text-[24px] font-bold text-sky-900 leading-[1.2] whitespace-nowrap">
+            <ZhuyinText text={kind === 'compare-less' ? 'F1 隊' : '藍隊'} className="leading-[1.2]" />
           </span>
-          <div className="flex flex-nowrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {Array.from({ length: right }).map((_, i) => (
               <span
                 key={i}
                 aria-hidden="true"
-                className="w-6 h-6 lg:w-7 lg:h-7 rounded-full bg-sky-500 border-2 border-sky-700 inline-block shrink-0 shadow-2xs"
+                className="w-5 h-5 xl:w-7 xl:h-7 rounded-full bg-sky-500 border-2 border-sky-700 inline-block shrink-0 shadow-2xs"
               />
             ))}
           </div>
@@ -83,18 +83,18 @@ export function ScenarioPicture({ kind, left, right }: ScenarioPictureProps) {
 
   if (kind === 'add-to') {
     return (
-      <div className="w-full rounded-3xl bg-white/95 border-2 border-amber-300 shadow-md p-4 flex flex-col items-center gap-3">
-        <div className="flex items-center justify-center gap-4 flex-wrap">
-          <div className="rounded-2xl bg-amber-50 border border-amber-300 p-3 flex flex-col items-center gap-1.5">
-            <span className="text-xs font-bold text-amber-900">
-              <ZhuyinText text="原本有" />
+      <div className="w-full rounded-3xl bg-white/95 border-2 border-amber-300 shadow-md p-3 xl:p-4 flex flex-col items-center gap-2.5">
+        <div className="flex items-center justify-center gap-3 flex-wrap">
+          <div className="rounded-2xl bg-amber-50 border border-amber-300 p-2.5 flex flex-col items-center gap-1.5">
+            <span className="text-[22px] xl:text-[24px] font-bold text-amber-950 leading-[1.2]">
+              <ZhuyinText text="原本有" className="leading-[1.2]" />
             </span>
-            <div className="flex flex-wrap gap-1.5 max-w-[180px] justify-center">
+            <div className="flex flex-wrap gap-1.5 max-w-[160px] justify-center">
               {Array.from({ length: left }).map((_, i) => (
                 <span
                   key={i}
                   aria-hidden="true"
-                  className="w-8 h-8 rounded-full bg-rose-500 border-2 border-rose-700 inline-block"
+                  className="w-7 h-7 rounded-full bg-rose-500 border-2 border-rose-700 inline-block"
                 />
               ))}
             </div>
@@ -104,16 +104,16 @@ export function ScenarioPicture({ kind, left, right }: ScenarioPictureProps) {
             ➔
           </span>
 
-          <div className="rounded-2xl bg-sky-50 border border-sky-300 p-3 flex flex-col items-center gap-1.5">
-            <span className="text-xs font-bold text-sky-900">
-              <ZhuyinText text="又買來" />
+          <div className="rounded-2xl bg-sky-50 border border-sky-300 p-2.5 flex flex-col items-center gap-1.5">
+            <span className="text-[22px] xl:text-[24px] font-bold text-sky-950 leading-[1.2]">
+              <ZhuyinText text="又買來" className="leading-[1.2]" />
             </span>
-            <div className="flex flex-wrap gap-1.5 max-w-[180px] justify-center">
+            <div className="flex flex-wrap gap-1.5 max-w-[160px] justify-center">
               {Array.from({ length: right }).map((_, i) => (
                 <span
                   key={i}
                   aria-hidden="true"
-                  className="w-8 h-8 rounded-full bg-orange-400 border-2 border-orange-600 inline-block"
+                  className="w-7 h-7 rounded-full bg-orange-400 border-2 border-orange-600 inline-block"
                 />
               ))}
             </div>
@@ -125,8 +125,8 @@ export function ScenarioPicture({ kind, left, right }: ScenarioPictureProps) {
 
   // minus-zero / minus-self / take-away
   return (
-    <div className="w-full rounded-3xl bg-white/95 border-2 border-amber-300 shadow-md p-4 flex flex-col items-center gap-2.5">
-      <svg viewBox="0 0 220 20" className="w-48 h-4" aria-hidden="true">
+    <div className="w-full rounded-3xl bg-white/95 border-2 border-amber-300 shadow-md p-3 xl:p-4 flex flex-col items-center gap-2">
+      <svg viewBox="0 0 220 20" className="w-44 h-3.5" aria-hidden="true">
         <defs>
           <linearGradient id={bgId} x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#ef4444" />
@@ -137,7 +137,7 @@ export function ScenarioPicture({ kind, left, right }: ScenarioPictureProps) {
         <rect x="0" y="6" width="220" height="8" rx="4" fill={`url(#${bgId})`} />
       </svg>
       {renderDotRow(left, '#ef4444', '#991b1b', right)}
-      <span className="text-sm font-bold text-slate-600">
+      <span className="text-[22px] xl:text-[24px] font-bold text-[#0F172A] leading-[1.26] text-center">
         <ZhuyinText
           text={
             right === 0
@@ -146,6 +146,7 @@ export function ScenarioPicture({ kind, left, right }: ScenarioPictureProps) {
                 ? '全部都拿走光光囉！'
                 : `原本 ${left} 個，畫掉 ${right} 個`
           }
+          className="leading-[1.26]"
         />
       </span>
     </div>
@@ -158,8 +159,8 @@ export interface ScoreboardVisualProps {
 
 export function ScoreboardVisual({ expression }: ScoreboardVisualProps) {
   return (
-    <div className="w-full rounded-2xl bg-slate-900 border-4 border-amber-400 px-3 py-4 flex items-center justify-center shadow-inner">
-      <span className="font-clock-num text-2xl lg:text-3xl font-extrabold text-amber-300 tracking-wider">
+    <div className="w-full rounded-2xl bg-slate-900 border-4 border-amber-400 px-3 py-3 xl:py-4 flex items-center justify-center shadow-inner">
+      <span className="font-clock-num text-[28px] xl:text-[32px] font-extrabold text-amber-300 tracking-wider leading-none">
         {expression}
       </span>
     </div>
@@ -177,7 +178,7 @@ export function StoryStepVisual({ beatKind: _beatKind, theme }: StoryStepBadgePr
   const isF1 = theme === 'f1';
 
   return (
-    <svg viewBox="0 0 112 52" className="w-[104px] h-[48px] shrink-0 select-none" aria-hidden="true">
+    <svg viewBox="0 0 112 52" className="w-[94px] h-[42px] xl:w-[104px] xl:h-[48px] shrink-0 select-none" aria-hidden="true">
       <defs>
         <linearGradient id={grad} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor={isF1 ? '#fee2e2' : '#e0f2fe'} />

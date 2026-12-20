@@ -24,14 +24,14 @@ export function DinoNestScenarioCard({
   const renderEggDot = (color: 'green' | 'orange' | 'empty', key: number) => (
     <div
       key={key}
-      className={`w-10 h-11 lg:w-11 lg:h-12 rounded-xl border-2 flex items-center justify-center transition-all duration-300 ${
+      className={`w-9 h-10 xl:w-11 xl:h-12 rounded-xl border-2 flex items-center justify-center transition-all duration-300 ${
         color === 'empty'
           ? 'bg-emerald-50/40 border-dashed border-emerald-300'
           : 'bg-white border-amber-300 shadow-2xs'
       }`}
     >
       {color !== 'empty' && (
-        <svg viewBox="0 0 36 42" className="w-7 h-8" aria-hidden="true">
+        <svg viewBox="0 0 36 42" className="w-6 h-7 xl:w-7 xl:h-8" aria-hidden="true">
           <path
             d="M18 3 C26 3 31 14 30 25 C29 34 24 38 18 38 C12 38 7 34 6 25 C5 14 10 3 18 3 Z"
             fill={color === 'green' ? '#10b981' : '#f97316'}
@@ -64,11 +64,11 @@ export function DinoNestScenarioCard({
 
   return (
     <div
-      className="w-full rounded-3xl bg-white/95 border-2 border-emerald-300 shadow-md p-4 flex flex-col items-center gap-2.5"
+      className="w-full rounded-3xl bg-white/95 border-2 border-emerald-300 shadow-md p-3 xl:p-4 flex flex-col items-center gap-2"
       data-testid="dino-scene-card"
       data-swapped={swapped ? 'true' : 'false'}
     >
-      <svg viewBox="0 0 220 14" className="w-48 h-3" aria-hidden="true">
+      <svg viewBox="0 0 220 14" className="w-44 h-2.5" aria-hidden="true">
         <defs>
           <linearGradient id={barGrad} x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#10b981" />
@@ -79,16 +79,16 @@ export function DinoNestScenarioCard({
       </svg>
 
       {/* Fixed 5x2 ten-frame preview */}
-      <div className="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-2.5 flex flex-col gap-2">
-        <div className="grid grid-cols-5 gap-2">
+      <div className="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-2 flex flex-col gap-1.5">
+        <div className="grid grid-cols-5 gap-1.5 xl:gap-2">
           {slots.slice(0, 5).map((c, idx) => renderEggDot(c, idx))}
         </div>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-5 gap-1.5 xl:gap-2">
           {slots.slice(5, 10).map((c, idx) => renderEggDot(c, idx + 5))}
         </div>
       </div>
 
-      <span className="text-sm font-bold text-slate-700">
+      <span className="text-[22px] xl:text-[24px] font-bold text-[#0F172A] leading-[1.26] text-center">
         <ZhuyinText
           text={
             kind === 'commutative'
@@ -103,6 +103,7 @@ export function DinoNestScenarioCard({
                     ? `十格陣已有 ${left} 顆綠蛋`
                     : `綠蛋 ${left} 顆，橘蛋 ${right} 顆`
           }
+          className="leading-[1.26]"
         />
       </span>
     </div>
@@ -111,8 +112,8 @@ export function DinoNestScenarioCard({
 
 export function DinoEquationNestVisual({ expression }: { expression: string }) {
   return (
-    <div className="w-full rounded-2xl bg-emerald-950 border-4 border-emerald-400 px-3 py-4 flex items-center justify-center shadow-inner">
-      <span className="font-clock-num text-2xl lg:text-3xl font-extrabold text-amber-300 tracking-wider">
+    <div className="w-full rounded-2xl bg-emerald-950 border-4 border-emerald-400 px-3 py-3 xl:py-4 flex items-center justify-center shadow-inner">
+      <span className="font-clock-num text-[28px] xl:text-[32px] font-extrabold text-amber-300 tracking-wider leading-none">
         {expression}
       </span>
     </div>
@@ -124,7 +125,7 @@ export function DinoStoryVisual() {
   const bg = `dstory-${uid}`;
 
   return (
-    <svg viewBox="0 0 112 52" className="w-[104px] h-[48px] shrink-0 select-none" aria-hidden="true">
+    <svg viewBox="0 0 112 52" className="w-[94px] h-[42px] xl:w-[104px] xl:h-[48px] shrink-0 select-none" aria-hidden="true">
       <defs>
         <linearGradient id={bg} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#d1fae5" />

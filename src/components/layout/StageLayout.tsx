@@ -29,27 +29,29 @@ export function StageLayout({
 }: StageLayoutProps) {
   return (
     <div className="h-dvh max-h-dvh w-screen overflow-hidden flex flex-col bg-gradient-to-br from-amber-50 via-orange-50/70 to-sky-50/80">
-      <header className="shrink-0 h-[72px] px-4 xl:px-6 flex items-center justify-between gap-2 xl:gap-3 bg-white/90 border-b-2 border-amber-200 shadow-xs">
+      <header className="shrink-0 h-[66px] xl:h-[74px] px-3 xl:px-6 flex items-center justify-between gap-2 xl:gap-3 bg-white/90 border-b-2 border-amber-200 shadow-xs">
         <div className="flex items-center gap-2 xl:gap-3 min-w-0">
           <TouchButton
             variant="ghost"
             onClick={onBack}
-            className="text-sm xl:text-lg px-3.5 xl:px-4 shrink-0"
+            className="text-[22px] xl:text-[24px] px-3 xl:px-4 shrink-0 whitespace-nowrap"
             data-testid="back-button"
           >
-            <span aria-hidden="true">◀</span>
-            <ZhuyinText text={backLabel} />
+            <span aria-hidden="true" className="text-lg">
+              ◀
+            </span>
+            <ZhuyinText text={backLabel} className="leading-[1.2]" />
           </TouchButton>
 
-          <h1 className="text-[18px] xl:text-2xl font-bold text-slate-900 truncate">
-            <ZhuyinText text={title} />
+          <h1 className="text-[22px] xl:text-[26px] font-bold text-[#0F172A] leading-[1.2] whitespace-nowrap">
+            <ZhuyinText text={title} className="leading-[1.2]" />
           </h1>
         </div>
 
         <div className="flex items-center gap-2 xl:gap-3 shrink-0">
           {typeof progressCurrent === 'number' && typeof progressTotal === 'number' && (
             <div
-              className="flex items-center gap-1.5 rounded-2xl bg-amber-100/90 border border-amber-300 px-3 py-1.5"
+              className="flex items-center gap-1 rounded-2xl bg-amber-100/90 border border-amber-300 px-2.5 py-1"
               aria-label={`第 ${progressCurrent} 題，共 ${progressTotal} 題`}
               data-testid="stage-progress"
             >
@@ -59,17 +61,17 @@ export function StageLayout({
                 return (
                   <span
                     key={idx}
-                    className={`h-3.5 rounded-full transition-all ${
+                    className={`h-3 rounded-full transition-all ${
                       active
-                        ? 'w-7 bg-orange-500'
+                        ? 'w-5 bg-orange-500'
                         : done
-                          ? 'w-3.5 bg-emerald-500'
-                          : 'w-3.5 bg-amber-300'
+                          ? 'w-3 bg-emerald-500'
+                          : 'w-3 bg-amber-300'
                     }`}
                   />
                 );
               })}
-              <span className="ml-1.5 text-base font-extrabold text-amber-950 font-clock-num">
+              <span className="ml-1 text-[22px] font-extrabold text-amber-950 font-clock-num leading-none">
                 {progressCurrent}/{progressTotal}
               </span>
             </div>
@@ -80,15 +82,15 @@ export function StageLayout({
           <TouchButton
             variant="amber"
             onClick={onOpenParentNotes}
-            className="text-base px-4 shrink-0"
+            className="text-[22px] xl:text-[24px] px-3 xl:px-4 shrink-0 whitespace-nowrap"
             data-testid="open-parent-notes-button"
           >
-            <ZhuyinText text="家長小筆記" />
+            <ZhuyinText text="家長小筆記" className="leading-[1.2]" />
           </TouchButton>
         </div>
       </header>
 
-      <main className="flex-1 min-h-0 overflow-hidden px-4 lg:px-6 py-3 flex flex-col">
+      <main className="flex-1 min-h-0 overflow-hidden px-4 xl:px-6 py-2 xl:py-2.5 flex flex-col">
         {children}
       </main>
     </div>

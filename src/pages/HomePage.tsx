@@ -41,16 +41,14 @@ export function HomePage({
       data-testid="home-page"
     >
       {/* Top navigation bar */}
-      <header className="shrink-0 h-[66px] xl:h-[72px] px-5 xl:px-8 flex items-center justify-between gap-3 bg-white/90 border-b-2 border-amber-200 shadow-xs">
+      <header className="shrink-0 h-[64px] xl:h-[72px] px-4 xl:px-8 flex items-center justify-between gap-3 bg-white/90 border-b-2 border-amber-200 shadow-xs">
         <div className="flex items-center gap-3">
           <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center shadow-sm">
             <TrainBadge badgeId="locomotive" unlocked sizeClass="w-10 h-10" />
           </div>
-          <div>
-            <h1 className="text-xl xl:text-2xl font-extrabold text-slate-900 leading-tight">
-              <ZhuyinText text="小一互動學習樂園" />
-            </h1>
-          </div>
+          <h1 className="text-[26px] xl:text-[30px] font-extrabold text-[#0F172A] leading-[1.2] whitespace-nowrap">
+            <ZhuyinText text="小一互動學習樂園" className="leading-[1.2]" />
+          </h1>
         </div>
 
         <div className="flex items-center gap-3">
@@ -59,46 +57,44 @@ export function HomePage({
               href={g4LabUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-w-[56px] min-h-[56px] inline-flex items-center justify-center rounded-2xl px-4 py-2 text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors"
+              className="min-w-[56px] min-h-[56px] inline-flex items-center justify-center rounded-2xl px-4 py-1.5 text-[22px] font-bold text-[#0F172A] bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors whitespace-nowrap"
               data-testid="g4-external-link"
             >
-              <ZhuyinText text="切換小四站" />
+              <ZhuyinText text="切換小四站" className="leading-[1.2]" />
             </a>
           )}
 
           <TouchButton
             variant="amber"
             onClick={onOpenParentNotes}
-            className="text-base px-4"
+            className="text-[22px] xl:text-[24px] px-4 whitespace-nowrap"
             data-testid="open-parent-notes-button"
           >
-            <ZhuyinText text="家長小筆記" />
+            <ZhuyinText text="家長小筆記" className="leading-[1.2]" />
           </TouchButton>
         </div>
       </header>
 
       {/* Main single-screen dashboard */}
-      <main className="flex-1 min-h-0 overflow-hidden px-5 xl:px-8 py-2 xl:py-3 flex flex-col justify-between gap-2 xl:gap-3 max-w-6xl w-full mx-auto">
+      <main className="flex-1 min-h-0 overflow-hidden px-4 xl:px-8 py-1.5 xl:py-2.5 flex flex-col justify-between gap-1.5 xl:gap-2.5 max-w-[1360px] w-full mx-auto">
         {/* Welcome banner + Global Badge Counter (0 / 20) */}
-        <section className="shrink-0 rounded-2xl xl:rounded-3xl bg-white/90 border-2 border-amber-300 shadow-sm px-4 xl:px-5 py-1.5 xl:py-2.5 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-base xl:text-2xl font-extrabold text-slate-900 leading-snug">
-              <ZhuyinText text="歡迎來到小一樂園！今天想挑戰哪一座學習館？" />
-            </p>
-            <p className="text-xs xl:text-base text-slate-600 leading-snug">
-              <ZhuyinText text="自己看注音、動手點一點，收集全部閃亮徽章！" />
-            </p>
-          </div>
+        <section className="shrink-0 rounded-2xl xl:rounded-3xl bg-white/90 border-2 border-amber-300 shadow-sm px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3">
+          <p
+            className="min-w-0 text-[30px] xl:text-[34px] font-extrabold text-[#0F172A] leading-[1.28]"
+            data-role="core-prompt"
+          >
+            <ZhuyinText text="今天想挑戰哪一座學習館？" className="leading-[1.28]" />
+          </p>
           <div
-            className="shrink-0 rounded-2xl bg-amber-100 border border-amber-300 px-3.5 py-1 text-center"
+            className="shrink-0 rounded-2xl bg-amber-100 border border-amber-300 px-3.5 py-1 flex items-center gap-2.5"
             data-testid="total-badge-count"
           >
-            <div className="text-[11px] xl:text-xs font-bold text-amber-900">
-              <ZhuyinText text="全站總徽章" />
-            </div>
-            <div className="text-xl xl:text-2xl font-extrabold text-orange-600 font-clock-num leading-tight">
+            <span className="text-[22px] xl:text-[24px] font-bold text-amber-950 whitespace-nowrap">
+              <ZhuyinText text="總徽章" className="leading-[1.2]" />
+            </span>
+            <span className="text-[24px] xl:text-[28px] font-extrabold text-orange-600 font-clock-num leading-none whitespace-nowrap">
               {totalUnlocked} ∕ {totalCapacity}
-            </div>
+            </span>
           </div>
         </section>
 
@@ -120,20 +116,20 @@ export function HomePage({
                 aria-selected={isSelected}
                 variant={isSelected ? 'primary' : 'neutral'}
                 onClick={() => setActiveSubject(subject.id)}
-                className="w-full justify-between px-4 text-base xl:text-lg"
+                className="w-full justify-between px-3.5 xl:px-5 text-[22px] xl:text-[24px] whitespace-nowrap"
                 data-testid={`subject-tab-${subject.id}`}
               >
-                <ZhuyinText text={subject.title} />
+                <ZhuyinText text={subject.title} className="leading-[1.2]" />
                 <span
-                  className={`rounded-xl px-2.5 py-0.5 text-xs font-bold ${
+                  className={`rounded-xl px-2.5 py-0.5 text-[22px] font-bold leading-[1.2] ${
                     isSelected
                       ? 'bg-white/25 text-white'
                       : unitCount > 0
-                        ? 'bg-amber-100 text-amber-900'
-                        : 'bg-slate-100 text-slate-500'
+                        ? 'bg-amber-100 text-amber-950'
+                        : 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  <ZhuyinText text={unitCount > 0 ? `開放 ${unitCount} 館` : '籌備中'} />
+                  <ZhuyinText text={unitCount > 0 ? `${unitCount} 館` : '籌備中'} className="leading-[1.2]" />
                 </span>
               </TouchButton>
             );
@@ -155,7 +151,7 @@ export function HomePage({
                         btnTestId: 'enter-unit06-button',
                         cardClass:
                           'bg-gradient-to-br from-emerald-50/95 via-white to-lime-50/80 border-emerald-300',
-                        metaClass: 'text-emerald-700',
+                        metaClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
                         pillClass: 'border-emerald-300 text-emerald-700',
                         stripClass: 'border-emerald-200',
                         btnVariant: 'success' as const,
@@ -166,7 +162,7 @@ export function HomePage({
                           btnTestId: 'enter-unit07-button',
                           cardClass:
                             'bg-gradient-to-br from-indigo-50/95 via-white to-violet-50/85 border-indigo-300',
-                          metaClass: 'text-indigo-700',
+                          metaClass: 'bg-indigo-100 text-indigo-900 border-indigo-300',
                           pillClass: 'border-indigo-300 text-indigo-700',
                           stripClass: 'border-indigo-200',
                           btnVariant: 'indigo' as const,
@@ -177,7 +173,7 @@ export function HomePage({
                             btnTestId: 'enter-unit08-button',
                             cardClass:
                               'bg-gradient-to-br from-rose-50/90 via-white to-orange-50/80 border-rose-300',
-                            metaClass: 'text-rose-600',
+                            metaClass: 'bg-rose-100 text-rose-900 border-rose-300',
                             pillClass: 'border-rose-300 text-rose-600',
                             stripClass: 'border-rose-200',
                             btnVariant: 'secondary' as const,
@@ -187,7 +183,7 @@ export function HomePage({
                             btnTestId: 'enter-unit09-button',
                             cardClass:
                               'bg-gradient-to-br from-amber-50/90 via-white to-sky-50/80 border-amber-300',
-                            metaClass: 'text-orange-600',
+                            metaClass: 'bg-amber-100 text-amber-950 border-amber-300',
                             pillClass: 'border-amber-300 text-orange-600',
                             stripClass: 'border-amber-200',
                             btnVariant: 'primary' as const,
@@ -197,42 +193,43 @@ export function HomePage({
                   <div
                     key={unit.id}
                     data-testid={theme.cardTestId}
-                    className={`rounded-2xl xl:rounded-3xl border-2 px-3.5 py-2.5 xl:p-3.5 flex flex-col justify-between gap-1.5 xl:gap-2 shadow-sm min-w-0 min-h-0 ${theme.cardClass}`}
+                    className={`rounded-2xl xl:rounded-3xl border-2 px-3.5 py-2 xl:px-4 xl:py-3 flex flex-col justify-between gap-1.5 xl:gap-2 shadow-sm min-w-0 min-h-0 ${theme.cardClass}`}
                   >
-                    {/* Hero row: badge icon + meta + full title + right badge counter pill */}
+                    {/* Top row: unit number pill + badge counter pill */}
                     <div className="flex items-center justify-between gap-2 min-w-0">
-                      <div className="flex items-center gap-2.5 xl:gap-3 min-w-0">
-                        <UnitBadgeIcon
-                          unitId={unit.id}
-                          badgeId={unit.heroBadgeId}
-                          unlocked
-                          sizeClass="w-11 h-11 xl:w-14 xl:h-14"
-                        />
-                        <div className="min-w-0">
-                          <div className={`text-[11px] xl:text-xs font-bold leading-snug ${theme.metaClass}`}>
-                            <ZhuyinText
-                              text={`${unit.publisherLabel} ${unit.gradeLabel}・${unit.unitNumberLabel}`}
-                            />
-                          </div>
-                          <h2 className="text-[15px] xl:text-lg font-extrabold text-slate-900 leading-snug">
-                            <ZhuyinText text={`《${unit.title}》`} />
-                          </h2>
-                          <p className="text-xs xl:text-sm font-bold text-slate-600 leading-snug">
-                            <ZhuyinText text={unit.themeTitle} />
-                          </p>
-                        </div>
-                      </div>
-
                       <span
-                        className={`shrink-0 self-start rounded-xl bg-white border px-2.5 py-0.5 text-xs xl:text-sm font-extrabold font-clock-num ${theme.pillClass}`}
+                        className={`inline-flex items-center rounded-xl border px-2.5 py-0.5 text-[22px] font-bold leading-[1.2] whitespace-nowrap ${theme.metaClass}`}
+                      >
+                        <ZhuyinText text={unit.unitNumberLabel} className="leading-[1.2]" />
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-xl bg-white border px-2.5 py-0.5 text-[22px] font-extrabold font-clock-num leading-none ${theme.pillClass}`}
                       >
                         {unlockedCount} ∕ {unit.stages.length}
                       </span>
                     </div>
 
+                    {/* Hero row: badge icon + title + themeTitle */}
+                    <div className="flex items-center gap-2.5 xl:gap-3 min-w-0">
+                      <UnitBadgeIcon
+                        unitId={unit.id}
+                        badgeId={unit.heroBadgeId}
+                        unlocked
+                        sizeClass="w-11 h-11 xl:w-14 xl:h-14"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <h2 className="text-[24px] xl:text-[28px] font-extrabold text-[#0F172A] leading-[1.24]">
+                          <ZhuyinText text={`《${unit.title}》`} className="leading-[1.24]" />
+                        </h2>
+                        <p className="text-[22px] xl:text-[24px] font-bold text-slate-700 leading-[1.24]">
+                          <ZhuyinText text={unit.themeTitle} className="leading-[1.24]" />
+                        </p>
+                      </div>
+                    </div>
+
                     {/* 5-badge preview strip */}
                     <div
-                      className={`rounded-xl xl:rounded-2xl bg-white/90 border px-2.5 py-1 xl:py-1.5 flex items-center justify-around ${theme.stripClass}`}
+                      className={`rounded-xl xl:rounded-2xl bg-white/90 border px-2 py-0.5 xl:py-1.5 flex items-center justify-around ${theme.stripClass}`}
                     >
                       {unit.stages.map((st) => (
                         <UnitBadgeIcon
@@ -248,10 +245,10 @@ export function HomePage({
                     <TouchButton
                       variant={theme.btnVariant}
                       onClick={() => onEnterUnit(unit.id)}
-                      className="w-full text-base xl:text-lg"
+                      className="w-full text-[24px] xl:text-[28px]"
                       data-testid={theme.btnTestId}
                     >
-                      <ZhuyinText text={unit.enterButtonLabel} />
+                      <ZhuyinText text={unit.enterButtonLabel} className="leading-[1.2]" />
                     </TouchButton>
                   </div>
                 );
@@ -259,12 +256,12 @@ export function HomePage({
             </div>
           ) : (
             <div
-              className={`flex-1 min-h-0 rounded-3xl border-2 border-dashed p-6 flex flex-col items-center justify-center text-center gap-2 ${currentSubjectInfo.accentClass}`}
+              className={`flex-1 min-h-0 rounded-3xl border-2 border-dashed p-6 flex flex-col items-center justify-center text-center gap-3 ${currentSubjectInfo.accentClass}`}
             >
-              <p className="text-2xl font-extrabold text-slate-700">
+              <p className="text-[30px] xl:text-[34px] font-extrabold text-[#0F172A] leading-[1.3]">
                 <ZhuyinText text={`${currentSubjectInfo.title}正在蓋新館喔！`} />
               </p>
-              <p className="text-base text-slate-500">
+              <p className="text-[24px] xl:text-[26px] font-bold text-slate-700">
                 <ZhuyinText text={currentSubjectInfo.tagline} />
               </p>
             </div>
@@ -276,19 +273,14 @@ export function HomePage({
           {EXTENSION_REGISTRY.map((ext) => (
             <div
               key={ext.id}
-              className="rounded-2xl bg-white/80 border-2 border-dashed border-amber-300/90 px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3"
+              className="rounded-2xl bg-white/85 border-2 border-dashed border-amber-300/90 px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3"
               data-testid={`extension-slot-${ext.id}`}
             >
-              <div>
-                <div className="text-sm xl:text-base font-extrabold text-slate-800 leading-snug">
-                  <ZhuyinText text={ext.title} />
-                </div>
-                <div className="text-[11px] xl:text-xs text-slate-500 leading-snug">
-                  <ZhuyinText text={ext.description} />
-                </div>
+              <div className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.25]">
+                <ZhuyinText text={ext.title} className="leading-[1.25]" />
               </div>
-              <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-2.5 py-0.5 text-xs font-bold text-slate-500">
-                <ZhuyinText text="未來擴充館" />
+              <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-3 py-0.5 text-[22px] font-bold text-slate-700 leading-[1.2] whitespace-nowrap">
+                <ZhuyinText text="未來擴充館" className="leading-[1.2]" />
               </span>
             </div>
           ))}

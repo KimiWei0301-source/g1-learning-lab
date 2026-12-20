@@ -11,6 +11,7 @@ import { StampPadVisual } from '../components/ShapeStampAndTangramPad';
 import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
 import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
+import { PromptHeading } from '../../../components/layout/PromptHeading';
 
 export function Stage2StampFaces({
   roundKey,
@@ -69,16 +70,12 @@ export function Stage2StampFaces({
   return (
     <div
       key={roundKey}
-      className="flex-1 min-h-0 flex flex-col justify-between gap-2.5 max-w-5xl w-full mx-auto"
+      className="flex-1 min-h-0 flex flex-col justify-between gap-2 max-w-[1360px] w-full mx-auto"
       data-testid="u7-stage-2-view"
     >
-      <div className="shrink-0 text-center">
-        <p className="text-xl xl:text-3xl font-bold text-slate-900" data-testid="question-prompt">
-          <ZhuyinText text={currentQ.promptText} />
-        </p>
-      </div>
+      <PromptHeading text={currentQ.promptText} />
 
-      <div className="flex-1 min-h-0 grid grid-cols-12 gap-5 items-center">
+      <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 xl:gap-6 items-center">
         <div className="col-span-7 flex items-center justify-center">
           <StampPadVisual
             key={currentQ.id}
@@ -88,7 +85,7 @@ export function Stage2StampFaces({
           />
         </div>
 
-        <div className="col-span-5 flex flex-col gap-3.5 justify-center">
+        <div className="col-span-5 flex flex-col gap-3 justify-center">
           {currentQ.options.map((opt) => {
             const isWinner = solved && opt.isCorrect;
             const isWrongPicked = selectedWrongId === opt.id;
@@ -98,11 +95,11 @@ export function Stage2StampFaces({
                 variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
                 onClick={() => handleChoose(opt)}
                 disabled={solved}
-                className="w-full min-h-[74px] text-2xl xl:text-3xl"
+                className="w-full min-h-[72px] xl:min-h-[82px] text-[28px] xl:text-[32px]"
                 data-testid={`choice-option-${opt.id}`}
                 data-correct={opt.isCorrect ? 'true' : 'false'}
               >
-                <ZhuyinText text={opt.label} />
+                <ZhuyinText text={opt.label} className="leading-[1.2]" />
               </TouchButton>
             );
           })}
@@ -117,10 +114,10 @@ export function Stage2StampFaces({
           <TouchButton
             variant="primary"
             onClick={advance}
-            className="px-6 text-xl shrink-0"
+            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
             data-testid="next-question-button"
           >
-            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} />
+            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
           </TouchButton>
         )}
       </div>

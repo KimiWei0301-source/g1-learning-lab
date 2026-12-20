@@ -9,7 +9,7 @@ export interface ZhuyinTextProps {
 
 /**
  * Renders child-facing Traditional Chinese text with Taiwan MOE right-side vertical Zhuyin
- * using the bundled BpmfIansui font and Unicode IVS polyphone conversion.
+ * using the bundled BpmfGenSenRounded-M font and Unicode IVS polyphone conversion.
  * Never uses HTML <ruby> / <rt>.
  */
 export function ZhuyinText({ text, as: Component = 'span', className = '' }: ZhuyinTextProps) {
