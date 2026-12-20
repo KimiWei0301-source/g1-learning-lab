@@ -22,18 +22,24 @@ export interface G1LearningProgress {
 }
 
 const ALL_MISCONCEPTIONS: readonly MisconceptionCode[] = [
-  // Unit 9 (Clock)
-  'hand_swap',
-  'half_next_hour',
-  'half_read_as_six',
-  'period_mismatch',
-  'order_reversed',
+  // Unit 6 (Addition)
+  'add_zero_trap',
+  'add_used_sub',
+  'ten_frame_count_error',
+  'commutative_confusion',
+  'make_ten_gap_error',
   // Unit 8 (Subtraction & Applications)
   'keyword_more_add',
   'sub_zero_trap',
   'wrong_op_add_sub',
   'count_off_by_one',
   'story_order_mix',
+  // Unit 9 (Clock)
+  'hand_swap',
+  'half_next_hour',
+  'half_read_as_six',
+  'period_mismatch',
+  'order_reversed',
 ];
 
 export function createEmptyUnitProgress(): UnitProgressRecord {
@@ -41,16 +47,21 @@ export function createEmptyUnitProgress(): UnitProgressRecord {
     unlockedStages: [],
     stagePlayCounts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
     misconceptionCounts: {
-      hand_swap: 0,
-      half_next_hour: 0,
-      half_read_as_six: 0,
-      period_mismatch: 0,
-      order_reversed: 0,
+      add_zero_trap: 0,
+      add_used_sub: 0,
+      ten_frame_count_error: 0,
+      commutative_confusion: 0,
+      make_ten_gap_error: 0,
       keyword_more_add: 0,
       sub_zero_trap: 0,
       wrong_op_add_sub: 0,
       count_off_by_one: 0,
       story_order_mix: 0,
+      hand_swap: 0,
+      half_next_hour: 0,
+      half_read_as_six: 0,
+      period_mismatch: 0,
+      order_reversed: 0,
     },
     lastPlayedAt: null,
   };
@@ -60,6 +71,7 @@ export function createEmptyProgress(): G1LearningProgress {
   return {
     schemaVersion: PROGRESS_SCHEMA_VERSION,
     units: {
+      'math-1a-unit06-addition': createEmptyUnitProgress(),
       'math-1a-unit08-subtraction': createEmptyUnitProgress(),
       'math-1a-unit09-clock': createEmptyUnitProgress(),
     },
@@ -110,8 +122,8 @@ function sanitizeUnitRecord(raw: unknown): UnitProgressRecord {
 
 /**
  * Loads g1_learning_lab_progress_v1 with 100% backward compatibility:
- * legacy payloads containing only `math-1a-unit09-clock` keep all U9 progress intact
- * while initializing `math-1a-unit08-subtraction` cleanly.
+ * legacy payloads containing only U9 or U8+U9 keep all existing progress intact
+ * while cleanly hydrating `math-1a-unit06-addition`.
  */
 export function loadProgress(): G1LearningProgress {
   try {
@@ -127,9 +139,8 @@ export function loadProgress(): G1LearningProgress {
     return {
       schemaVersion: PROGRESS_SCHEMA_VERSION,
       units: {
-        'math-1a-unit08-subtraction': sanitizeUnitRecord(
-          unitsRaw['math-1a-unit08-subtraction'],
-        ),
+        'math-1a-unit06-addition': sanitizeUnitRecord(unitsRaw['math-1a-unit06-addition']),
+        'math-1a-unit08-subtraction': sanitizeUnitRecord(unitsRaw['math-1a-unit08-subtraction']),
         'math-1a-unit09-clock': sanitizeUnitRecord(unitsRaw['math-1a-unit09-clock']),
       },
     };

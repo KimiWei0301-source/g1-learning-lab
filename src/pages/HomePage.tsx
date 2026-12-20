@@ -140,74 +140,108 @@ export function HomePage({
           })}
         </section>
 
-        {/* Active Subject Units Arena: side-by-side dual big cards for Math (U8 + U9) */}
+        {/* Active Subject Units Arena: side-by-side 3 big cards for Math (U6 + U8 + U9) */}
         <section className="flex-1 min-h-0 flex flex-col">
           {subjectUnits.length > 0 ? (
-            <div className="flex-1 min-h-0 grid grid-cols-2 gap-4 items-stretch">
+            <div className="flex-1 min-h-0 grid grid-cols-3 gap-3.5 lg:gap-4 items-stretch">
               {subjectUnits.map((unit) => {
                 const unitProgress = progress.units[unit.id];
                 const unlockedCount = unitProgress?.unlockedStages.length ?? 0;
-                const isUnit08 = unit.id === 'math-1a-unit08-subtraction';
+
+                const theme =
+                  unit.id === 'math-1a-unit06-addition'
+                    ? {
+                        cardTestId: 'home-card-unit06',
+                        btnTestId: 'enter-unit06-button',
+                        cardClass:
+                          'bg-gradient-to-br from-emerald-50/95 via-white to-lime-50/80 border-emerald-300',
+                        metaClass: 'text-emerald-700',
+                        pillClass: 'border-emerald-300 text-emerald-700',
+                        stripClass: 'border-emerald-200',
+                        btnVariant: 'success' as const,
+                      }
+                    : unit.id === 'math-1a-unit08-subtraction'
+                      ? {
+                          cardTestId: 'home-card-unit08',
+                          btnTestId: 'enter-unit08-button',
+                          cardClass:
+                            'bg-gradient-to-br from-rose-50/90 via-white to-orange-50/80 border-rose-300',
+                          metaClass: 'text-rose-600',
+                          pillClass: 'border-rose-300 text-rose-600',
+                          stripClass: 'border-rose-200',
+                          btnVariant: 'secondary' as const,
+                        }
+                      : {
+                          cardTestId: 'home-card-unit09',
+                          btnTestId: 'enter-unit09-button',
+                          cardClass:
+                            'bg-gradient-to-br from-amber-50/90 via-white to-sky-50/80 border-amber-300',
+                          metaClass: 'text-orange-600',
+                          pillClass: 'border-amber-300 text-orange-600',
+                          stripClass: 'border-amber-200',
+                          btnVariant: 'primary' as const,
+                        };
+
                 return (
                   <div
                     key={unit.id}
-                    data-testid={isUnit08 ? 'home-card-unit08' : 'home-card-unit09'}
-                    className={`rounded-3xl border-2 p-4 flex flex-col justify-between gap-2.5 shadow-sm ${
-                      isUnit08
-                        ? 'bg-gradient-to-br from-rose-50/90 via-white to-orange-50/80 border-rose-300'
-                        : 'bg-gradient-to-br from-amber-50/90 via-white to-sky-50/80 border-amber-300'
-                    }`}
+                    data-testid={theme.cardTestId}
+                    className={`rounded-3xl border-2 p-3.5 lg:p-4 flex flex-col justify-between gap-2.5 shadow-sm min-w-0 ${theme.cardClass}`}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <UnitBadgeIcon
-                          unitId={unit.id}
-                          badgeId={unit.heroBadgeId}
-                          unlocked
-                          sizeClass="w-16 h-16 lg:w-20 lg:h-20"
+                    {/* Top row: publisher/unit meta + per-unit badge progress pill */}
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div
+                        className={`text-[11px] lg:text-xs font-bold leading-snug whitespace-nowrap ${theme.metaClass}`}
+                      >
+                        <ZhuyinText
+                          text={`${unit.publisherLabel} ${unit.gradeLabel}・${unit.unitNumberLabel}`}
                         />
-                        <div className="min-w-0">
-                          <div
-                            className={`text-xs lg:text-sm font-bold ${
-                              isUnit08 ? 'text-rose-600' : 'text-orange-600'
-                            }`}
-                          >
-                            <ZhuyinText
-                              text={`${unit.publisherLabel} ${unit.gradeLabel}・${unit.unitNumberLabel}`}
-                            />
-                          </div>
-                          <h2 className="text-base lg:text-xl font-extrabold text-slate-900">
-                            <ZhuyinText text={`《${unit.title}》`} />
-                          </h2>
-                          <p className="text-sm lg:text-base font-bold text-slate-600">
-                            <ZhuyinText text={unit.themeTitle} />
-                          </p>
-                        </div>
                       </div>
-
-                      <span className="shrink-0 rounded-2xl bg-white border border-amber-300 px-3 py-1 text-sm lg:text-base font-extrabold text-orange-600 font-clock-num">
+                      <span
+                        className={`shrink-0 rounded-xl bg-white border px-2 py-0.5 text-xs lg:text-sm font-extrabold font-clock-num ${theme.pillClass}`}
+                      >
                         {unlockedCount} ∕ {unit.stages.length}
                       </span>
                     </div>
 
+                    {/* Hero row: badge icon + full untruncated title & theme */}
+                    <div className="flex items-center gap-2.5 lg:gap-3 min-w-0">
+                      <UnitBadgeIcon
+                        unitId={unit.id}
+                        badgeId={unit.heroBadgeId}
+                        unlocked
+                        sizeClass="w-12 h-12 lg:w-14 lg:h-14"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <h2 className="text-[15px] lg:text-[17px] font-extrabold text-slate-900 leading-snug">
+                          <ZhuyinText text={`《${unit.title}》`} />
+                        </h2>
+                        <p className="text-xs lg:text-sm font-bold text-slate-600 leading-snug mt-0.5">
+                          <ZhuyinText text={unit.themeTitle} />
+                        </p>
+                      </div>
+                    </div>
+
                     {/* 5-badge preview strip */}
-                    <div className="rounded-2xl bg-white/90 border border-amber-200 px-3 py-2 flex items-center justify-around">
+                    <div
+                      className={`rounded-2xl bg-white/90 border px-2 py-1.5 lg:py-2 flex items-center justify-around ${theme.stripClass}`}
+                    >
                       {unit.stages.map((st) => (
                         <UnitBadgeIcon
                           key={st.badgeId}
                           unitId={unit.id}
                           badgeId={st.badgeId}
                           unlocked={unitProgress?.unlockedStages.includes(st.stageNumber) ?? false}
-                          sizeClass="w-11 h-11 lg:w-14 lg:h-14"
+                          sizeClass="w-10 h-10 lg:w-12 lg:h-12"
                         />
                       ))}
                     </div>
 
                     <TouchButton
-                      variant={isUnit08 ? 'secondary' : 'primary'}
+                      variant={theme.btnVariant}
                       onClick={() => onEnterUnit(unit.id)}
-                      className="w-full text-lg lg:text-xl"
-                      data-testid={isUnit08 ? 'enter-unit08-button' : 'enter-unit09-button'}
+                      className="w-full text-base lg:text-lg"
+                      data-testid={theme.btnTestId}
                     >
                       <ZhuyinText text={unit.enterButtonLabel} />
                     </TouchButton>

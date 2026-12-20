@@ -86,7 +86,7 @@ export function ParentNotesDrawer({
     >
       <div className="flex-1 cursor-pointer" onClick={handleClose} aria-hidden="true" />
 
-      <aside className="w-full max-w-[580px] h-full bg-white shadow-2xl border-l border-slate-200 flex flex-col overflow-hidden">
+      <aside className="w-full max-w-[600px] h-full bg-white shadow-2xl border-l border-slate-200 flex flex-col overflow-hidden">
         {/* Top bar */}
         <div className="shrink-0 px-5 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
           <div>
@@ -108,8 +108,8 @@ export function ParentNotesDrawer({
         </div>
 
         <div className="flex-1 min-h-0 px-5 py-2.5 flex flex-col gap-2 overflow-hidden">
-          {/* Unit switcher tabs (U8 / U9, >= 56px height) */}
-          <div className="shrink-0 grid grid-cols-2 gap-2" role="tablist" aria-label="單元切換">
+          {/* Unit switcher tabs (U6 / U8 / U9, >= 56px height) */}
+          <div className="shrink-0 grid grid-cols-3 gap-1.5" role="tablist" aria-label="單元切換">
             {units.map((u) => {
               const isSelected = u.unitId === activeUnit.unitId;
               return (
@@ -119,7 +119,7 @@ export function ParentNotesDrawer({
                   aria-selected={isSelected}
                   variant={isSelected ? 'secondary' : 'ghost'}
                   onClick={() => setSelectedUnitId(u.unitId)}
-                  className="w-full text-sm px-3"
+                  className="w-full text-xs lg:text-sm px-2"
                   data-testid={`parent-tab-${u.unitId}`}
                 >
                   {u.tabLabel}

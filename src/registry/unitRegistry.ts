@@ -13,7 +13,7 @@ export const SUBJECT_CATALOG: readonly SubjectInfo[] = [
   {
     id: 'math',
     title: '數學樂園',
-    tagline: '加減對決與認識鐘錶',
+    tagline: '加減孵化對決與認識鐘錶',
     accentClass: 'border-amber-300 bg-amber-50/90',
     badgeBgClass: 'bg-amber-500 text-white',
   },
@@ -33,7 +33,68 @@ export const SUBJECT_CATALOG: readonly SubjectInfo[] = [
   },
 ] as const;
 
+/** Registered in natural curriculum unit order: Unit 6 -> Unit 8 -> Unit 9 */
 export const UNIT_REGISTRY: readonly UnitManifest[] = [
+  {
+    id: 'math-1a-unit06-addition',
+    subject: 'math',
+    gradeLabel: '一上',
+    publisherLabel: '南一版',
+    unitNumberLabel: '第 6 單元',
+    title: '加一加',
+    themeTitle: '恐龍蛋孵化十格陣',
+    badgeShelfTitle: '恐龍孵化徽章架',
+    heroBadgeId: 'jade-egg',
+    enterButtonLabel: '進入孵化巢出發！',
+    available: true,
+    stages: [
+      {
+        stageNumber: 1,
+        id: 'u6-stage-1-combine-eggs',
+        title: '雙色恐龍蛋合起來',
+        subtitle: '放進十格陣數數看共幾顆',
+        badgeId: 'jade-egg',
+        badgeName: '翡翠恐龍蛋徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 2,
+        id: 'u6-stage-2-add-more-eggs',
+        title: '又生蛋了！添加型加法',
+        subtitle: '補進新蛋並認識加 0 秘密',
+        badgeId: 'trex-hatch',
+        badgeName: '小霸王龍破殼徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 3,
+        id: 'u6-stage-3-zero-equation',
+        title: '神奇的 0 與加法算式',
+        subtitle: '看情境選出正確加法算式',
+        badgeId: 'triceratops-shield',
+        badgeName: '三角龍盾牌徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 4,
+        id: 'u6-stage-4-commutative-ten',
+        title: '交換秘密＆滿巢湊十',
+        subtitle: '發現換順序一樣多與湊 10',
+        badgeId: 'twin-nest-star',
+        badgeName: '雙巢星星徽章',
+        questionCount: 4,
+      },
+      {
+        stageNumber: 5,
+        id: 'u6-stage-5-dino-thinking',
+        title: '恐龍樂園思維挑戰室',
+        subtitle: '三大加法桌遊大挑戰',
+        badgeId: 'dino-professor-cup',
+        badgeName: '恐龍大博士金盃徽章',
+        questionCount: 3,
+      },
+    ],
+  },
   {
     id: 'math-1a-unit08-subtraction',
     subject: 'math',
