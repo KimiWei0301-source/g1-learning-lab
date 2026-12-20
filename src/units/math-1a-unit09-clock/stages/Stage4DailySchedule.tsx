@@ -12,6 +12,7 @@ import { SkySceneBanner } from '../components/SkySceneBanner';
 import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
 import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
+import { PromptHeading } from '../../../components/layout/PromptHeading';
 
 export function Stage4DailySchedule({
   roundKey,
@@ -77,34 +78,30 @@ export function Stage4DailySchedule({
   return (
     <div
       key={roundKey}
-      className="flex-1 min-h-0 flex flex-col justify-between gap-2.5 max-w-5xl w-full mx-auto"
+      className="flex-1 min-h-0 flex flex-col justify-between gap-2 max-w-[1360px] w-full mx-auto"
       data-testid="stage-4-view"
     >
-      <div className="shrink-0 text-center">
-        <p className="text-2xl lg:text-3xl font-bold text-slate-900" data-testid="question-prompt">
-          <ZhuyinText text={currentQ.promptText} />
-        </p>
-      </div>
+      <PromptHeading text={currentQ.promptText} />
 
-      <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 items-center">
+      <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 xl:gap-6 items-center">
         {/* Left 7 cols: Sky Scene + Activity label + Clock side by side */}
-        <div className="col-span-7 rounded-3xl bg-white/90 border-2 border-amber-300 shadow-md p-4 flex items-center justify-around gap-4">
-          <div className="flex flex-col items-center gap-2.5 max-w-[230px]">
+        <div className="col-span-7 rounded-3xl bg-white/90 border-2 border-amber-300 shadow-md p-3 xl:p-4 flex items-center justify-around gap-3.5">
+          <div className="flex flex-col items-center gap-2 max-w-[240px]">
             <SkySceneBanner period={currentQ.template.period} />
-            <div className="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-1.5 text-lg lg:text-xl font-bold text-amber-950 text-center">
-              <ZhuyinText text={currentQ.template.activityName} />
+            <div className="rounded-2xl bg-amber-50 border border-amber-300 px-3.5 py-1 text-[24px] xl:text-[26px] font-bold text-amber-950 text-center leading-[1.24]">
+              <ZhuyinText text={currentQ.template.activityName} className="leading-[1.24]" />
             </div>
           </div>
 
           <InteractiveTrainClock
             time={currentQ.time}
             hintMode={hintMode}
-            sizeClass="w-[216px] h-[216px] lg:w-[254px] lg:h-[254px]"
+            sizeClass="w-[196px] h-[196px] xl:w-[242px] xl:h-[242px]"
           />
         </div>
 
         {/* Right 5 cols: 3 mutually exclusive Period + Time choices */}
-        <div className="col-span-5 flex flex-col gap-3.5 justify-center">
+        <div className="col-span-5 flex flex-col gap-3 justify-center">
           {currentQ.options.map((opt) => {
             const isWinner = solved && opt.isCorrect;
             const isWrongPicked = selectedWrongId === opt.id;
@@ -114,11 +111,11 @@ export function Stage4DailySchedule({
                 variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
                 onClick={() => handleChooseOption(opt)}
                 disabled={solved}
-                className="w-full min-h-[74px] text-xl lg:text-2xl"
+                className="w-full min-h-[72px] xl:min-h-[82px] text-[26px] xl:text-[30px]"
                 data-testid={`choice-option-${opt.id}`}
                 data-correct={opt.isCorrect ? 'true' : 'false'}
               >
-                <ZhuyinText text={opt.label} />
+                <ZhuyinText text={opt.label} className="leading-[1.2]" />
               </TouchButton>
             );
           })}
@@ -133,10 +130,10 @@ export function Stage4DailySchedule({
           <TouchButton
             variant="primary"
             onClick={advanceQuestion}
-            className="px-6 text-xl shrink-0"
+            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
             data-testid="next-question-button"
           >
-            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} />
+            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
           </TouchButton>
         )}
       </div>

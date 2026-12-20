@@ -20,7 +20,7 @@ const VARIANT_CLASSES: Record<TouchButtonVariant, string> = {
   secondary:
     'bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white border-2 border-sky-700 shadow-md',
   neutral:
-    'bg-white hover:bg-amber-50 active:scale-[0.98] text-slate-800 border-2 border-amber-300 shadow-sm',
+    'bg-white hover:bg-amber-50 active:scale-[0.98] text-[#0F172A] border-2 border-amber-300 shadow-sm',
   amber:
     'bg-amber-100 hover:bg-amber-200 active:scale-[0.98] text-amber-950 border-2 border-amber-400 shadow-sm',
   success:
@@ -28,7 +28,7 @@ const VARIANT_CLASSES: Record<TouchButtonVariant, string> = {
   indigo:
     'bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white border-2 border-indigo-700 shadow-md',
   ghost:
-    'bg-white/80 hover:bg-white active:scale-[0.98] text-slate-700 border-2 border-slate-300 shadow-xs',
+    'bg-white/85 hover:bg-white active:scale-[0.98] text-[#0F172A] border-2 border-slate-300 shadow-xs',
 };
 
 /**
@@ -47,7 +47,7 @@ export function TouchButton({
     <button
       type={type}
       disabled={disabled}
-      className={`min-w-[56px] min-h-[56px] inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2 font-bold transition-all cursor-pointer select-none focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${className}`}
+      className={`min-w-[56px] min-h-[56px] inline-flex items-center justify-center gap-2 rounded-2xl px-3.5 py-1.5 font-bold leading-[1.28] transition-all cursor-pointer select-none focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${className}`}
       {...rest}
     >
       {children}

@@ -72,7 +72,7 @@ export function Stage5ThinkingLab({
             renderCandidate={(cand) => (
               <InteractiveTrainClock
                 time={cand.data.time}
-                sizeClass="w-[126px] h-[126px] lg:w-[154px] lg:h-[154px]"
+                sizeClass="w-[104px] h-[104px] xl:w-[140px] xl:h-[140px]"
                 testId={`guess-clock-${cand.id}`}
               />
             )}
@@ -90,7 +90,7 @@ export function Stage5ThinkingLab({
             evidenceVisual={
               <InteractiveTrainClock
                 time={current.time}
-                sizeClass="w-[232px] h-[232px] lg:w-[274px] lg:h-[274px]"
+                sizeClass="w-[206px] h-[206px] xl:w-[258px] xl:h-[258px]"
               />
             }
             cards={current.cards}
@@ -132,14 +132,14 @@ export function Stage5ThinkingLab({
       </div>
 
       {solved && (
-        <div className="shrink-0 flex justify-end max-w-5xl w-full mx-auto">
+        <div className="shrink-0 flex justify-end max-w-6xl w-full mx-auto">
           <TouchButton
             variant="primary"
             onClick={handleAdvance}
-            className="px-7 text-xl"
+            className="px-6 text-[26px] xl:text-[28px] whitespace-nowrap"
             data-testid="next-question-button"
           >
-            <ZhuyinText text={isLast ? '領取特級徽章！' : '下一個挑戰 ▶'} />
+            <ZhuyinText text={isLast ? '領取特級徽章！' : '下一個挑戰 ▶'} className="leading-[1.2]" />
           </TouchButton>
         </div>
       )}

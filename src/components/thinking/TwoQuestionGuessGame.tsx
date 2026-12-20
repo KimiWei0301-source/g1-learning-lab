@@ -3,6 +3,7 @@ import type { TwoQuestionGuessProps } from '../../types/thinking';
 import { ZhuyinText } from '../zhuyin/ZhuyinText';
 import { TouchButton } from '../layout/TouchButton';
 import { FeedbackBanner } from '../layout/FeedbackBanner';
+import { PromptHeading } from '../layout/PromptHeading';
 
 /**
  * Shared Grade-1 Thinking Game 1: 【2 問猜猜看】
@@ -84,17 +85,13 @@ export function TwoQuestionGuessGame<T>({
 
   return (
     <div
-      className="flex-1 min-h-0 flex flex-col justify-between gap-2.5"
+      className="flex-1 min-h-0 flex flex-col justify-between gap-2 max-w-[1360px] w-full mx-auto"
       data-testid="two-question-guess-game"
     >
-      <div className="shrink-0 text-center">
-        <p className="text-xl lg:text-2xl font-bold text-slate-900">
-          <ZhuyinText text={promptText} />
-        </p>
-      </div>
+      <PromptHeading text={promptText} />
 
       {/* 2 yes/no question cards */}
-      <div className="shrink-0 grid grid-cols-2 gap-3 max-w-4xl w-full mx-auto">
+      <div className="shrink-0 grid grid-cols-2 gap-2.5 xl:gap-3.5 max-w-6xl w-full mx-auto">
         {questions.map((q, idx) => {
           const asked = askedIds.includes(q.id);
           const answerYes = targetCandidate ? q.predicate(targetCandidate.data) : false;
@@ -104,21 +101,21 @@ export function TwoQuestionGuessGame<T>({
               variant={asked ? 'amber' : 'secondary'}
               onClick={() => handleAsk(q.id)}
               disabled={asked || solved}
-              className="w-full justify-between px-4 py-2.5 text-base lg:text-lg"
+              className="w-full justify-between px-3.5 py-2 text-[22px] xl:text-[26px]"
               data-testid={`two-q-ask-${idx}`}
             >
               <span className="flex items-center gap-2 text-left">
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/90 text-sky-800 text-sm font-extrabold font-clock-num">
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/90 text-sky-800 text-[20px] font-extrabold font-clock-num">
                   {idx + 1}
                 </span>
-                <ZhuyinText text={q.questionText} />
+                <ZhuyinText text={q.questionText} className="leading-[1.25]" />
               </span>
               {asked && (
                 <span
                   data-testid={`two-q-answer-${idx}`}
-                  className="shrink-0 rounded-xl bg-white px-2.5 py-0.5 text-sm lg:text-base font-extrabold text-amber-900 border border-amber-400"
+                  className="shrink-0 rounded-xl bg-white px-2.5 py-0.5 text-[22px] xl:text-[24px] font-extrabold text-amber-950 border border-amber-400 whitespace-nowrap"
                 >
-                  <ZhuyinText text={answerYes ? '是喔！' : '不是喔！'} />
+                  <ZhuyinText text={answerYes ? '是喔！' : '不是喔！'} className="leading-[1.2]" />
                 </span>
               )}
             </TouchButton>
@@ -126,8 +123,8 @@ export function TwoQuestionGuessGame<T>({
         })}
       </div>
 
-      {/* 4 candidate train clock cards */}
-      <div className="flex-1 min-h-0 grid grid-cols-4 gap-3 max-w-5xl w-full mx-auto items-stretch">
+      {/* 4 candidate cards */}
+      <div className="flex-1 min-h-0 grid grid-cols-4 gap-2.5 xl:gap-3.5 max-w-6xl w-full mx-auto items-stretch">
         {candidates.map((cand) => {
           const eliminated = isEliminated(cand.data);
           const isWinner = solved && cand.id === targetId;
@@ -139,7 +136,7 @@ export function TwoQuestionGuessGame<T>({
               onClick={() => handleSelectCandidate(cand.id)}
               data-testid={`two-q-candidate-${cand.id}`}
               data-eliminated={eliminated ? 'true' : 'false'}
-              className={`min-w-[56px] min-h-[56px] rounded-2xl border-2 p-2.5 flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-w-[56px] min-h-[56px] rounded-2xl border-2 p-2 xl:p-3 flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 isWinner
                   ? 'bg-emerald-50 border-emerald-500 ring-4 ring-emerald-200 shadow-md scale-[1.02]'
                   : eliminated
@@ -148,15 +145,15 @@ export function TwoQuestionGuessGame<T>({
               }`}
             >
               {renderCandidate(cand, eliminated)}
-              <span className="text-sm lg:text-base font-bold text-slate-800">
-                <ZhuyinText text={cand.label} />
+              <span className="text-[22px] xl:text-[26px] font-bold text-[#0F172A] leading-[1.24]">
+                <ZhuyinText text={cand.label} className="leading-[1.24]" />
               </span>
             </button>
           );
         })}
       </div>
 
-      <div className="shrink-0 max-w-4xl w-full mx-auto">
+      <div className="shrink-0 max-w-6xl w-full mx-auto">
         <FeedbackBanner tone={feedback.tone} message={feedback.message} />
       </div>
     </div>

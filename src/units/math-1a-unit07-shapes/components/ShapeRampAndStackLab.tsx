@@ -100,13 +100,13 @@ export function ShapeRampAndStackLab({ disabled = false }: ShapeRampAndStackLabP
 
   return (
     <div
-      className="w-full rounded-3xl bg-indigo-950/92 border-4 border-indigo-500 p-3 shadow-md flex flex-col gap-2.5"
+      className="w-full rounded-3xl bg-indigo-950/92 border-4 border-indigo-500 p-2.5 xl:p-3 shadow-md flex flex-col gap-2"
       data-testid="shape-ramp-stack-lab"
       data-selected-solid={selectedSolid}
       data-test-action={testAction}
     >
       {/* Top selector: 4 everyday 3D blocks (all >= 56x56px) */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-1.5 xl:gap-2">
         {LAB_SOLIDS.map((solid) => {
           const active = selectedSolid === solid;
           return (
@@ -115,20 +115,20 @@ export function ShapeRampAndStackLab({ disabled = false }: ShapeRampAndStackLabP
               variant={active ? 'amber' : 'neutral'}
               disabled={disabled}
               onClick={() => handleSelectSolid(solid)}
-              className="px-2 text-sm xl:text-base"
+              className="px-1.5 xl:px-2 text-[22px] xl:text-[24px] whitespace-nowrap"
               data-testid={`lab-solid-${solid}`}
             >
-              <ZhuyinText text={SOLID_LABELS[solid]} />
+              <ZhuyinText text={SOLID_LABELS[solid]} className="leading-[1.2]" />
             </TouchButton>
           );
         })}
       </div>
 
       {/* Twin interactive stages: Left Wooden Ramp | Right Stacking Platform */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2 xl:gap-2.5">
         {/* Left: Wooden Ramp */}
         <div className="rounded-2xl bg-indigo-900/75 border-2 border-indigo-600/80 p-2 flex flex-col items-center gap-1.5">
-          <svg viewBox="0 0 220 122" className="w-full h-[112px] xl:h-[126px] select-none" aria-hidden="true">
+          <svg viewBox="0 0 220 122" className="w-full h-[96px] xl:h-[116px] select-none" aria-hidden="true">
             <defs>
               <linearGradient id={rampGrad} x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#fcd34d" />
@@ -178,16 +178,16 @@ export function ShapeRampAndStackLab({ disabled = false }: ShapeRampAndStackLabP
             variant="primary"
             disabled={disabled}
             onClick={handleRunRoll}
-            className="w-full text-sm xl:text-base"
+            className="w-full text-[22px] xl:text-[26px] whitespace-nowrap"
             data-testid="lab-test-roll-button"
           >
-            <ZhuyinText text="放上斜坡試滾" />
+            <ZhuyinText text="放上斜坡試滾" className="leading-[1.2]" />
           </TouchButton>
         </div>
 
         {/* Right: Stacking Platform */}
         <div className="rounded-2xl bg-indigo-900/75 border-2 border-indigo-600/80 p-2 flex flex-col items-center gap-1.5">
-          <svg viewBox="0 0 220 122" className="w-full h-[112px] xl:h-[126px] select-none" aria-hidden="true">
+          <svg viewBox="0 0 220 122" className="w-full h-[96px] xl:h-[116px] select-none" aria-hidden="true">
             {/* Table surface */}
             <rect x="26" y="106" width="168" height="10" rx="5" fill="#4338ca" />
             {/* Base block already on table */}
@@ -213,10 +213,10 @@ export function ShapeRampAndStackLab({ disabled = false }: ShapeRampAndStackLabP
             variant="secondary"
             disabled={disabled}
             onClick={handleRunStack}
-            className="w-full text-sm xl:text-base"
+            className="w-full text-[22px] xl:text-[26px] whitespace-nowrap"
             data-testid="lab-test-stack-button"
           >
-            <ZhuyinText text="試著疊高高" />
+            <ZhuyinText text="試著疊高高" className="leading-[1.2]" />
           </TouchButton>
         </div>
       </div>

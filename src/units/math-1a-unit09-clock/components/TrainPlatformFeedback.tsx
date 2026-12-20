@@ -23,11 +23,11 @@ export function TrainPlatformFeedback({ status }: TrainPlatformFeedbackProps) {
 
   return (
     <div
-      className="w-full overflow-hidden rounded-2xl bg-sky-50/90 border-2 border-sky-200 px-3 py-2"
+      className="w-full overflow-hidden rounded-2xl bg-sky-50/90 border-2 border-sky-200 px-3 py-1.5"
       data-testid="train-platform-feedback"
       data-train-status={status}
     >
-      <svg viewBox="0 0 360 94" className="w-full h-[74px] lg:h-[84px] select-none" aria-hidden="true">
+      <svg viewBox="0 0 360 94" className="w-full h-[64px] xl:h-[80px] select-none" aria-hidden="true">
         <defs>
           <linearGradient id={bodyGrad} x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#ef4444" />

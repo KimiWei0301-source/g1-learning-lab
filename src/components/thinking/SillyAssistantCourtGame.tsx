@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { SillyAssistantCourtProps } from '../../types/thinking';
 import { ZhuyinText } from '../zhuyin/ZhuyinText';
 import { FeedbackBanner } from '../layout/FeedbackBanner';
+import { PromptHeading } from '../layout/PromptHeading';
 
 /**
  * Shared Grade-1 Thinking Game 2: 【迷糊小助手抓錯】
@@ -43,25 +44,21 @@ export function SillyAssistantCourtGame({
 
   return (
     <div
-      className="flex-1 min-h-0 flex flex-col justify-between gap-2.5"
+      className="flex-1 min-h-0 flex flex-col justify-between gap-2 max-w-[1360px] w-full mx-auto"
       data-testid="silly-assistant-court-game"
     >
-      <div className="shrink-0 text-center">
-        <p className="text-xl lg:text-2xl font-bold text-slate-900">
-          <ZhuyinText text={promptText} />
-        </p>
-      </div>
+      <PromptHeading text={promptText} />
 
-      <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 max-w-5xl w-full mx-auto items-center">
+      <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 max-w-6xl w-full mx-auto items-center">
         {/* Visual evidence */}
         <div className="col-span-5 h-full flex items-center justify-center">
-          <div className="rounded-3xl bg-white/90 border-2 border-amber-300 shadow-sm p-3 flex items-center justify-center max-h-full">
+          <div className="rounded-3xl bg-white/90 border-2 border-amber-300 shadow-sm p-2.5 xl:p-3 flex items-center justify-center max-h-full w-full">
             {evidenceVisual}
           </div>
         </div>
 
         {/* 2 completely neutral broadcast cards */}
-        <div className="col-span-7 flex flex-col gap-3.5 justify-center">
+        <div className="col-span-7 flex flex-col gap-3 justify-center">
           {cards.map((card) => {
             const isSolvedCard = solvedId === card.id;
             const isPickedWrong = selectedWrongId === card.id;
@@ -73,7 +70,7 @@ export function SillyAssistantCourtGame({
                 onClick={() => handleChoose(card.id)}
                 data-testid={`silly-card-${card.id}`}
                 data-is-silly={card.isSilly ? 'true' : 'false'}
-                className={`min-w-[56px] min-h-[104px] w-full rounded-2xl border-2 px-5 py-4 text-left flex flex-col justify-center gap-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                className={`min-w-[56px] min-h-[104px] w-full rounded-2xl border-2 px-4 py-3 xl:px-5 xl:py-4 text-left flex flex-col justify-center gap-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                   isSolvedCard
                     ? 'bg-emerald-50 border-emerald-500 ring-4 ring-emerald-200 shadow-md'
                     : isPickedWrong
@@ -81,11 +78,11 @@ export function SillyAssistantCourtGame({
                       : 'bg-white border-slate-300 hover:border-orange-400 hover:bg-amber-50/50 shadow-sm'
                 }`}
               >
-                <span className="inline-flex self-start items-center rounded-xl bg-slate-100 border border-slate-300 px-3 py-0.5 text-sm font-bold text-slate-700">
-                  <ZhuyinText text={card.neutralTag} />
+                <span className="inline-flex self-start items-center rounded-xl bg-slate-100 border border-slate-300 px-3 py-0.5 text-[22px] xl:text-[24px] font-bold text-[#0F172A] leading-[1.2]">
+                  <ZhuyinText text={card.neutralTag} className="leading-[1.2]" />
                 </span>
-                <span className="text-lg lg:text-xl font-bold text-slate-900">
-                  <ZhuyinText text={card.statement} />
+                <span className="text-[26px] xl:text-[28px] font-bold text-[#0F172A] leading-[1.28]">
+                  <ZhuyinText text={card.statement} className="leading-[1.28]" />
                 </span>
               </button>
             );
@@ -93,7 +90,7 @@ export function SillyAssistantCourtGame({
         </div>
       </div>
 
-      <div className="shrink-0 max-w-4xl w-full mx-auto">
+      <div className="shrink-0 max-w-6xl w-full mx-auto">
         <FeedbackBanner tone={feedback.tone} message={feedback.message} />
       </div>
     </div>

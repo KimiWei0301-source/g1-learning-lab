@@ -10,6 +10,7 @@ import { InteractiveTrainClock } from '../components/InteractiveTrainClock';
 import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
 import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
+import { PromptHeading } from '../../../components/layout/PromptHeading';
 
 export interface StageRunProps {
   roundKey: number;
@@ -96,18 +97,15 @@ export function Stage1ClockTechnician({
   return (
     <div
       key={roundKey}
-      className="flex-1 min-h-0 flex flex-col justify-between gap-3 max-w-5xl w-full mx-auto"
+      className="flex-1 min-h-0 flex flex-col justify-between gap-2 max-w-[1360px] w-full mx-auto"
       data-testid="stage-1-view"
+      data-question-kind={currentQ.kind}
     >
-      <div className="shrink-0 text-center">
-        <p className="text-2xl lg:text-3xl font-bold text-slate-900" data-testid="question-prompt">
-          <ZhuyinText text={currentQ.promptText} />
-        </p>
-      </div>
+      <PromptHeading text={currentQ.promptText} />
 
-      <div className="flex-1 min-h-0 grid grid-cols-12 gap-5 items-center">
+      <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 xl:gap-6 items-center">
         <div className="col-span-6 flex items-center justify-center">
-          <div className="rounded-3xl bg-white/90 border-2 border-amber-300 shadow-md p-4 flex items-center justify-center">
+          <div className="rounded-3xl bg-white/90 border-2 border-amber-300 shadow-md p-3 xl:p-4 flex items-center justify-center">
             <InteractiveTrainClock
               time={displayTime}
               hintMode={showHandPulse ? 'hand_pulse' : 'none'}
@@ -117,11 +115,11 @@ export function Stage1ClockTechnician({
           </div>
         </div>
 
-        <div className="col-span-6 flex flex-col gap-3.5 justify-center">
+        <div className="col-span-6 flex flex-col gap-3 justify-center">
           {currentQ.kind === 'pick-hand' ? (
             <>
-              <p className="text-base lg:text-lg text-slate-700 font-bold text-center">
-                <ZhuyinText text="可以直接點時鐘上的針，或點下方大按鈕！" />
+              <p className="text-[22px] xl:text-[26px] text-[#0F172A] font-bold text-center leading-[1.28]">
+                <ZhuyinText text="可以直接點時鐘上的針，或點下方按鈕！" className="leading-[1.28]" />
               </p>
               <TouchButton
                 variant={
@@ -133,7 +131,7 @@ export function Stage1ClockTechnician({
                 }
                 onClick={() => handlePickHand('hour')}
                 disabled={solved}
-                className="w-full min-h-[76px] text-xl lg:text-2xl justify-start px-6 gap-4"
+                className="w-full min-h-[72px] xl:min-h-[82px] text-[26px] xl:text-[30px] justify-start px-6 gap-4"
                 data-testid="pick-hand-hour"
                 data-correct={currentQ.targetHand === 'hour' ? 'true' : 'false'}
               >
@@ -141,7 +139,7 @@ export function Stage1ClockTechnician({
                   aria-hidden="true"
                   className="inline-block h-4 w-10 rounded-full bg-orange-600 shrink-0"
                 />
-                <ZhuyinText text="點橘紅色的針" />
+                <ZhuyinText text="點橘紅色的針" className="leading-[1.2]" />
               </TouchButton>
               <TouchButton
                 variant={
@@ -153,7 +151,7 @@ export function Stage1ClockTechnician({
                 }
                 onClick={() => handlePickHand('minute')}
                 disabled={solved}
-                className="w-full min-h-[76px] text-xl lg:text-2xl justify-start px-6 gap-4"
+                className="w-full min-h-[72px] xl:min-h-[82px] text-[26px] xl:text-[30px] justify-start px-6 gap-4"
                 data-testid="pick-hand-minute"
                 data-correct={currentQ.targetHand === 'minute' ? 'true' : 'false'}
               >
@@ -161,7 +159,7 @@ export function Stage1ClockTechnician({
                   aria-hidden="true"
                   className="inline-block h-2.5 w-14 rounded-full bg-blue-700 shrink-0"
                 />
-                <ZhuyinText text="點深藍色的針" />
+                <ZhuyinText text="點深藍色的針" className="leading-[1.2]" />
               </TouchButton>
             </>
           ) : (
@@ -174,11 +172,11 @@ export function Stage1ClockTechnician({
                   variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
                   onClick={() => handleChooseOption(opt)}
                   disabled={solved}
-                  className="w-full min-h-[72px] text-2xl lg:text-3xl"
+                  className="w-full min-h-[72px] xl:min-h-[82px] text-[28px] xl:text-[32px]"
                   data-testid={`choice-option-${opt.id}`}
                   data-correct={opt.isCorrect ? 'true' : 'false'}
                 >
-                  <ZhuyinText text={opt.label} />
+                  <ZhuyinText text={opt.label} className="leading-[1.2]" />
                 </TouchButton>
               );
             })
@@ -194,10 +192,10 @@ export function Stage1ClockTechnician({
           <TouchButton
             variant="primary"
             onClick={advanceQuestion}
-            className="px-6 text-xl shrink-0"
+            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
             data-testid="next-question-button"
           >
-            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} />
+            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
           </TouchButton>
         )}
       </div>

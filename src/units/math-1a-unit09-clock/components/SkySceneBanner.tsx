@@ -17,7 +17,7 @@ export function SkySceneBanner({ period, compact = false }: SkySceneBannerProps)
   return (
     <svg
       viewBox="0 0 260 120"
-      className={compact ? 'w-[128px] h-[60px] rounded-xl shrink-0' : 'w-full max-w-[280px] h-[126px] rounded-2xl shadow-sm shrink-0'}
+      className={compact ? 'w-[106px] h-[48px] xl:w-[120px] xl:h-[56px] rounded-xl shrink-0' : 'w-full max-w-[260px] h-[108px] xl:h-[122px] rounded-2xl shadow-sm shrink-0'}
       aria-hidden="true"
     >
       <defs>

@@ -23,22 +23,22 @@ export function ClassifyPilesBoard({ piles }: { piles: readonly ClassifyPile[] }
         {piles.map((pile, idx) => (
           <div
             key={pile.id}
-            className="rounded-2xl bg-indigo-50/90 border-2 border-indigo-200 p-2.5 flex flex-col items-center gap-2"
+            className="rounded-2xl bg-indigo-50/90 border-2 border-indigo-200 p-2 flex flex-col items-center gap-1.5"
             data-testid={`classify-pile-${idx}`}
           >
-            <span className="rounded-xl bg-indigo-600 text-white px-2.5 py-0.5 text-xs xl:text-sm font-bold">
-              <ZhuyinText text={`第 ${idx + 1} 堆`} />
+            <span className="rounded-xl bg-indigo-600 text-white px-2.5 py-0.5 text-[22px] xl:text-[24px] font-bold leading-[1.2] whitespace-nowrap">
+              <ZhuyinText text={`第 ${idx + 1} 堆`} className="leading-[1.2]" />
             </span>
-            <div className="flex flex-wrap items-center justify-center gap-2 py-1">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 xl:gap-2 py-1">
               {pile.items.map((item) => (
                 <div
                   key={item.id}
-                  className="w-12 h-12 xl:w-14 xl:h-14 rounded-xl bg-white border border-indigo-200 shadow-2xs flex items-center justify-center"
+                  className="w-11 h-11 xl:w-14 xl:h-14 rounded-xl bg-white border border-indigo-200 shadow-2xs flex items-center justify-center"
                 >
                   <PlaneShapeSvg
                     shape={item.shape}
                     color={item.color}
-                    sizeClass="w-10 h-10 xl:w-11 xl:h-11"
+                    sizeClass="w-9 h-9 xl:w-11 xl:h-11"
                   />
                 </div>
               ))}
@@ -62,8 +62,8 @@ export function SpiritGuessVisual({
   color: 'red' | 'blue';
 }) {
   return (
-    <div className="w-full rounded-2xl bg-indigo-950/95 border-4 border-indigo-400 py-3 flex items-center justify-center shadow-inner">
-      <PlaneShapeSvg shape={shape} color={color} sizeClass="w-16 h-16 xl:w-20 xl:h-20" cuteFace />
+    <div className="w-full rounded-2xl bg-indigo-950/95 border-4 border-indigo-400 py-2 xl:py-3 flex items-center justify-center shadow-inner">
+      <PlaneShapeSvg shape={shape} color={color} sizeClass="w-14 h-14 xl:w-18 xl:h-18" cuteFace />
     </div>
   );
 }
@@ -81,17 +81,17 @@ export function SillyShapeEvidenceVisual({
   const bg = `u7-ev-${uid}`;
 
   return (
-    <div className="w-full rounded-2xl bg-indigo-50/90 border-2 border-indigo-200 p-3 flex items-center justify-center">
+    <div className="w-full rounded-2xl bg-indigo-50/90 border-2 border-indigo-200 p-2.5 flex items-center justify-center">
       {evidenceKind === 'rotated-square' && (
-        <div className="h-[116px] flex items-center justify-center">
+        <div className="h-[104px] flex items-center justify-center">
           <div style={{ transform: 'rotate(45deg)' }}>
-            <PlaneShapeSvg shape="square" color="purple" sizeClass="w-20 h-20" cuteFace />
+            <PlaneShapeSvg shape="square" color="purple" sizeClass="w-18 h-18" cuteFace />
           </div>
         </div>
       )}
 
       {evidenceKind === 'ball-stack' && (
-        <svg viewBox="0 0 180 116" className="w-44 h-[116px] select-none" aria-hidden="true">
+        <svg viewBox="0 0 180 116" className="w-40 h-[104px] select-none" aria-hidden="true">
           <defs>
             <radialGradient id={bg} cx="35%" cy="30%" r="70%">
               <stop offset="0%" stopColor="#fde68a" />
@@ -107,7 +107,7 @@ export function SillyShapeEvidenceVisual({
       )}
 
       {evidenceKind === 'can-stamp' && (
-        <svg viewBox="0 0 180 116" className="w-44 h-[116px] select-none" aria-hidden="true">
+        <svg viewBox="0 0 180 116" className="w-40 h-[104px] select-none" aria-hidden="true">
           <defs>
             <linearGradient id={bg} x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor="#5eead4" />
@@ -123,13 +123,13 @@ export function SillyShapeEvidenceVisual({
       )}
 
       {evidenceKind === 'dual-classify' && (
-        <div className="grid grid-cols-3 gap-2 py-2">
-          <PlaneShapeSvg shape="circle" color="red" sizeClass="w-11 h-11" />
-          <PlaneShapeSvg shape="square" color="red" sizeClass="w-11 h-11" />
-          <PlaneShapeSvg shape="triangle" color="blue" sizeClass="w-11 h-11" />
-          <PlaneShapeSvg shape="circle" color="blue" sizeClass="w-11 h-11" />
-          <PlaneShapeSvg shape="square" color="blue" sizeClass="w-11 h-11" />
-          <PlaneShapeSvg shape="triangle" color="red" sizeClass="w-11 h-11" />
+        <div className="grid grid-cols-3 gap-2 py-1">
+          <PlaneShapeSvg shape="circle" color="red" sizeClass="w-10 h-10" />
+          <PlaneShapeSvg shape="square" color="red" sizeClass="w-10 h-10" />
+          <PlaneShapeSvg shape="triangle" color="blue" sizeClass="w-10 h-10" />
+          <PlaneShapeSvg shape="circle" color="blue" sizeClass="w-10 h-10" />
+          <PlaneShapeSvg shape="square" color="blue" sizeClass="w-10 h-10" />
+          <PlaneShapeSvg shape="triangle" color="red" sizeClass="w-10 h-10" />
         </div>
       )}
     </div>
@@ -145,7 +145,7 @@ export function StampStoryVisual() {
   const bg = `u7-st-${uid}`;
 
   return (
-    <svg viewBox="0 0 112 52" className="w-[104px] h-[48px] shrink-0 select-none" aria-hidden="true">
+    <svg viewBox="0 0 112 52" className="w-[94px] h-[42px] xl:w-[104px] xl:h-[48px] shrink-0 select-none" aria-hidden="true">
       <defs>
         <linearGradient id={bg} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#e0e7ff" />

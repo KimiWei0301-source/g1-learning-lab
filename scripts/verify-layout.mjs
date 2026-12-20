@@ -1,13 +1,20 @@
 #!/usr/bin/env node
 /**
- * Dual-resolution (1024x768 & 1440x900) Playwright verification & screenshot capture
+ * Dual-resolution (1024x768 & 1440x900) Playwright full-site verification & screenshot capture
  * against the production `dist/` bundle served via `vite preview` at `/g1-learning-lab/`.
  *
- * Covers:
- * - HomePage dual Math cards (U8 + U9, 0/10 global badges)
- * - ParentNotesDrawer U8 & U9 tabs (plain font isolation)
- * - Unit 8 Lobby + Stages 1..5 (F1PitTakeAwayBoard, BaseballCompareBoard, amber hints, 3 thinking games)
- * - Unit 9 Lobby + Stage 3 regression
+ * Automated Gates (design_principles.md):
+ * - Single-screen zero scroll (scrollHeight <= clientHeight, scrollWidth <= clientWidth)
+ * - BpmfGenSenRounded-M font loaded and active on all child Zhuyin text; isolated off ParentNotesDrawer
+ * - Core prompt fontSize >= 30px at 1024x768 and >= 34px at 1440x900
+ * - All visible child-zone Zhuyin/Hanzi text fontSize >= 22px (zero 14-20px remnants)
+ * - Zero ellipsis / horizontal text clipping truncation
+ * - All interactive touch targets >= 56x56px, zero clipping, zero overlap
+ * - Zero nested <button>, zero <ruby>/<rt>, zero SVG <title>, zero console/HTTP errors
+ *
+ * Full-Site Coverage: 40 unique views x 2 resolutions = 80 screenshots
+ * (Home 2x2, 4 ParentNotes tabs, all 4 Lobbies, all 20 Stages across U6-U9 including dual modes,
+ *  all 3 Thinking Games per unit, and Stage Clear celebration view).
  */
 
 import { spawn } from 'node:child_process';
@@ -17,20 +24,22 @@ import { chromium } from 'playwright';
 
 const PORT = 4173;
 const BASE_URL = `http://127.0.0.1:${PORT}/g1-learning-lab/`;
+const EXPECTED_FONT = 'BpmfGenSenRounded-M';
 const SCREENSHOT_DIR = path.resolve(
   process.env.SCREENSHOT_DIR || 'test-results/screenshots',
 );
 
 const VIEWPORTS = [
-  { name: 'ipad-1024x768', width: 1024, height: 768 },
-  { name: 'desktop-1440x900', width: 1440, height: 900 },
+  { name: 'ipad-1024x768', width: 1024, height: 768, minPromptPx: 30 },
+  { name: 'desktop-1440x900', width: 1440, height: 900, minPromptPx: 34 },
 ];
 
 function startPreviewServer() {
+  const viteBin = path.resolve('node_modules/vite/bin/vite.js');
   return spawn(
-    'npx',
-    ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
+    process.execPath,
+    [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
+    { stdio: 'ignore' },
   );
 }
 
@@ -50,10 +59,10 @@ async function waitForServer(url, timeoutMs = 15000) {
 
 async function auditView(page, viewport, viewName, { expectParentPlain = false } = {}) {
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(180);
+  await page.waitForTimeout(160);
 
   const report = await page.evaluate(
-    ({ vpW, vpH, parentPlain }) => {
+    ({ vpW, vpH, parentPlain, expectedFont, minPromptPx }) => {
       const docEl = document.documentElement;
       const scrollHeight = docEl.scrollHeight;
       const clientHeight = docEl.clientHeight;
@@ -75,19 +84,134 @@ async function auditView(page, viewport, viewName, { expectParentPlain = false }
       const rubyCount = document.querySelectorAll('ruby, rt').length;
       const svgTitles = document.querySelectorAll('svg title').length;
 
+      const isVisible = (el) => {
+        if (!el || !(el instanceof Element)) return false;
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+          return false;
+        }
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      };
+
+      // Typography & ellipsis gates for child-facing views
+      const promptMetrics = [];
+      const smallZhuyinTexts = [];
+      const nonZhuyinHanzi = [];
+      const truncatedTexts = [];
+      let minChildZhuyinPx = Infinity;
+
+      if (!parentPlain) {
+        const promptNodes = Array.from(document.querySelectorAll('[data-role="core-prompt"]'));
+        for (const el of promptNodes) {
+          if (!isVisible(el) || el.closest('[data-testid="parent-notes-drawer"]')) continue;
+          const fsPx = parseFloat(getComputedStyle(el).fontSize);
+          promptMetrics.push({
+            text: (el.textContent || '').trim().slice(0, 28),
+            fontSize: Math.round(fsPx * 10) / 10,
+            ok: fsPx >= minPromptPx - 0.5,
+          });
+        }
+
+        // Check every visible .font-zhuyin element in child UI
+        const zhuyinNodes = Array.from(document.querySelectorAll('.font-zhuyin'));
+        for (const el of zhuyinNodes) {
+          if (!isVisible(el)) continue;
+          if (el.closest('[data-testid="parent-notes-drawer"]')) continue;
+          if (el.closest('[aria-hidden="true"]')) continue;
+          const text = (el.textContent || '').trim();
+          if (!text) continue;
+          const style = getComputedStyle(el);
+          const fsPx = parseFloat(style.fontSize);
+          if (fsPx < minChildZhuyinPx) minChildZhuyinPx = fsPx;
+          if (fsPx < 21.5) {
+            smallZhuyinTexts.push({
+              text: text.slice(0, 28),
+              fontSize: Math.round(fsPx * 10) / 10,
+            });
+          }
+          if (!style.fontFamily.includes(expectedFont)) {
+            nonZhuyinHanzi.push({
+              text: text.slice(0, 24),
+              fontFamily: style.fontFamily,
+            });
+          }
+        }
+
+        // Also scan all visible text nodes containing Hanzi outside ParentNotesDrawer
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node = walker.nextNode();
+        while (node) {
+          const val = (node.nodeValue || '').trim();
+          if (val && /[\u4E00-\u9FFF]/.test(val)) {
+            const parentEl = node.parentElement;
+            if (
+              parentEl &&
+              isVisible(parentEl) &&
+              !parentEl.closest('[data-testid="parent-notes-drawer"]') &&
+              !parentEl.closest('[aria-hidden="true"]')
+            ) {
+              const style = getComputedStyle(parentEl);
+              const fsPx = parseFloat(style.fontSize);
+              if (fsPx < minChildZhuyinPx) minChildZhuyinPx = fsPx;
+              if (fsPx < 21.5) {
+                smallZhuyinTexts.push({
+                  text: val.slice(0, 28),
+                  fontSize: Math.round(fsPx * 10) / 10,
+                });
+              }
+              if (!style.fontFamily.includes(expectedFont)) {
+                nonZhuyinHanzi.push({
+                  text: val.slice(0, 24),
+                  fontFamily: style.fontFamily,
+                });
+              }
+            }
+          }
+          node = walker.nextNode();
+        }
+
+        // Zero ellipsis / clipped text truncation check
+        const textContainers = Array.from(
+          document.querySelectorAll('h1, h2, h3, p, span, button, a'),
+        );
+        for (const el of textContainers) {
+          if (!isVisible(el)) continue;
+          if (el.closest('[data-testid="parent-notes-drawer"]')) continue;
+          if (el.closest('[aria-hidden="true"]')) continue;
+          const text = (el.textContent || '').trim();
+          if (!text) continue;
+          const style = getComputedStyle(el);
+          if (style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) {
+            truncatedTexts.push({
+              reason: 'css-ellipsis',
+              text: text.slice(0, 28),
+              scrollW: Math.round(el.scrollWidth),
+              clientW: Math.round(el.clientWidth),
+            });
+          } else if (
+            (style.overflowX === 'hidden' || style.overflowX === 'clip') &&
+            el.scrollWidth > el.clientWidth + 2
+          ) {
+            truncatedTexts.push({
+              reason: 'overflow-clip',
+              text: text.slice(0, 28),
+              scrollW: Math.round(el.scrollWidth),
+              clientW: Math.round(el.clientWidth),
+            });
+          }
+        }
+      }
+
+      // Interactive touch targets >= 56x56, clipping, overlap
       const interactiveNodes = Array.from(document.querySelectorAll('button, a'));
       const visibleBoxes = [];
       const smallTargets = [];
       const clippedTargets = [];
 
       for (const el of interactiveNodes) {
-        const style = getComputedStyle(el);
-        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
-          continue;
-        }
+        if (!isVisible(el)) continue;
         const rect = el.getBoundingClientRect();
-        if (rect.width === 0 && rect.height === 0) continue;
-
         const label = (el.getAttribute('data-testid') || el.textContent || '').trim().slice(0, 32);
         if (parentPlain && !el.closest('[data-testid="parent-notes-drawer"]')) {
           continue;
@@ -143,30 +267,72 @@ async function auditView(page, viewport, viewName, { expectParentPlain = false }
         nestedButtons,
         rubyCount,
         svgTitles,
+        promptMetrics,
+        minChildZhuyinPx:
+          minChildZhuyinPx === Infinity ? null : Math.round(minChildZhuyinPx * 10) / 10,
+        smallZhuyinTexts,
+        nonZhuyinHanzi,
+        truncatedTexts,
         smallTargets,
         clippedTargets,
         overlaps,
         checkedInteractiveCount: visibleBoxes.length,
       };
     },
-    { vpW: viewport.width, vpH: viewport.height, parentPlain: expectParentPlain },
+    {
+      vpW: viewport.width,
+      vpH: viewport.height,
+      parentPlain: expectParentPlain,
+      expectedFont: EXPECTED_FONT,
+      minPromptPx: viewport.minPromptPx,
+    },
   );
 
   const errors = [];
   if (report.scrollHeight > report.clientHeight) {
-    errors.push(`Vertical overflow: scrollHeight=${report.scrollHeight} > clientHeight=${report.clientHeight}`);
+    errors.push(
+      `Vertical overflow: scrollHeight=${report.scrollHeight} > clientHeight=${report.clientHeight}`,
+    );
   }
   if (report.scrollWidth > report.clientWidth) {
-    errors.push(`Horizontal overflow: scrollWidth=${report.scrollWidth} > clientWidth=${report.clientWidth}`);
+    errors.push(
+      `Horizontal overflow: scrollWidth=${report.scrollWidth} > clientWidth=${report.clientWidth}`,
+    );
   }
-  if (!report.loadedFonts.includes('BpmfIansuiG1')) {
-    errors.push(`BpmfIansuiG1 font not loaded! Loaded: ${report.loadedFonts.join(', ')}`);
+  if (!report.loadedFonts.includes(EXPECTED_FONT)) {
+    errors.push(`${EXPECTED_FONT} font not loaded! Loaded: ${report.loadedFonts.join(', ')}`);
   }
-  if (!expectParentPlain && !report.zhuyinFont.includes('BpmfIansuiG1')) {
-    errors.push(`Child view not using BpmfIansuiG1: ${report.zhuyinFont}`);
+  if (!expectParentPlain && !report.zhuyinFont.includes(EXPECTED_FONT)) {
+    errors.push(`Child view not using ${EXPECTED_FONT}: ${report.zhuyinFont}`);
   }
-  if (expectParentPlain && report.parentFont.includes('BpmfIansuiG1')) {
+  if (expectParentPlain && report.parentFont.includes(EXPECTED_FONT)) {
     errors.push(`ParentNotesDrawer leaked Zhuyin font: ${report.parentFont}`);
+  }
+  if (!expectParentPlain) {
+    if (report.promptMetrics.length === 0) {
+      errors.push('Missing [data-role="core-prompt"] heading on child view');
+    }
+    const badPrompts = report.promptMetrics.filter((p) => !p.ok);
+    if (badPrompts.length > 0) {
+      errors.push(
+        `Core prompt below ${viewport.minPromptPx}px: ${JSON.stringify(badPrompts)}`,
+      );
+    }
+    if (report.smallZhuyinTexts.length > 0) {
+      errors.push(
+        `Child Zhuyin text < 22px: ${JSON.stringify(report.smallZhuyinTexts.slice(0, 6))}`,
+      );
+    }
+    if (report.nonZhuyinHanzi.length > 0) {
+      errors.push(
+        `Child Hanzi missing ${EXPECTED_FONT}: ${JSON.stringify(report.nonZhuyinHanzi.slice(0, 5))}`,
+      );
+    }
+    if (report.truncatedTexts.length > 0) {
+      errors.push(
+        `Text truncation/ellipsis detected: ${JSON.stringify(report.truncatedTexts.slice(0, 5))}`,
+      );
+    }
   }
   if (report.nestedButtons > 0) errors.push(`Nested buttons: ${report.nestedButtons}`);
   if (report.rubyCount > 0) errors.push(`<ruby>/<rt> found: ${report.rubyCount}`);
@@ -185,17 +351,60 @@ async function auditView(page, viewport, viewName, { expectParentPlain = false }
   await page.screenshot({ path: filePath, fullPage: false });
 
   if (errors.length > 0) {
-    throw new Error(`[${viewport.name} / ${viewName}] FAILED:\n  - ${errors.join('\n  - ')}`);
+    return { ok: false, viewName, viewport: viewport.name, errors, report };
   }
 
+  const promptSummary = expectParentPlain
+    ? 'Plain(Isolated)'
+    : `prompt=${report.promptMetrics[0]?.fontSize}px minZhuyin=${report.minChildZhuyinPx}px`;
+
   console.log(
-    `[PASS] ${viewport.name} | ${viewName} | ${report.scrollWidth}x${report.scrollHeight} <= ${report.clientWidth}x${report.clientHeight} | targets=${report.checkedInteractiveCount} | font=${expectParentPlain ? 'Plain(Isolated)' : 'BpmfIansuiG1'}`,
+    `[PASS] ${viewport.name} | ${viewName} | ${report.scrollWidth}x${report.scrollHeight} <= ${report.clientWidth}x${report.clientHeight} | targets=${report.checkedInteractiveCount} | ${promptSummary}`,
   );
+  return { ok: true, viewName, viewport: viewport.name, errors: [], report };
+}
+
+async function auditThinkingStage5(page, viewport, prefix, failures, { captureClear = false } = {}) {
+  const check = async (name) => {
+    const res = await auditView(page, viewport, name);
+    if (!res.ok) failures.push(res);
+  };
+
+  // Game 1: TwoQuestionGuessGame
+  await page.getByTestId('two-question-guess-game').waitFor({ state: 'visible' });
+  await page.getByTestId('two-q-ask-0').click();
+  await check(`${prefix}-two-q`);
+  await page.getByTestId('two-q-ask-1').click();
+  await page.locator('button[data-eliminated="false"]').first().click();
+  await page.getByTestId('next-question-button').click();
+
+  // Game 2: SillyAssistantCourtGame (click wrong card first to show amber hint!)
+  await page.getByTestId('silly-assistant-court-game').waitFor({ state: 'visible' });
+  await page.locator('button[data-is-silly="false"]').first().click();
+  await check(`${prefix}-silly`);
+  await page.locator('button[data-is-silly="true"]').first().click();
+  await page.getByTestId('next-question-button').click();
+
+  // Game 3: ThreeStepOrderGame (place 1 card so both filled & empty slot styles render)
+  await page.getByTestId('three-step-order-game').waitFor({ state: 'visible' });
+  await page.getByTestId('order-card-0').click();
+  await check(`${prefix}-order`);
+
+  if (captureClear) {
+    await page.getByTestId('order-card-1').click();
+    await page.getByTestId('order-card-2').click();
+    await page.getByTestId('order-submit-button').click();
+    await page.getByTestId('next-question-button').click();
+    await page.getByTestId('stage-clear-view').waitFor({ state: 'visible' });
+    await check(`${prefix}-clear`);
+  }
 }
 
 async function main() {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
   const server = startPreviewServer();
+  const failures = [];
+  let totalChecked = 0;
 
   try {
     await waitForServer(BASE_URL);
@@ -216,6 +425,12 @@ async function main() {
         });
         const page = await context.newPage();
 
+        const runCheck = async (name, opts) => {
+          totalChecked += 1;
+          const res = await auditView(page, viewport, name, opts);
+          if (!res.ok) failures.push(res);
+        };
+
         page.on('console', (msg) => {
           if (msg.type() === 'error') consoleErrors.push(`[${viewport.name}] ${msg.text()}`);
         });
@@ -228,52 +443,100 @@ async function main() {
           }
         });
 
-        // 1. Home page (2x2 four-unit grid: U6, U7, U8, U9 & 0/20 badges)
+        // 01. Home page (2x2 quad)
         await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-        await auditView(page, viewport, '01-home-2x2-quad');
+        await runCheck('01-home-2x2-quad');
 
-        // 2. Parent Notes Drawer (2x2 tabs: U6 default + U7, U8, U9 switches)
+        // 02-05. Parent Notes Drawer (4 tabs, plain font isolation)
         await page.getByTestId('open-parent-notes-button').click();
         await page.getByTestId('parent-notes-drawer').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '02-parent-notes-u6', { expectParentPlain: true });
+        await runCheck('02-parent-notes-u6', { expectParentPlain: true });
         await page.getByTestId('parent-tab-math-1a-unit07-shapes').click();
-        await auditView(page, viewport, '03-parent-notes-u7', { expectParentPlain: true });
+        await runCheck('03-parent-notes-u7', { expectParentPlain: true });
         await page.getByTestId('parent-tab-math-1a-unit08-subtraction').click();
-        await auditView(page, viewport, '04-parent-notes-u8', { expectParentPlain: true });
+        await runCheck('04-parent-notes-u8', { expectParentPlain: true });
         await page.getByTestId('parent-tab-math-1a-unit09-clock').click();
-        await auditView(page, viewport, '05-parent-notes-u9', { expectParentPlain: true });
+        await runCheck('05-parent-notes-u9', { expectParentPlain: true });
         await page.getByTestId('close-parent-notes-button').click();
 
-        // 3. Unit 7 Lobby
+        // ==================== UNIT 6 (9 views: 06..13) ====================
+        await page.getByTestId('enter-unit06-button').click();
+        await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
+        await runCheck('06-u6-lobby');
+
+        await page.getByTestId('lobby-stage-1').click();
+        await page.getByTestId('u6-stage-1-view').waitFor({ state: 'visible' });
+        await page.getByTestId('ten-frame-slot-0').click();
+        await page.locator('button[data-correct="false"]').first().click();
+        await runCheck('07-u6-stage1-combine');
+        await page.getByTestId('back-button').click();
+
+        await page.getByTestId('lobby-stage-2').click();
+        await page.getByTestId('u6-stage-2-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await runCheck('08-u6-stage2-add-more');
+        await page.getByTestId('back-button').click();
+
+        await page.getByTestId('lobby-stage-3').click();
+        await page.getByTestId('u6-stage-3-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await runCheck('09-u6-stage3-zero-eq');
+        await page.getByTestId('back-button').click();
+
+        await page.getByTestId('lobby-stage-4').click();
+        await page.getByTestId('u6-stage-4-view').waitFor({ state: 'visible' });
+        let u6Comm = false;
+        let u6Make10 = false;
+        for (let step = 0; step < 4 && (!u6Comm || !u6Make10); step += 1) {
+          const kind = await page.getByTestId('u6-stage-4-view').getAttribute('data-question-kind');
+          if (kind === 'commutative' && !u6Comm) {
+            await page.locator('button[data-correct="false"]').first().click();
+            await runCheck('10a-u6-stage4-commutative');
+            u6Comm = true;
+          } else if (kind === 'make-ten' && !u6Make10) {
+            await page.locator('button[data-correct="false"]').first().click();
+            await runCheck('10b-u6-stage4-make-ten');
+            u6Make10 = true;
+          }
+          if (!u6Comm || !u6Make10) {
+            await page.locator('button[data-correct="true"]').first().click();
+            await page.getByTestId('next-question-button').click();
+          }
+        }
+        await page.getByTestId('back-button').click();
+
+        await page.getByTestId('lobby-stage-5').click();
+        await auditThinkingStage5(page, viewport, '11-u6-stage5', failures);
+        totalChecked += 3;
+        await page.getByTestId('back-button').click();
+        await page.getByTestId('back-button').click();
+
+        // ==================== UNIT 7 (9 views: 14..21) ====================
         await page.getByTestId('enter-unit07-button').click();
         await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '06-u7-lobby');
+        await runCheck('14-u7-lobby');
 
-        // 4. Unit 7 Stage 1 (Ramp & Stack Lab + roll test + gentle amber hint)
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('u7-stage-1-view').waitFor({ state: 'visible' });
         await page.getByTestId('lab-solid-can').click();
         await page.getByTestId('lab-test-roll-button').click();
         await page.locator('button[data-correct="false"]').first().click();
-        await auditView(page, viewport, '07-u7-stage1-ramp-stack');
+        await runCheck('15-u7-stage1-ramp-stack');
         await page.getByTestId('back-button').click();
 
-        // 5. Unit 7 Stage 2 (Shape Stamp Pad + press stamp + gentle amber hint)
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('u7-stage-2-view').waitFor({ state: 'visible' });
         await page.getByTestId('stamp-press-button').click();
         await page.locator('button[data-correct="false"]').first().click();
-        await auditView(page, viewport, '08-u7-stage2-stamp');
+        await runCheck('16-u7-stage2-stamp');
         await page.getByTestId('back-button').click();
 
-        // 6. Unit 7 Stage 3 (Anti-Rotation Shape Recognition + first wrong straighten hint)
         await page.getByTestId('lobby-stage-3').click();
         await page.getByTestId('u7-stage-3-view').waitFor({ state: 'visible' });
         await page.locator('button[data-correct="false"]').first().click();
-        await auditView(page, viewport, '09-u7-stage3-rotate-hint');
+        await runCheck('17-u7-stage3-rotate-hint');
         await page.getByTestId('back-button').click();
 
-        // 7. Unit 7 Stage 4 (Collage Counting / Dual Classification — capture BOTH kinds!)
         await page.getByTestId('lobby-stage-4').click();
         await page.getByTestId('u7-stage-4-view').waitFor({ state: 'visible' });
         let capturedCollage = false;
@@ -283,10 +546,10 @@ async function main() {
           if (qKind === 'collage' && !capturedCollage) {
             const firstPiece = page.locator('button[data-testid^="collage-piece-"]').first();
             if ((await firstPiece.count()) > 0) await firstPiece.click();
-            await auditView(page, viewport, '10a-u7-stage4-collage');
+            await runCheck('18a-u7-stage4-collage');
             capturedCollage = true;
           } else if (qKind === 'classify' && !capturedClassify) {
-            await auditView(page, viewport, '10b-u7-stage4-classify');
+            await runCheck('18b-u7-stage4-classify');
             capturedClassify = true;
           }
           if (!capturedCollage || !capturedClassify) {
@@ -296,41 +559,83 @@ async function main() {
         }
         await page.getByTestId('back-button').click();
 
-        // 8. Unit 7 Stage 5 — All 3 reused thinking games
         await page.getByTestId('lobby-stage-5').click();
-        await page.getByTestId('two-question-guess-game').waitFor({ state: 'visible' });
-        await page.getByTestId('two-q-ask-0').click();
-        await auditView(page, viewport, '11-u7-stage5-two-q');
-
-        await page.getByTestId('two-q-ask-1').click();
-        await page.locator('button[data-eliminated="false"]').first().click();
-        await page.getByTestId('next-question-button').click();
-        await page.getByTestId('silly-assistant-court-game').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '12-u7-stage5-silly');
-
-        await page.locator('button[data-is-silly="true"]').first().click();
-        await page.getByTestId('next-question-button').click();
-        await page.getByTestId('three-step-order-game').waitFor({ state: 'visible' });
-        await page.getByTestId('order-card-0').click();
-        await auditView(page, viewport, '13-u7-stage5-order');
-
-        // Back to U7 Lobby -> Back to Home -> U6, U8, U9 Regression Checks
+        await auditThinkingStage5(page, viewport, '19-u7-stage5', failures);
+        totalChecked += 3;
         await page.getByTestId('back-button').click();
         await page.getByTestId('back-button').click();
 
-        await page.getByTestId('enter-unit06-button').click();
-        await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '14-u6-lobby-regression');
-        await page.getByTestId('back-button').click();
-
+        // ==================== UNIT 8 (8 views: 22..29) ====================
         await page.getByTestId('enter-unit08-button').click();
         await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '15-u8-lobby-regression');
+        await runCheck('22-u8-lobby');
+
+        await page.getByTestId('lobby-stage-1').click();
+        await page.getByTestId('u8-stage-1-view').waitFor({ state: 'visible' });
+        await page.getByTestId('pit-slot-0').click();
+        await page.locator('button[data-correct="false"]').first().click();
+        await runCheck('23-u8-stage1-f1-pit');
         await page.getByTestId('back-button').click();
 
+        await page.getByTestId('lobby-stage-2').click();
+        await page.getByTestId('u8-stage-2-view').waitFor({ state: 'visible' });
+        await page.getByTestId('compare-align-all-button').click();
+        await page.locator('button[data-correct="false"]').first().click();
+        await runCheck('24-u8-stage2-baseball-compare');
+        await page.getByTestId('back-button').click();
+
+        await page.getByTestId('lobby-stage-3').click();
+        await page.getByTestId('u8-stage-3-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await runCheck('25-u8-stage3-zero-eq');
+        await page.getByTestId('back-button').click();
+
+        await page.getByTestId('lobby-stage-4').click();
+        await page.getByTestId('u8-stage-4-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await runCheck('26-u8-stage4-referee');
+        await page.getByTestId('back-button').click();
+
+        await page.getByTestId('lobby-stage-5').click();
+        await auditThinkingStage5(page, viewport, '27-u8-stage5', failures);
+        totalChecked += 3;
+        await page.getByTestId('back-button').click();
+        await page.getByTestId('back-button').click();
+
+        // ==================== UNIT 9 (9 views: 30..38 incl. Clear) ====================
         await page.getByTestId('enter-unit09-button').click();
         await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
-        await auditView(page, viewport, '16-u9-lobby-regression');
+        await runCheck('30-u9-lobby');
+
+        await page.getByTestId('lobby-stage-1').click();
+        await page.getByTestId('stage-1-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await runCheck('31-u9-stage1-clock-tech');
+        await page.getByTestId('back-button').click();
+
+        await page.getByTestId('lobby-stage-2').click();
+        await page.getByTestId('stage-2-view').waitFor({ state: 'visible' });
+        await page.getByTestId('depart-submit-button').click();
+        await runCheck('32-u9-stage2-train-depart');
+        await page.getByTestId('back-button').click();
+
+        await page.getByTestId('lobby-stage-3').click();
+        await page.getByTestId('stage-3-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await runCheck('33-u9-stage3-half-hour');
+        await page.getByTestId('back-button').click();
+
+        await page.getByTestId('lobby-stage-4').click();
+        await page.getByTestId('stage-4-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await runCheck('34-u9-stage4-daily-schedule');
+        await page.getByTestId('back-button').click();
+
+        await page.getByTestId('lobby-stage-5').click();
+        await auditThinkingStage5(page, viewport, '35-u9-stage5', failures, {
+          captureClear: true,
+        });
+        totalChecked += 4;
 
         await context.close();
       }
@@ -338,6 +643,12 @@ async function main() {
       await browser.close();
     }
 
+    if (failures.length > 0) {
+      const summary = failures
+        .map((f) => `[${f.viewport} / ${f.viewName}]\n  - ${f.errors.join('\n  - ')}`)
+        .join('\n');
+      throw new Error(`${failures.length} / ${totalChecked} views FAILED:\n${summary}`);
+    }
     if (consoleErrors.length > 0) {
       throw new Error(`Console/page errors detected:\n${consoleErrors.join('\n')}`);
     }
@@ -346,7 +657,7 @@ async function main() {
     }
 
     console.log(
-      `\nALL DUAL-RESOLUTION CHECKS (U7 + U6/U8/U9 REGRESSION) PASSED! Screenshots saved to: ${SCREENSHOT_DIR}`,
+      `\nALL ${totalChecked} FULL-SITE DUAL-RESOLUTION CHECKS (40 views x 2 viewports, ${EXPECTED_FONT}, 34px/30px prompts, >=22px floor, zero ellipsis) PASSED!\nScreenshots saved to: ${SCREENSHOT_DIR}`,
     );
   } finally {
     server.kill('SIGTERM');

@@ -4,7 +4,7 @@
 
 ## 核心設計原則
 詳見 [design_principles.md](./design_principles.md)：
-- **100% 台灣教育部標準右側直式注音**：內嵌 `BpmfIansui`（注音芫荽體，SIL OFL 1.1）`.woff2` 子集（保留 `cmap` format 14 IVS 破音表），搭配 `<ZhuyinText />` 自動／顯式破音字轉換；嚴禁使用 HTML `<ruby>` 取代。
+- **100% 台灣教育部標準右側直式注音＋護眼超大字級**：內嵌 `BpmfGenSenRounded-M`（源泉注音圓體 Medium，SIL OFL 1.1）`.woff2` 子集（保留 `cmap` format 14 IVS 破音表），搭配 `<ZhuyinText />` 自動／顯式破音字轉換；核心題幹採 `34px`（`1024×768` 長句最低 `30px`）、選項與提示 `26px–30px`、全站兒童區注音底線 `>= 22px`，嚴禁使用 HTML `<ruby>` 取代。
 - **嚴格零語音朗讀**：全站零 `speechSynthesis`，鼓勵小一生自主看注音拼讀審題。
 - **《家長小筆記》無注音隔離**：抽屜介面獨立切回無注音標準黑體，支援自動對焦與切換各單元徽章進度、迷思試錯分析、親子陪聊句與一鍵清除紀錄（本機鍵 `g1_learning_lab_progress_v1`）。
 - **雙解析度單屏零捲動與大觸控**：針對 iPad 橫向（`1024×768`）與桌機（`1440×900`）最佳化，所有互動元件皆 `>= 56×56px`，採純單指點擊操作。

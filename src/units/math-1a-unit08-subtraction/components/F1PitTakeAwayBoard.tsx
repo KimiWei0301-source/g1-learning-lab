@@ -40,7 +40,7 @@ export function F1PitTakeAwayBoard({
 
   return (
     <div
-      className="w-full rounded-3xl bg-slate-800/95 border-4 border-slate-600 p-3.5 shadow-md flex flex-col gap-2.5"
+      className="w-full rounded-3xl bg-slate-800/95 border-4 border-slate-600 p-2.5 xl:p-3.5 shadow-md flex flex-col gap-2"
       data-testid="f1-pit-board"
     >
       {/* Pit header stripe — strictly no counts displayed */}
@@ -48,15 +48,16 @@ export function F1PitTakeAwayBoard({
         <div className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="inline-block h-3.5 w-3.5 rounded-full bg-amber-400"
+            className="inline-block h-3.5 w-3.5 rounded-full bg-amber-400 shrink-0"
           />
-          <span className="text-sm lg:text-base font-bold text-amber-100">
+          <span className="text-[22px] xl:text-[24px] font-bold text-amber-100 leading-[1.24]">
             <ZhuyinText
               text={
                 itemKind === 'car'
-                  ? '點一下賽車開出車格，自己數數看還剩幾台！'
-                  : '點一下輪胎換掉，自己數數看還剩幾顆！'
+                  ? '點賽車開出車格，再數還剩幾台！'
+                  : '點輪胎換掉，再數還剩幾顆！'
               }
+              className="leading-[1.24]"
             />
           </span>
         </div>
@@ -65,15 +66,15 @@ export function F1PitTakeAwayBoard({
           variant="amber"
           disabled={disabled || goneIndices.length === 0}
           onClick={resetAll}
-          className="px-3.5 text-sm shrink-0"
+          className="px-3 text-[22px] xl:text-[24px] shrink-0 whitespace-nowrap"
           data-testid="f1-pit-reset"
         >
-          <ZhuyinText text="全部放回" />
+          <ZhuyinText text="全部放回" className="leading-[1.2]" />
         </TouchButton>
       </div>
 
-      {/* 5x2 Pit Garage Grid (each bay >= 76x76px) */}
-      <div className="grid grid-cols-5 gap-2.5">
+      {/* 5x2 Pit Garage Grid (each bay >= 70px tall) */}
+      <div className="grid grid-cols-5 gap-2">
         {Array.from({ length: initialCount }).map((_, idx) => {
           const isGone = goneSet.has(idx);
           return (
@@ -84,7 +85,7 @@ export function F1PitTakeAwayBoard({
               onClick={() => toggleSlot(idx)}
               data-testid={`pit-slot-${idx}`}
               data-gone={isGone ? 'true' : 'false'}
-              className={`min-w-[56px] min-h-[82px] lg:min-h-[96px] rounded-2xl border-2 flex items-center justify-center p-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-w-[56px] min-h-[70px] xl:min-h-[88px] rounded-2xl border-2 flex items-center justify-center p-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 isGone
                   ? 'bg-slate-700/60 border-dashed border-slate-400/80'
                   : 'bg-slate-100 border-amber-400 hover:bg-amber-50 hover:scale-[1.02] shadow-sm'

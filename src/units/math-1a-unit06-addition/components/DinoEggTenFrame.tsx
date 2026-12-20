@@ -126,7 +126,7 @@ export function DinoEggTenFrame({
 
   return (
     <div
-      className={`w-full rounded-3xl bg-emerald-950/92 border-4 p-3.5 shadow-md flex flex-col gap-2.5 transition-all ${
+      className={`w-full rounded-3xl bg-emerald-950/92 border-4 p-2.5 xl:p-3.5 shadow-md flex flex-col gap-2 xl:gap-2.5 transition-all ${
         celebrateFullTen
           ? 'border-amber-400 animate-egg-hatch-glow'
           : 'border-emerald-700'
@@ -142,28 +142,28 @@ export function DinoEggTenFrame({
               variant={activeColor === 'green' ? 'success' : 'neutral'}
               disabled={disabled}
               onClick={() => setActiveColor('green')}
-              className="px-3.5 text-sm lg:text-base"
+              className="px-3 text-[22px] xl:text-[24px] whitespace-nowrap"
               data-testid="ten-frame-color-green"
             >
               <span className="h-3.5 w-3.5 rounded-full bg-emerald-400 border border-emerald-900 inline-block" aria-hidden="true" />
-              <ZhuyinText text="放綠蛋" />
+              <ZhuyinText text="放綠蛋" className="leading-[1.2]" />
             </TouchButton>
             <TouchButton
               variant={activeColor === 'orange' ? 'primary' : 'neutral'}
               disabled={disabled}
               onClick={() => setActiveColor('orange')}
-              className="px-3.5 text-sm lg:text-base"
+              className="px-3 text-[22px] xl:text-[24px] whitespace-nowrap"
               data-testid="ten-frame-color-orange"
             >
               <span className="h-3.5 w-3.5 rounded-full bg-orange-400 border border-orange-900 inline-block" aria-hidden="true" />
-              <ZhuyinText text="放橘蛋" />
+              <ZhuyinText text="放橘蛋" className="leading-[1.2]" />
             </TouchButton>
           </div>
         ) : (
           <div className="flex items-center gap-2 px-1">
             <span className="h-3.5 w-3.5 rounded-full bg-amber-400 inline-block shrink-0" aria-hidden="true" />
-            <span className="text-sm lg:text-base font-bold text-amber-100">
-              <ZhuyinText text="點空著的格子放進橘蛋，點一下可以收回重放！" />
+            <span className="text-[22px] xl:text-[24px] font-bold text-amber-100 leading-[1.24]">
+              <ZhuyinText text="點空格放橘蛋，再點可收回！" className="leading-[1.24]" />
             </span>
           </div>
         )}
@@ -172,15 +172,15 @@ export function DinoEggTenFrame({
           variant="amber"
           disabled={disabled || !hasUserPlaced}
           onClick={handleReset}
-          className="px-3.5 text-sm shrink-0"
+          className="px-3 text-[22px] xl:text-[24px] shrink-0 whitespace-nowrap"
           data-testid="ten-frame-reset"
         >
-          <ZhuyinText text={mode === 'add-on' ? '清空新蛋' : '全部清空'} />
+          <ZhuyinText text={mode === 'add-on' ? '清空新蛋' : '全部清空'} className="leading-[1.2]" />
         </TouchButton>
       </div>
 
       {/* Fixed 5x2 Ten-Frame Nest Grid (top 5 + bottom 5) */}
-      <div className="rounded-2xl bg-emerald-900/70 border-2 border-emerald-700/80 p-2.5 flex flex-col gap-2">
+      <div className="rounded-2xl bg-emerald-900/70 border-2 border-emerald-700/80 p-2 xl:p-2.5 flex flex-col gap-2">
         {[0, 5].map((rowStart) => (
           <div key={rowStart} className="grid grid-cols-5 gap-2">
             {Array.from({ length: 5 }).map((_, offset) => {
@@ -196,7 +196,7 @@ export function DinoEggTenFrame({
                     data-testid={`ten-frame-slot-${idx}`}
                     data-egg={egg ?? 'empty'}
                     data-locked="true"
-                    className="min-w-[56px] min-h-[76px] lg:min-h-[86px] rounded-2xl border-2 border-emerald-400/90 bg-emerald-50/95 flex items-center justify-center shadow-2xs"
+                    className="min-w-[56px] min-h-[66px] xl:min-h-[82px] rounded-2xl border-2 border-emerald-400/90 bg-emerald-50/95 flex items-center justify-center shadow-2xs"
                   >
                     {egg && renderEggSvg(egg, celebrateFullTen)}
                   </div>
@@ -212,7 +212,7 @@ export function DinoEggTenFrame({
                   data-testid={`ten-frame-slot-${idx}`}
                   data-egg={egg ?? 'empty'}
                   data-locked="false"
-                  className={`min-w-[56px] min-h-[76px] lg:min-h-[86px] rounded-2xl border-2 flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                  className={`min-w-[56px] min-h-[66px] xl:min-h-[82px] rounded-2xl border-2 flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                     egg
                       ? 'bg-amber-50/95 border-amber-400 hover:scale-[1.02] shadow-sm'
                       : 'bg-emerald-950/55 border-dashed border-emerald-500/80 hover:border-amber-300 hover:bg-emerald-800/70'

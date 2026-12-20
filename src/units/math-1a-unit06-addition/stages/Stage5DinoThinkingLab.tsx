@@ -92,14 +92,14 @@ export function Stage5DinoThinkingLab({
             key={current.id}
             promptText={current.promptText}
             evidenceVisual={
-              <div className="flex flex-col items-center gap-2 w-full">
+              <div className="flex flex-col items-center gap-1.5 w-full">
                 <DinoNestScenarioCard
                   kind={current.visualKind}
                   left={current.leftCount}
                   right={current.rightCount}
                 />
-                <span className="text-sm lg:text-base font-bold text-slate-700">
-                  <ZhuyinText text={current.evidenceCaption} />
+                <span className="text-[22px] xl:text-[24px] font-bold text-[#0F172A] leading-[1.24] text-center">
+                  <ZhuyinText text={current.evidenceCaption} className="leading-[1.24]" />
                 </span>
               </div>
             }
@@ -149,14 +149,14 @@ export function Stage5DinoThinkingLab({
       </div>
 
       {solved && (
-        <div className="shrink-0 flex justify-end max-w-5xl w-full mx-auto">
+        <div className="shrink-0 flex justify-end max-w-6xl w-full mx-auto">
           <TouchButton
             variant="primary"
             onClick={handleAdvance}
-            className="px-7 text-xl"
+            className="px-6 text-[26px] xl:text-[28px] whitespace-nowrap"
             data-testid="next-question-button"
           >
-            <ZhuyinText text={isLast ? '領取恐龍大博士金盃！' : '下一個挑戰 ▶'} />
+            <ZhuyinText text={isLast ? '領取恐龍大博士金盃！' : '下一個挑戰 ▶'} className="leading-[1.2]" />
           </TouchButton>
         </div>
       )}

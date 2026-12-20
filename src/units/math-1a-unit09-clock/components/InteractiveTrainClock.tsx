@@ -57,7 +57,7 @@ function describeArcPath(
  */
 export function InteractiveTrainClock({
   time,
-  sizeClass = 'w-[250px] h-[250px] lg:w-[292px] lg:h-[292px]',
+  sizeClass = 'w-[224px] h-[224px] xl:w-[276px] xl:h-[276px]',
   hintMode = 'none',
   onPickHand,
   highlightedHand = null,

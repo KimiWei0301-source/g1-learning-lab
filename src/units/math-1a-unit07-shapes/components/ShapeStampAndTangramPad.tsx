@@ -117,11 +117,11 @@ export function StampPadVisual({ solid, targetShape, solved }: StampPadVisualPro
 
   return (
     <div
-      className="w-full rounded-3xl bg-white/95 border-4 border-indigo-300 shadow-md p-3.5 flex flex-col items-center gap-2.5"
+      className="w-full rounded-3xl bg-white/95 border-4 border-indigo-300 shadow-md p-3 xl:p-3.5 flex flex-col items-center gap-2"
       data-testid="shape-stamp-pad"
       data-stamped={showImprint ? 'true' : 'false'}
     >
-      <svg viewBox="0 0 280 176" className="w-full max-w-[300px] h-[156px] xl:h-[172px] select-none" aria-hidden="true">
+      <svg viewBox="0 0 280 176" className="w-full max-w-[280px] h-[136px] xl:h-[160px] select-none" aria-hidden="true">
         <defs>
           <linearGradient id={padGrad} x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#ede9fe" />
@@ -189,16 +189,16 @@ export function StampPadVisual({ solid, targetShape, solved }: StampPadVisualPro
       </svg>
 
       <div className="w-full flex items-center justify-between gap-2">
-        <span className="text-sm xl:text-base font-bold text-indigo-900">
-          <ZhuyinText text={`立體積木：${SOLID_LABELS[solid]}`} />
+        <span className="text-[22px] xl:text-[26px] font-bold text-indigo-950 leading-[1.24]">
+          <ZhuyinText text={SOLID_LABELS[solid]} className="leading-[1.24]" />
         </span>
         <TouchButton
           variant="primary"
           onClick={handleStamp}
-          className="px-4 text-sm xl:text-base shrink-0"
+          className="px-4 text-[24px] xl:text-[26px] shrink-0 whitespace-nowrap"
           data-testid="stamp-press-button"
         >
-          <ZhuyinText text={showImprint ? '再壓印一次！' : '壓印看看！'} />
+          <ZhuyinText text={showImprint ? '再壓印一次！' : '壓印看看！'} className="leading-[1.2]" />
         </TouchButton>
       </div>
     </div>
@@ -230,27 +230,28 @@ export function RotatedShapeVisual({
 
   return (
     <div
-      className="w-full rounded-3xl bg-white/95 border-4 border-indigo-300 shadow-md p-4 flex flex-col items-center justify-center gap-2.5 min-h-[240px]"
+      className="w-full rounded-3xl bg-white/95 border-4 border-indigo-300 shadow-md p-3 xl:p-4 flex flex-col items-center justify-center gap-2 min-h-[220px]"
       data-testid="rotated-shape-pad"
       data-straightened={straightened ? 'true' : 'false'}
       data-angle={String(displayAngle)}
     >
-      <div className="h-[168px] w-[168px] rounded-full bg-indigo-50/90 border-2 border-dashed border-indigo-300 flex items-center justify-center">
+      <div className="h-[146px] w-[146px] xl:h-[164px] xl:w-[164px] rounded-full bg-indigo-50/90 border-2 border-dashed border-indigo-300 flex items-center justify-center">
         <div
           className={`transition-transform duration-700 ease-out ${scaleClass}`}
           style={{ transform: `rotate(${displayAngle}deg)` }}
         >
-          <PlaneShapeSvg shape={shape} color={color} sizeClass="w-28 h-28" cuteFace />
+          <PlaneShapeSvg shape={shape} color={color} sizeClass="w-24 h-24 xl:w-28 xl:h-28" cuteFace />
         </div>
       </div>
 
-      <span className="text-sm xl:text-base font-bold text-indigo-800">
+      <span className="text-[22px] xl:text-[24px] font-bold text-indigo-950 leading-[1.26] text-center">
         <ZhuyinText
           text={
             straightened
-              ? '轉正看看！方向變了，形狀還是同一個喔！'
-              : '仔細看它的邊和角，別被方向騙倒喔！'
+              ? '轉正看看！形狀還是同一個喔！'
+              : '仔細看它的邊和角喔！'
           }
+          className="leading-[1.26]"
         />
       </span>
     </div>
@@ -280,26 +281,26 @@ export function CollageCountingPad({ blueprint, disabled = false }: CollageCount
 
   return (
     <div
-      className="w-full rounded-3xl bg-indigo-950/92 border-4 border-indigo-500 p-3 shadow-md flex flex-col gap-2"
+      className="w-full rounded-3xl bg-indigo-950/92 border-4 border-indigo-500 p-2.5 xl:p-3 shadow-md flex flex-col gap-2"
       data-testid="collage-counting-pad"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm xl:text-base font-bold text-amber-100">
-          <ZhuyinText text={`${blueprint.title}｜點圖形做星點記號幫自己數！`} />
+        <span className="text-[22px] xl:text-[24px] font-bold text-amber-100 leading-[1.24]">
+          <ZhuyinText text={`${blueprint.title}｜點圖做記號！`} className="leading-[1.24]" />
         </span>
         <TouchButton
           variant="amber"
           disabled={disabled || markedIds.length === 0}
           onClick={() => setMarkedIds([])}
-          className="px-3.5 text-sm shrink-0"
+          className="px-3 text-[22px] xl:text-[24px] shrink-0 whitespace-nowrap"
           data-testid="collage-clear-marks-button"
         >
-          <ZhuyinText text="清除記號" />
+          <ZhuyinText text="清除記號" className="leading-[1.2]" />
         </TouchButton>
       </div>
 
-      {/* 4x3 structured mosaic grid: every interactive piece is >= 60x60px with gap-2 (zero overlap!) */}
-      <div className="rounded-2xl bg-indigo-900/75 border-2 border-indigo-700 p-2.5 grid grid-cols-4 gap-2">
+      {/* 4x3 structured mosaic grid: every interactive piece is >= 58x58px with gap-2 (zero overlap!) */}
+      <div className="rounded-2xl bg-indigo-900/75 border-2 border-indigo-700 p-2 grid grid-cols-4 gap-1.5 xl:gap-2">
         {[0, 1, 2].map((r) =>
           [0, 1, 2, 3].map((c) => {
             const piece = pieceMap.get(`${r}-${c}`);
@@ -307,7 +308,7 @@ export function CollageCountingPad({ blueprint, disabled = false }: CollageCount
               return (
                 <div
                   key={`empty-${r}-${c}`}
-                  className="min-w-[60px] min-h-[60px] xl:min-h-[68px] rounded-2xl bg-indigo-950/25"
+                  className="min-w-[58px] min-h-[58px] xl:min-h-[66px] rounded-2xl bg-indigo-950/25"
                   aria-hidden="true"
                 />
               );
@@ -322,13 +323,13 @@ export function CollageCountingPad({ blueprint, disabled = false }: CollageCount
                 data-testid={`collage-piece-${piece.id}`}
                 data-shape={piece.shape}
                 data-marked={isMarked ? 'true' : 'false'}
-                className={`relative min-w-[60px] min-h-[60px] xl:min-h-[68px] rounded-2xl border-2 flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                className={`relative min-w-[58px] min-h-[58px] xl:min-h-[66px] rounded-2xl border-2 flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                   isMarked
                     ? 'bg-amber-100 border-amber-400 shadow-md scale-[1.02]'
                     : 'bg-white/95 border-indigo-300 hover:border-amber-300'
                 }`}
               >
-                <PlaneShapeSvg shape={piece.shape} color={piece.color} sizeClass="w-11 h-11 xl:w-12 xl:h-12" />
+                <PlaneShapeSvg shape={piece.shape} color={piece.color} sizeClass="w-10 h-10 xl:w-12 xl:h-12" />
                 {isMarked && (
                   <span
                     aria-hidden="true"

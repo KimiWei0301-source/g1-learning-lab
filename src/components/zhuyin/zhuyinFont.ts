@@ -1,10 +1,10 @@
 const STYLE_ELEMENT_ID = 'g1-zhuyin-font-face';
-export const ZHUYIN_FONT_FAMILY = 'BpmfIansuiG1';
+export const ZHUYIN_FONT_FAMILY = 'BpmfGenSenRounded-M';
 
 /**
- * Dynamically injects @font-face referencing `${import.meta.env.BASE_URL}fonts/BpmfIansui-Subset.woff2`
- * so the bundled Taiwan MOE vertical right-side Zhuyin font loads reliably both in local dev
- * and on GitHub Pages subpaths (/g1-learning-lab/).
+ * Dynamically injects @font-face referencing `${import.meta.env.BASE_URL}fonts/BpmfGenSenRounded-M-Subset.woff2`
+ * so the bundled Taiwan MOE vertical right-side Zhuyin font (源泉注音圓體 Medium) loads reliably
+ * both in local dev and on GitHub Pages subpaths (/g1-learning-lab/).
  */
 export function injectZhuyinFontFace(): void {
   if (typeof document === 'undefined') return;
@@ -12,7 +12,7 @@ export function injectZhuyinFontFace(): void {
 
   const baseUrl = import.meta.env.BASE_URL || '/';
   const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-  const fontUrl = `${normalizedBase}fonts/BpmfIansui-Subset.woff2`;
+  const fontUrl = `${normalizedBase}fonts/BpmfGenSenRounded-M-Subset.woff2`;
 
   const style = document.createElement('style');
   style.id = STYLE_ELEMENT_ID;

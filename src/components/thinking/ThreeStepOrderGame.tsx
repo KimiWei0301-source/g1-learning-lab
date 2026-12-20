@@ -3,6 +3,7 @@ import type { ThreeStepOrderProps } from '../../types/thinking';
 import { ZhuyinText } from '../zhuyin/ZhuyinText';
 import { TouchButton } from '../layout/TouchButton';
 import { FeedbackBanner } from '../layout/FeedbackBanner';
+import { PromptHeading } from '../layout/PromptHeading';
 
 /**
  * Shared Grade-1 Thinking Game 3: 【3 格生活小順序】
@@ -73,17 +74,13 @@ export function ThreeStepOrderGame({
 
   return (
     <div
-      className="flex-1 min-h-0 flex flex-col justify-between gap-2"
+      className="flex-1 min-h-0 flex flex-col justify-between gap-1.5 xl:gap-2.5 max-w-[1360px] w-full mx-auto"
       data-testid="three-step-order-game"
     >
-      <div className="shrink-0 text-center">
-        <p className="text-xl lg:text-2xl font-bold text-slate-900">
-          <ZhuyinText text={promptText} />
-        </p>
-      </div>
+      <PromptHeading text={promptText} />
 
       {/* Top row: 3 shuffled event cards */}
-      <div className="shrink-0 grid grid-cols-3 gap-3 max-w-5xl w-full mx-auto">
+      <div className="shrink-0 grid grid-cols-3 gap-2.5 xl:gap-3.5 max-w-6xl w-full mx-auto">
         {items.map((item) => {
           const isPlaced = placedIds.has(item.id);
           return (
@@ -93,15 +90,17 @@ export function ThreeStepOrderGame({
               disabled={isPlaced || solved}
               onClick={() => handlePlaceItem(item.id)}
               data-testid={`order-card-${item.orderIndex}`}
-              className={`min-w-[56px] min-h-[118px] rounded-2xl border-2 px-3 py-2 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-w-[56px] min-h-[106px] xl:min-h-[126px] rounded-2xl border-2 px-2.5 py-1.5 xl:px-3 xl:py-2 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 isPlaced
                   ? 'bg-slate-100/80 border-dashed border-slate-300 opacity-40 cursor-not-allowed'
                   : 'bg-white border-amber-300 hover:border-orange-500 hover:bg-amber-50/60 shadow-sm'
               }`}
             >
-              <div className="flex items-center justify-center">{item.visual}</div>
-              <span className="text-base lg:text-lg font-bold text-slate-800 text-center">
-                <ZhuyinText text={item.label} />
+              <div className="flex items-center justify-center scale-85 xl:scale-95">
+                {item.visual}
+              </div>
+              <span className="text-[22px] xl:text-[26px] font-bold text-[#0F172A] leading-[1.24] text-center">
+                <ZhuyinText text={item.label} className="leading-[1.24]" />
               </span>
             </button>
           );
@@ -109,8 +108,8 @@ export function ThreeStepOrderGame({
       </div>
 
       {/* Middle row: 3 slots (1 -> 2 -> 3) */}
-      <div className="flex-1 min-h-0 flex items-center justify-center max-w-5xl w-full mx-auto">
-        <div className="w-full grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-2">
+      <div className="flex-1 min-h-0 flex items-center justify-center max-w-6xl w-full mx-auto">
+        <div className="w-full grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1.5 xl:gap-2.5">
           {([0, 1, 2] as const).map((slotIdx) => {
             const placedId = slots[slotIdx];
             const placedItem = placedId ? items.find((i) => i.id === placedId) : null;
@@ -121,30 +120,30 @@ export function ThreeStepOrderGame({
                   disabled={!placedItem || solved}
                   onClick={() => handleReturnSlot(slotIdx)}
                   data-testid={`order-slot-${slotIdx}`}
-                  className={`min-w-[56px] min-h-[126px] rounded-2xl border-2 px-3 py-2 flex flex-col items-center justify-center gap-1 transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                  className={`min-w-[56px] min-h-[118px] xl:min-h-[144px] rounded-2xl border-2 px-2.5 py-1.5 xl:px-3 xl:py-2 flex flex-col items-center justify-center gap-1 transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                     solved
                       ? 'bg-emerald-50 border-emerald-500 shadow-md'
                       : placedItem
                         ? 'bg-sky-50 border-sky-400 hover:bg-sky-100/80 cursor-pointer shadow-sm'
-                        : 'bg-white/70 border-dashed border-amber-400 cursor-default'
+                        : 'bg-white/75 border-dashed border-amber-400 cursor-default'
                   }`}
                 >
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/90 px-2.5 py-0.5 text-xs lg:text-sm font-extrabold text-amber-950">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/90 px-2.5 py-0.5 text-[22px] xl:text-[24px] font-extrabold text-amber-950 leading-[1.2] whitespace-nowrap">
                     <span className="font-clock-num">{slotIdx + 1}</span>
-                    <ZhuyinText text={slotUnitLabel} />
+                    <ZhuyinText text={slotUnitLabel} className="leading-[1.2]" />
                   </span>
                   {placedItem ? (
                     <>
-                      <div className="flex items-center justify-center scale-90">
+                      <div className="flex items-center justify-center scale-75 xl:scale-90 -my-1">
                         {placedItem.visual}
                       </div>
-                      <span className="text-sm lg:text-base font-bold text-slate-900 text-center">
-                        <ZhuyinText text={placedItem.label} />
+                      <span className="text-[22px] xl:text-[24px] font-bold text-[#0F172A] leading-[1.24] text-center">
+                        <ZhuyinText text={placedItem.label} className="leading-[1.24]" />
                       </span>
                     </>
                   ) : (
-                    <span className="text-sm lg:text-base text-slate-400 font-bold py-4">
-                      <ZhuyinText text="點上方圖卡放入" />
+                    <span className="text-[22px] xl:text-[24px] text-slate-500 font-bold py-2 leading-[1.25]">
+                      <ZhuyinText text="點上方放入" className="leading-[1.25]" />
                     </span>
                   )}
                 </button>
@@ -163,7 +162,7 @@ export function ThreeStepOrderGame({
       </div>
 
       {/* Bottom row: submit + gentle feedback */}
-      <div className="shrink-0 max-w-5xl w-full mx-auto flex items-center gap-3">
+      <div className="shrink-0 max-w-6xl w-full mx-auto flex items-center gap-2.5">
         <div className="flex-1 min-w-0">
           <FeedbackBanner tone={feedback.tone} message={feedback.message} />
         </div>
@@ -171,10 +170,10 @@ export function ThreeStepOrderGame({
           variant="primary"
           disabled={!allFilled || solved}
           onClick={handleSubmit}
-          className="px-6 text-lg shrink-0"
+          className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
           data-testid="order-submit-button"
         >
-          <ZhuyinText text={submitLabel} />
+          <ZhuyinText text={submitLabel} className="leading-[1.2]" />
         </TouchButton>
       </div>
     </div>
