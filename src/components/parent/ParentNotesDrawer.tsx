@@ -336,7 +336,7 @@ export function ParentNotesDrawer({
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-800 leading-tight">
-                  <span className="font-bold text-emerald-800">左右部件口訣：</span>
+                  <span className="font-bold text-emerald-800">部首部件口訣：</span>
                   {activeUnit.mandarinCheatSheet.radicalChant}
                 </p>
                 <p className="text-[11px] text-slate-800 leading-tight">
@@ -344,7 +344,7 @@ export function ParentNotesDrawer({
                   {activeUnit.mandarinCheatSheet.polyphoneTip}
                 </p>
                 <p className="text-[11px] text-slate-800 leading-tight">
-                  <span className="font-bold text-sky-800">親子 15 秒踏步練習：</span>
+                  <span className="font-bold text-sky-800">親子 15 秒共玩練習：</span>
                   {activeUnit.mandarinCheatSheet.fifteenSecActivity}
                 </p>
               </section>
