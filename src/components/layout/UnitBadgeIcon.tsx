@@ -3,6 +3,7 @@ import { DinoBadge } from '../../units/math-1a-unit06-addition/components/DinoBa
 import { ShapeBadge } from '../../units/math-1a-unit07-shapes/components/ShapeBadges';
 import { SportsRaceBadge } from '../../units/math-1a-unit08-subtraction/components/SportsRaceBadges';
 import { TrainBadge } from '../../units/math-1a-unit09-clock/components/TrainBadges';
+import { MandarinL01Badge } from '../../units/mandarin-1a-lesson01-walk/components/MandarinL01Badges';
 
 export interface UnitBadgeIconProps {
   unitId: UnitId;
@@ -28,6 +29,9 @@ export function UnitBadgeIcon({
   }
   if (unitId === 'math-1a-unit08-subtraction') {
     return <SportsRaceBadge badgeId={badgeId} unlocked={unlocked} sizeClass={sizeClass} />;
+  }
+  if (unitId === 'mandarin-1a-lesson01-walk') {
+    return <MandarinL01Badge badgeId={badgeId} unlocked={unlocked} sizeClass={sizeClass} />;
   }
   return <TrainBadge badgeId={badgeId} unlocked={unlocked} sizeClass={sizeClass} />;
 }

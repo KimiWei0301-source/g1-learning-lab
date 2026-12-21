@@ -30,17 +30,26 @@ export type Unit09MisconceptionCode =
   | 'period_mismatch'
   | 'order_reversed';
 
+export type MandarinL01MisconceptionCode =
+  | 'tone_or_reading_mix'
+  | 'left_right_radical_swap'
+  | 'direction_word_swap'
+  | 'sentence_or_punct_mix'
+  | 'thinking_logic_mix';
+
 export type MisconceptionCode =
   | Unit06MisconceptionCode
   | Unit07MisconceptionCode
   | Unit08MisconceptionCode
-  | Unit09MisconceptionCode;
+  | Unit09MisconceptionCode
+  | MandarinL01MisconceptionCode;
 
 export type UnitId =
   | 'math-1a-unit06-addition'
   | 'math-1a-unit07-shapes'
   | 'math-1a-unit08-subtraction'
-  | 'math-1a-unit09-clock';
+  | 'math-1a-unit09-clock'
+  | 'mandarin-1a-lesson01-walk';
 
 export interface MisconceptionGuide {
   code: MisconceptionCode;

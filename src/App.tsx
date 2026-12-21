@@ -19,7 +19,7 @@ import {
   recordFeynmanMissionCompleted,
   type G1FeynmanProgress,
 } from './storage/feynmanStorage';
-import type { MisconceptionCode, StageDescriptor, UnitId } from './types/learning';
+import type { MisconceptionCode, StageDescriptor, SubjectId, UnitId } from './types/learning';
 import {
   getVisualAtlasById,
   type AtlasId,
@@ -32,6 +32,10 @@ import { UNIT06_MISCONCEPTION_GUIDES } from './units/math-1a-unit06-addition/dat
 import { UNIT07_MISCONCEPTION_GUIDES } from './units/math-1a-unit07-shapes/data/shapesData';
 import { UNIT08_MISCONCEPTION_GUIDES } from './units/math-1a-unit08-subtraction/data/subtractionData';
 import { UNIT09_MISCONCEPTION_GUIDES } from './units/math-1a-unit09-clock/data/clockData';
+import {
+  MANDARIN_L01_MISCONCEPTION_GUIDES,
+  MANDARIN_L01_PARENT_CHEATSHEET,
+} from './units/mandarin-1a-lesson01-walk/data/mandarinL01Data';
 import { HomePage } from './pages/HomePage';
 import { UnitLobbyPage } from './pages/UnitLobbyPage';
 import { VisualAtlasHub } from './components/atlas/VisualAtlasHub';
@@ -42,6 +46,7 @@ import { Unit06AdditionModule } from './units/math-1a-unit06-addition/Unit06Addi
 import { Unit07ShapesModule } from './units/math-1a-unit07-shapes/Unit07ShapesModule';
 import { Unit08SubtractionModule } from './units/math-1a-unit08-subtraction/Unit08SubtractionModule';
 import { Unit09ClockModule } from './units/math-1a-unit09-clock/Unit09ClockModule';
+import { MandarinL01WalkModule } from './units/mandarin-1a-lesson01-walk/MandarinL01WalkModule';
 import {
   ParentNotesDrawer,
   type ParentNotesUnitEntry,
@@ -58,6 +63,7 @@ type AppRoute =
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>({ view: 'home' });
+  const [homeSubject, setHomeSubject] = useState<SubjectId>('math');
   const [progress, setProgress] = useState<G1LearningProgress>(() => loadProgress());
   const [atlasProgress, setAtlasProgress] = useState<G1VisualAtlasProgress>(() =>
     loadVisualAtlasProgress(),
@@ -71,6 +77,7 @@ export function App() {
   const unit07 = getUnitManifest('math-1a-unit07-shapes');
   const unit08 = getUnitManifest('math-1a-unit08-subtraction');
   const unit09 = getUnitManifest('math-1a-unit09-clock');
+  const mandarinL01 = getUnitManifest('mandarin-1a-lesson01-walk');
 
   const activeUnitId: UnitId =
     route.view === 'unit-lobby' || route.view === 'stage'
@@ -79,7 +86,9 @@ export function App() {
         ? getVisualAtlasById(route.atlasId).unitId
         : route.view === 'feynman-stage'
           ? getFeynmanMissionById(route.missionId).unitId
-          : 'math-1a-unit06-addition';
+          : homeSubject === 'mandarin'
+            ? 'mandarin-1a-lesson01-walk'
+            : 'math-1a-unit06-addition';
   const activeUnitManifest = getUnitManifest(activeUnitId);
   const activeUnitProgress = progress.units[activeUnitId];
 
@@ -161,7 +170,8 @@ export function App() {
   const parentNotesUnits: readonly ParentNotesUnitEntry[] = [
     {
       unitId: 'math-1a-unit06-addition',
-      tabLabel: '第 6 單元《加一加》',
+      subject: 'math',
+      tabLabel: 'U6 加一加',
       unitTitle: `${unit06.publisherLabel} ${unit06.gradeLabel} ${unit06.unitNumberLabel}《${unit06.title}》`,
       stages: unit06.stages,
       progress: progress.units['math-1a-unit06-addition'],
@@ -169,7 +179,8 @@ export function App() {
     },
     {
       unitId: 'math-1a-unit07-shapes',
-      tabLabel: '第 7 單元《認識形狀》',
+      subject: 'math',
+      tabLabel: 'U7 認形狀',
       unitTitle: `${unit07.publisherLabel} ${unit07.gradeLabel} ${unit07.unitNumberLabel}《${unit07.title}》`,
       stages: unit07.stages,
       progress: progress.units['math-1a-unit07-shapes'],
@@ -177,7 +188,8 @@ export function App() {
     },
     {
       unitId: 'math-1a-unit08-subtraction',
-      tabLabel: '第 8 單元《減一減與加減應用》',
+      subject: 'math',
+      tabLabel: 'U8 減一減',
       unitTitle: `${unit08.publisherLabel} ${unit08.gradeLabel} ${unit08.unitNumberLabel}《${unit08.title}》`,
       stages: unit08.stages,
       progress: progress.units['math-1a-unit08-subtraction'],
@@ -185,11 +197,22 @@ export function App() {
     },
     {
       unitId: 'math-1a-unit09-clock',
-      tabLabel: '第 9 單元《讀鐘錶》',
+      subject: 'math',
+      tabLabel: 'U9 讀鐘錶',
       unitTitle: `${unit09.publisherLabel} ${unit09.gradeLabel} ${unit09.unitNumberLabel}《${unit09.title}》`,
       stages: unit09.stages,
       progress: progress.units['math-1a-unit09-clock'],
       misconceptionGuides: UNIT09_MISCONCEPTION_GUIDES,
+    },
+    {
+      unitId: 'mandarin-1a-lesson01-walk',
+      subject: 'mandarin',
+      tabLabel: 'L1 一起走',
+      unitTitle: `${mandarinL01.publisherLabel} ${mandarinL01.gradeLabel} ${mandarinL01.unitNumberLabel}《${mandarinL01.title}》`,
+      stages: mandarinL01.stages,
+      progress: progress.units['mandarin-1a-lesson01-walk'],
+      misconceptionGuides: MANDARIN_L01_MISCONCEPTION_GUIDES,
+      mandarinCheatSheet: MANDARIN_L01_PARENT_CHEATSHEET,
     },
   ];
 
@@ -200,6 +223,8 @@ export function App() {
           progress={progress}
           atlasProgress={atlasProgress}
           feynmanProgress={feynmanProgress}
+          activeSubject={homeSubject}
+          onChangeSubject={setHomeSubject}
           onEnterUnit={handleEnterUnit}
           onEnterVisualAtlas={() => setRoute({ view: 'visual-atlas-hub' })}
           onEnterFeynmanLab={() => setRoute({ view: 'feynman-hub' })}
@@ -317,6 +342,21 @@ export function App() {
           onStageCompleted={(n) => handleStageCompleted('math-1a-unit09-clock', n)}
           onReplayStage={(n) => handleReplayStage('math-1a-unit09-clock', n)}
           onNextStage={(n) => handleNextStage('math-1a-unit09-clock', n)}
+        />
+      )}
+
+      {route.view === 'stage' && activeStage && route.unitId === 'mandarin-1a-lesson01-walk' && (
+        <MandarinL01WalkModule
+          key={`mandarin-l01-stage-${activeStage.stageNumber}`}
+          stage={activeStage}
+          onBackToLobby={() =>
+            setRoute({ view: 'unit-lobby', unitId: 'mandarin-1a-lesson01-walk' })
+          }
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+          onMisconception={(code) => handleMisconception('mandarin-1a-lesson01-walk', code)}
+          onStageCompleted={(n) => handleStageCompleted('mandarin-1a-lesson01-walk', n)}
+          onReplayStage={(n) => handleReplayStage('mandarin-1a-lesson01-walk', n)}
+          onNextStage={(n) => handleNextStage('mandarin-1a-lesson01-walk', n)}
         />
       )}
 

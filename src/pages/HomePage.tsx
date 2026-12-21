@@ -20,11 +20,14 @@ import { ZhuyinText } from '../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../components/layout/TouchButton';
 import { UnitBadgeIcon } from '../components/layout/UnitBadgeIcon';
 import { TrainBadge } from '../units/math-1a-unit09-clock/components/TrainBadges';
+import { DinoDirectionTrail } from '../units/mandarin-1a-lesson01-walk/components/DinoDirectionTrail';
 
 export interface HomePageProps {
   progress: G1LearningProgress;
   atlasProgress: G1VisualAtlasProgress;
   feynmanProgress: G1FeynmanProgress;
+  activeSubject?: SubjectId;
+  onChangeSubject?: (subject: SubjectId) => void;
   onEnterUnit: (unitId: UnitId) => void;
   onEnterVisualAtlas: () => void;
   onEnterFeynmanLab: () => void;
@@ -35,21 +38,28 @@ export function HomePage({
   progress,
   atlasProgress,
   feynmanProgress,
+  activeSubject: controlledSubject,
+  onChangeSubject,
   onEnterUnit,
   onEnterVisualAtlas,
   onEnterFeynmanLab,
   onOpenParentNotes,
 }: HomePageProps) {
-  const [activeSubject, setActiveSubject] = useState<SubjectId>('math');
+  const [internalSubject, setInternalSubject] = useState<SubjectId>('math');
+  const activeSubject = controlledSubject ?? internalSubject;
+  const handleSelectSubject = (subject: SubjectId) => {
+    setInternalSubject(subject);
+    onChangeSubject?.(subject);
+  };
   const g4LabUrl = (import.meta.env.VITE_G4_LAB_URL ?? '').trim();
 
-  const totalCapacity = UNIT_REGISTRY.reduce((sum, u) => sum + u.stages.length, 0);
-  const totalUnlocked = UNIT_REGISTRY.reduce(
+  const subjectUnits = UNIT_REGISTRY.filter((u) => u.subject === activeSubject);
+  const subjectCapacity = subjectUnits.reduce((sum, u) => sum + u.stages.length, 0);
+  const subjectUnlocked = subjectUnits.reduce(
     (sum, u) => sum + (progress.units[u.id]?.unlockedStages.length ?? 0),
     0,
   );
 
-  const subjectUnits = UNIT_REGISTRY.filter((u) => u.subject === activeSubject);
   const currentSubjectInfo =
     SUBJECT_CATALOG.find((s) => s.id === activeSubject) ?? SUBJECT_CATALOG[0];
 
@@ -57,6 +67,7 @@ export function HomePage({
     <div
       className="h-dvh max-h-dvh w-screen overflow-hidden flex flex-col bg-gradient-to-br from-amber-50 via-orange-50/70 to-sky-50/80"
       data-testid="home-page"
+      data-active-subject={activeSubject}
     >
       {/* Top navigation bar */}
       <header className="shrink-0 h-[64px] xl:h-[72px] px-4 xl:px-8 flex items-center justify-between gap-3 bg-white/90 border-b-2 border-amber-200 shadow-xs">
@@ -95,7 +106,7 @@ export function HomePage({
 
       {/* Main single-screen dashboard */}
       <main className="flex-1 min-h-0 overflow-hidden px-4 xl:px-8 py-1.5 xl:py-2.5 flex flex-col justify-between gap-1.5 xl:gap-2.5 max-w-[1360px] w-full mx-auto">
-        {/* Welcome banner + Global Badge Counter (0 / 20) */}
+        {/* Welcome banner + Per-Subject Badge Counter (Math X ∕ 20, Mandarin X ∕ 5) */}
         <section className="shrink-0 rounded-2xl xl:rounded-3xl bg-white/90 border-2 border-amber-300 shadow-sm px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3">
           <p
             className="min-w-0 text-[30px] xl:text-[34px] font-extrabold text-[#0F172A] leading-[1.28]"
@@ -111,7 +122,7 @@ export function HomePage({
               <ZhuyinText text="總徽章" className="leading-[1.2]" />
             </span>
             <span className="text-[24px] xl:text-[28px] font-extrabold text-orange-600 font-clock-num leading-none whitespace-nowrap">
-              {totalUnlocked} ∕ {totalCapacity}
+              {subjectUnlocked} ∕ {subjectCapacity}
             </span>
           </div>
         </section>
@@ -133,7 +144,7 @@ export function HomePage({
                 role="tab"
                 aria-selected={isSelected}
                 variant={isSelected ? 'primary' : 'neutral'}
-                onClick={() => setActiveSubject(subject.id)}
+                onClick={() => handleSelectSubject(subject.id)}
                 className="w-full justify-between px-3.5 xl:px-5 text-[22px] xl:text-[24px] whitespace-nowrap"
                 data-testid={`subject-tab-${subject.id}`}
               >
@@ -154,9 +165,85 @@ export function HomePage({
           })}
         </section>
 
-        {/* Active Subject Units Arena: 2x2 four-unit grid for Math (U6, U7, U8, U9) */}
+        {/* Active Subject Units Arena */}
         <section className="flex-1 min-h-0 flex flex-col">
-          {subjectUnits.length > 0 ? (
+          {subjectUnits.length === 1 && activeSubject === 'mandarin' ? (
+            (() => {
+              const unit = subjectUnits[0];
+              const unitProgress = progress.units[unit.id];
+              const unlockedCount = unitProgress?.unlockedStages.length ?? 0;
+              return (
+                <div className="flex-1 min-h-0 flex items-center justify-center py-0.5">
+                  <button
+                    type="button"
+                    onClick={() => onEnterUnit(unit.id)}
+                    data-testid="enter-mandarin-l01-button"
+                    data-card-id="home-card-mandarin-l01"
+                    className="w-full max-w-5xl h-full min-w-[56px] min-h-[56px] rounded-3xl border-2 border-emerald-400 bg-gradient-to-br from-emerald-50/95 via-white to-amber-50/85 hover:border-emerald-500 hover:shadow-md px-5 py-3 xl:px-7 xl:py-4 flex flex-col justify-between gap-2 xl:gap-3 text-left shadow-sm transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                  >
+                    {/* Top meta row */}
+                    <div className="flex items-center justify-between gap-3 w-full">
+                      <span className="inline-flex items-center rounded-xl border border-emerald-300 bg-emerald-100 px-3 py-0.5 text-[22px] xl:text-[24px] font-bold text-emerald-950 leading-[1.2] whitespace-nowrap">
+                        <ZhuyinText text={`${unit.unitNumberLabel}・首發課次`} className="leading-[1.2]" />
+                      </span>
+                      <span
+                        className="shrink-0 rounded-xl bg-white border border-emerald-300 px-3 py-0.5 text-[22px] xl:text-[26px] font-extrabold font-clock-num text-emerald-700 leading-none"
+                        data-testid="mandarin-l01-card-progress"
+                      >
+                        {unlockedCount} ∕ {unit.stages.length}
+                      </span>
+                    </div>
+
+                    {/* Hero showcase: Lesson info + 5-badge strip on left, Dino trail preview on right */}
+                    <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 xl:gap-6 items-center w-full">
+                      <div className="col-span-6 flex flex-col justify-center gap-2.5 xl:gap-3.5 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <UnitBadgeIcon
+                            unitId={unit.id}
+                            badgeId={unit.heroBadgeId}
+                            unlocked
+                            sizeClass="w-14 h-14 xl:w-18 xl:h-18"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <h2 className="text-[28px] xl:text-[34px] font-extrabold text-[#0F172A] leading-[1.24]">
+                              <ZhuyinText text={`《${unit.title}》`} className="leading-[1.24]" />
+                            </h2>
+                            <p className="text-[22px] xl:text-[26px] font-bold text-emerald-900 leading-[1.24]">
+                              <ZhuyinText text={unit.themeTitle} className="leading-[1.24]" />
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* 5-badge preview strip */}
+                        <div className="rounded-2xl bg-white/95 border border-emerald-200 px-3 py-1.5 xl:py-2 flex items-center justify-around">
+                          {unit.stages.map((st) => (
+                            <UnitBadgeIcon
+                              key={st.badgeId}
+                              unitId={unit.id}
+                              badgeId={st.badgeId}
+                              unlocked={unitProgress?.unlockedStages.includes(st.stageNumber) ?? false}
+                              sizeClass="w-10 h-10 xl:w-13 xl:h-13"
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="col-span-6 flex items-center justify-center">
+                        <div className="w-full rounded-2xl bg-white/80 border border-emerald-200 p-1.5 xl:p-2">
+                          <DinoDirectionTrail highlight="together" compact />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Visual CTA strip (styled span, NOT nested button) */}
+                    <span className="w-full rounded-2xl bg-emerald-600 text-white border-2 border-emerald-700 py-2 xl:py-2.5 text-center text-[24px] xl:text-[28px] font-extrabold leading-[1.2] shadow-sm">
+                      <ZhuyinText text={unit.enterButtonLabel} className="leading-[1.2]" />
+                    </span>
+                  </button>
+                </div>
+              );
+            })()
+          ) : subjectUnits.length > 0 ? (
             <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-2.5 xl:gap-3.5 items-stretch">
               {subjectUnits.map((unit) => {
                 const unitProgress = progress.units[unit.id];

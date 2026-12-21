@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { MisconceptionGuide, StageDescriptor, UnitId } from '../../types/learning';
+import type { MisconceptionGuide, StageDescriptor, SubjectId, UnitId } from '../../types/learning';
 import type { UnitProgressRecord } from '../../storage/progressStorage';
+import type { MandarinParentCheatSheet } from '../../units/mandarin-1a-lesson01-walk/data/mandarinL01Data';
 import {
   countCompletedAtlases,
   countTotalAtlasPuzzleCompletions,
@@ -26,11 +27,13 @@ const FEYNMAN_SHORT_CODES: readonly FeynmanShortCode[] = ['U6', 'U7', 'U8', 'U9'
 
 export interface ParentNotesUnitEntry {
   unitId: UnitId;
+  subject: SubjectId;
   tabLabel: string;
   unitTitle: string;
   stages: readonly StageDescriptor[];
   progress: UnitProgressRecord;
   misconceptionGuides: readonly MisconceptionGuide[];
+  mandarinCheatSheet?: MandarinParentCheatSheet;
 }
 
 export interface ParentNotesDrawerProps {
@@ -46,8 +49,8 @@ export interface ParentNotesDrawerProps {
 /**
  * Parent Notes Drawer strictly isolated to plain Traditional Chinese sans-serif
  * (`.font-parent-plain`, NO Zhuyin font, NO IVS characters).
- * Automatically focuses the currently active unit and lets parents switch between U6–U9.
- * Fits single-screen 1024x768 & 1440x900 with zero scroll and >=56x56 touch targets.
+ * Provides a top-level [數學 | 國語] subject switcher scalable to Math U6–U9 + Mandarin L1–L7
+ * while staying single-screen zero-scroll at 1024x768 & 1440x900 with >=56x56 touch targets.
  */
 export function ParentNotesDrawer({
   open,
@@ -58,20 +61,42 @@ export function ParentNotesDrawer({
   feynmanProgress,
   onClearProgress,
 }: ParentNotesDrawerProps) {
+  const resolveSubject = (unitId: UnitId): 'math' | 'mandarin' => {
+    const found = units.find((u) => u.unitId === unitId);
+    return found?.subject === 'mandarin' ? 'mandarin' : 'math';
+  };
+
+  const [activeSubject, setActiveSubject] = useState<'math' | 'mandarin'>(() =>
+    resolveSubject(defaultUnitId),
+  );
   const [selectedUnitId, setSelectedUnitId] = useState<UnitId>(defaultUnitId);
   const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
     if (open) {
       setSelectedUnitId(defaultUnitId);
+      setActiveSubject(resolveSubject(defaultUnitId));
       setConfirmClear(false);
     }
   }, [open, defaultUnitId]);
 
   if (!open) return null;
 
-  const activeUnit = units.find((u) => u.unitId === selectedUnitId) ?? units[0];
+  const mathUnits = units.filter((u) => u.subject === 'math');
+  const mandarinUnits = units.filter((u) => u.subject === 'mandarin');
+  const visibleUnits = activeSubject === 'mandarin' ? mandarinUnits : mathUnits;
+
+  const activeUnit =
+    visibleUnits.find((u) => u.unitId === selectedUnitId) ?? visibleUnits[0] ?? units[0];
   if (!activeUnit) return null;
+
+  const mathUnlocked = mathUnits.reduce((sum, u) => sum + u.progress.unlockedStages.length, 0);
+  const mathCapacity = mathUnits.reduce((sum, u) => sum + u.stages.length, 0);
+  const mandarinUnlocked = mandarinUnits.reduce(
+    (sum, u) => sum + u.progress.unlockedStages.length,
+    0,
+  );
+  const mandarinCapacity = mandarinUnits.reduce((sum, u) => sum + u.stages.length, 0);
 
   const totalUnlockedAll = units.reduce((sum, u) => sum + u.progress.unlockedStages.length, 0);
   const totalCapacityAll = units.reduce((sum, u) => sum + u.stages.length, 0);
@@ -99,6 +124,14 @@ export function ParentNotesDrawer({
       (activeUnit.progress.misconceptionCounts[a.code] ?? 0),
   );
 
+  const handleSwitchSubject = (subj: 'math' | 'mandarin') => {
+    setActiveSubject(subj);
+    const pool = subj === 'mandarin' ? mandarinUnits : mathUnits;
+    if (pool.length > 0 && !pool.some((u) => u.unitId === selectedUnitId)) {
+      setSelectedUnitId(pool[0].unitId);
+    }
+  };
+
   const handleClose = () => {
     setConfirmClear(false);
     onClose();
@@ -116,6 +149,7 @@ export function ParentNotesDrawer({
       aria-modal="true"
       aria-label="家長小筆記"
       data-testid="parent-notes-drawer"
+      data-parent-subject={activeSubject}
     >
       <div className="flex-1 cursor-pointer" onClick={handleClose} aria-hidden="true" />
 
@@ -141,18 +175,58 @@ export function ParentNotesDrawer({
         </div>
 
         <div className="flex-1 min-h-0 px-5 py-1.5 flex flex-col gap-1.5 overflow-hidden">
-          {/* Unit switcher tabs: 2x2 four-unit grid (U6 / U7 / U8 / U9, >= 56px height each) */}
-          <div className="shrink-0 grid grid-cols-2 gap-1.5" role="tablist" aria-label="單元切換">
-            {units.map((u) => {
+          {/* Top-level dual-subject switcher: Math vs. Mandarin (>= 56x56 each) */}
+          <div className="shrink-0 grid grid-cols-2 gap-1.5" role="tablist" aria-label="科目切換">
+            <TouchButton
+              role="tab"
+              aria-selected={activeSubject === 'math'}
+              variant={activeSubject === 'math' ? 'primary' : 'ghost'}
+              onClick={() => handleSwitchSubject('math')}
+              className="w-full text-xs xl:text-sm px-3"
+              data-testid="parent-subject-math"
+            >
+              數學（{mathUnlocked} / {mathCapacity}）
+            </TouchButton>
+            <TouchButton
+              role="tab"
+              aria-selected={activeSubject === 'mandarin'}
+              variant={activeSubject === 'mandarin' ? 'success' : 'ghost'}
+              onClick={() => handleSwitchSubject('mandarin')}
+              className="w-full text-xs xl:text-sm px-3"
+              data-testid="parent-subject-mandarin"
+            >
+              國語（{mandarinUnlocked} / {mandarinCapacity}）
+            </TouchButton>
+          </div>
+
+          {/* Unit / Lesson tabs row within active subject (1-row 4 Math tabs; scalable L1-L7 grid for Mandarin) */}
+          <div
+            className={`shrink-0 grid gap-1.5 ${
+              activeSubject === 'math'
+                ? 'grid-cols-4'
+                : visibleUnits.length <= 2
+                  ? 'grid-cols-2'
+                  : 'grid-cols-4'
+            }`}
+            role="tablist"
+            aria-label="單元切換"
+          >
+            {visibleUnits.map((u) => {
               const isSelected = u.unitId === activeUnit.unitId;
               return (
                 <TouchButton
                   key={u.unitId}
                   role="tab"
                   aria-selected={isSelected}
-                  variant={isSelected ? 'secondary' : 'ghost'}
+                  variant={
+                    isSelected
+                      ? activeSubject === 'mandarin'
+                        ? 'success'
+                        : 'secondary'
+                      : 'ghost'
+                  }
                   onClick={() => setSelectedUnitId(u.unitId)}
-                  className="w-full text-xs xl:text-sm px-2.5"
+                  className="w-full text-xs xl:text-sm px-2 whitespace-nowrap"
                   data-testid={`parent-tab-${u.unitId}`}
                 >
                   {u.tabLabel}
@@ -161,82 +235,121 @@ export function ParentNotesDrawer({
             })}
           </div>
 
-          {/* Compact Visual Atlas completion summary (isolated key, plain Chinese) */}
-          <section
-            className="shrink-0 rounded-xl bg-violet-50 border border-violet-200 px-3 py-1 flex items-center justify-between gap-2"
-            data-testid="parent-atlas-summary"
-          >
-            <div className="text-xs font-bold text-violet-950 leading-tight">
-              考前 3 分鐘圖像圖鑑：{atlasCompletedCount} / {ALL_ATLAS_IDS.length} 張完成（拼圖 {atlasTotalRuns} 次）
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {VISUAL_ATLAS_CATALOG.map((item) => {
-                const done = resolvedAtlasProgress.cards[item.id]?.puzzleCompleted ?? false;
-                return (
-                  <span
-                    key={item.id}
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${
-                      done
-                        ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
-                        : 'bg-white border-violet-200 text-slate-500'
-                    }`}
-                  >
-                    {item.shortCode} {done ? '✓' : '○'}
-                  </span>
-                );
-              })}
-            </div>
-          </section>
+          {activeSubject === 'math' ? (
+            <>
+              {/* Compact Visual Atlas completion summary (isolated key, plain Chinese) */}
+              <section
+                className="shrink-0 rounded-xl bg-violet-50 border border-violet-200 px-3 py-1 flex items-center justify-between gap-2"
+                data-testid="parent-atlas-summary"
+              >
+                <div className="text-xs font-bold text-violet-950 leading-tight">
+                  考前 3 分鐘圖像圖鑑：{atlasCompletedCount} / {ALL_ATLAS_IDS.length} 張完成（拼圖 {atlasTotalRuns} 次）
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  {VISUAL_ATLAS_CATALOG.map((item) => {
+                    const done = resolvedAtlasProgress.cards[item.id]?.puzzleCompleted ?? false;
+                    return (
+                      <span
+                        key={item.id}
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${
+                          done
+                            ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                            : 'bg-white border-violet-200 text-slate-500'
+                        }`}
+                      >
+                        {item.shortCode} {done ? '✓' : '○'}
+                      </span>
+                    );
+                  })}
+                </div>
+              </section>
 
-          {/* Compact StarFox Feynman Lab summary (X ∕ 8) + Active Unit 15-sec Listening Checkpoints */}
-          <section
-            className="shrink-0 rounded-xl bg-amber-50/90 border border-amber-300 px-3 py-1 flex flex-col gap-0.5"
-            data-testid="parent-feynman-summary"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-bold text-amber-950 leading-tight">
-                星狐費曼特訓室：{feynmanCompletedCount} ∕ {ALL_FEYNMAN_IDS.length} 題完成（教學 {feynmanTotalRuns} 次）
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                {FEYNMAN_SHORT_CODES.map((code) => {
-                  const unitDone = countCompletedFeynmanByUnit(resolvedFeynmanProgress, code);
-                  return (
-                    <span
-                      key={code}
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${
-                        unitDone === 2
-                          ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
-                          : unitDone > 0
-                            ? 'bg-amber-200 border-amber-400 text-amber-950'
-                            : 'bg-white border-amber-200 text-slate-500'
-                      }`}
-                    >
-                      {code} {unitDone}/2
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              {activeUnitFeynmanMissions.map((mission) => {
-                const done = resolvedFeynmanProgress.missions[mission.id]?.completed ?? false;
-                return (
-                  <p
-                    key={mission.id}
-                    className="text-[11px] text-slate-700 leading-tight"
-                    data-testid={`parent-feynman-checkpoint-${mission.id}`}
-                  >
-                    <span
-                      className={`font-bold mr-1 ${done ? 'text-emerald-700' : 'text-amber-700'}`}
-                    >
-                      {done ? '★' : '○'} {mission.cardTitle}（15秒聽講）：
-                    </span>
-                    {mission.parentCheckPoint}
-                  </p>
-                );
-              })}
-            </div>
-          </section>
+              {/* Compact StarFox Feynman Lab summary (X ∕ 8) + Active Unit 15-sec Listening Checkpoints */}
+              <section
+                className="shrink-0 rounded-xl bg-amber-50/90 border border-amber-300 px-3 py-1 flex flex-col gap-0.5"
+                data-testid="parent-feynman-summary"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-amber-950 leading-tight">
+                    星狐費曼特訓室：{feynmanCompletedCount} ∕ {ALL_FEYNMAN_IDS.length} 題完成（教學 {feynmanTotalRuns} 次）
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {FEYNMAN_SHORT_CODES.map((code) => {
+                      const unitDone = countCompletedFeynmanByUnit(resolvedFeynmanProgress, code);
+                      return (
+                        <span
+                          key={code}
+                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${
+                            unitDone === 2
+                              ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                              : unitDone > 0
+                                ? 'bg-amber-200 border-amber-400 text-amber-950'
+                                : 'bg-white border-amber-200 text-slate-500'
+                          }`}
+                        >
+                          {code} {unitDone}/2
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  {activeUnitFeynmanMissions.map((mission) => {
+                    const done = resolvedFeynmanProgress.missions[mission.id]?.completed ?? false;
+                    return (
+                      <p
+                        key={mission.id}
+                        className="text-[11px] text-slate-700 leading-tight"
+                        data-testid={`parent-feynman-checkpoint-${mission.id}`}
+                      >
+                        <span
+                          className={`font-bold mr-1 ${done ? 'text-emerald-700' : 'text-amber-700'}`}
+                        >
+                          {done ? '★' : '○'} {mission.cardTitle}（15秒聽講）：
+                        </span>
+                        {mission.parentCheckPoint}
+                      </p>
+                    );
+                  })}
+                </div>
+              </section>
+            </>
+          ) : (
+            activeUnit.mandarinCheatSheet && (
+              <section
+                className="shrink-0 rounded-xl bg-emerald-50/90 border border-emerald-300 px-3 py-1.5 flex flex-col gap-1"
+                data-testid="parent-mandarin-cheatsheet"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-emerald-950">
+                    本課 10 生字（{activeUnit.mandarinCheatSheet.lessonCode}）
+                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {activeUnit.mandarinCheatSheet.chars.map((ch) => (
+                      <span
+                        key={ch}
+                        className="inline-flex h-5 w-5 items-center justify-center rounded bg-white border border-emerald-300 text-xs font-extrabold text-emerald-950"
+                      >
+                        {ch}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-800 leading-tight">
+                  <span className="font-bold text-emerald-800">左右部件口訣：</span>
+                  {activeUnit.mandarinCheatSheet.radicalChant}
+                </p>
+                <p className="text-[11px] text-slate-800 leading-tight">
+                  <span className="font-bold text-amber-800">標準讀音提醒：</span>
+                  {activeUnit.mandarinCheatSheet.polyphoneTip}
+                </p>
+                <p className="text-[11px] text-slate-800 leading-tight">
+                  <span className="font-bold text-sky-800">親子 15 秒踏步練習：</span>
+                  {activeUnit.mandarinCheatSheet.fifteenSecActivity}
+                </p>
+              </section>
+            )
+          )}
 
           {/* Summary KPI strip for active unit */}
           <section className="shrink-0 grid grid-cols-3 gap-2">
