@@ -77,10 +77,10 @@ export function Stage5DinoThinkingLab({
             idleMessage="先點下方兩張問題卡問博士，再選出對的蛋窩！"
             yesFollowupMessage="博士說「是喔！」再點另一張問題卡吧！"
             noFollowupMessage="博士說「不是喔！」再點另一張問題卡吧！"
-            readyToPickMessage="兩題都問完了！請點亮著的那個蛋窩！"
+            readyToPickMessage="兩題都問完了！對照線索選出對的蛋窩！"
             successMessage="太棒了！你用兩題就找出要孵化的蛋窩！"
             askFirstHint="先點上面兩張問題卡問完博士，就能鎖定答案喔！"
-            wrongChoiceHint="再算算看亮著的蛋窩合起來有幾顆喔！"
+            wrongChoiceHint="再對照上面算算蛋窩喔！"
             wrongMisconception="ten_frame_count_error"
             onAttemptWrong={onMisconception}
             onSolved={() => setSolved(true)}

@@ -77,10 +77,10 @@ export function Stage5ShapeThinkingLab({
             idleMessage="先點下方兩張問題卡問道館主，再選出對的精靈！"
             yesFollowupMessage="道館主說「是喔！」再點另一張問題卡吧！"
             noFollowupMessage="道館主說「不是喔！」再點另一張問題卡吧！"
-            readyToPickMessage="兩題都問完了！請點亮著的那隻精靈！"
+            readyToPickMessage="兩題都問完了！對照線索選出對的精靈！"
             successMessage="太厲害了！你用兩題就找出這隻能量精靈！"
             askFirstHint="先點上面兩張問題卡問完道館主，就能鎖定答案喔！"
-            wrongChoiceHint="再看看亮著的精靈顏色和邊是不是都對喔！"
+            wrongChoiceHint="再對照上面看看精靈喔！"
             wrongMisconception="classify_rule_mix"
             onAttemptWrong={onMisconception}
             onSolved={() => setSolved(true)}

@@ -76,10 +76,10 @@ export function Stage5SportsThinkingLab({
             idleMessage="先點下方兩張問題卡問裁判，再選出對的計分板！"
             yesFollowupMessage="裁判說「是喔！」再點另一張問題卡吧！"
             noFollowupMessage="裁判說「不是喔！」再點另一張問題卡吧！"
-            readyToPickMessage="兩題都問完了！請點亮著的那張計分板！"
+            readyToPickMessage="兩題都問完了！對照線索選出對的計分板！"
             successMessage="太厲害了！你用兩題就找出對的計分板！"
             askFirstHint="先點上面兩張問題卡問完裁判，就能鎖定答案喔！"
-            wrongChoiceHint="再算算看亮著的計分板答案喔！"
+            wrongChoiceHint="再對照上面算算計分板喔！"
             wrongMisconception="wrong_op_add_sub"
             onAttemptWrong={onMisconception}
             onSolved={() => setSolved(true)}

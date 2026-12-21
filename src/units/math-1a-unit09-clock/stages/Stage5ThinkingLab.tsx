@@ -76,8 +76,8 @@ export function Stage5ThinkingLab({
                 testId={`guess-clock-${cand.id}`}
               />
             )}
-            askFirstHint="先點上面兩張問題卡問完站長，就能一眼看出答案喔！"
-            wrongChoiceHint="再看看亮著的列車時鐘喔！"
+            askFirstHint="先點上面兩張問題卡問完站長，就能鎖定答案喔！"
+            wrongChoiceHint="再對照上面看看時鐘喔！"
             onAttemptWrong={onMisconception}
             onSolved={() => setSolved(true)}
           />
