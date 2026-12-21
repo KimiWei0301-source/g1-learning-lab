@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { SillyAssistantCourtProps } from '../../types/thinking';
-import { ZhuyinText } from '../zhuyin/ZhuyinText';
+import { AntiSpoilerZhuyinText, ZhuyinText } from '../zhuyin/ZhuyinText';
 import { FeedbackBanner } from '../layout/FeedbackBanner';
 import { PromptHeading } from '../layout/PromptHeading';
 
@@ -82,7 +82,15 @@ export function SillyAssistantCourtGame({
                   <ZhuyinText text={card.neutralTag} className="leading-[1.2]" />
                 </span>
                 <span className="text-[26px] xl:text-[28px] font-bold text-[#0F172A] leading-[1.28]">
-                  <ZhuyinText text={card.statement} className="leading-[1.28]" />
+                  {card.plainTargetChars && card.plainTargetChars.length > 0 ? (
+                    <AntiSpoilerZhuyinText
+                      text={card.statement}
+                      plainChars={card.plainTargetChars}
+                      className="leading-[1.28]"
+                    />
+                  ) : (
+                    <ZhuyinText text={card.statement} className="leading-[1.28]" />
+                  )}
                 </span>
               </button>
             );

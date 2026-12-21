@@ -60,7 +60,12 @@ async function waitForServer(url, timeoutMs = 15000) {
   throw new Error(`Preview server did not become ready at ${url}`);
 }
 
-async function auditView(page, viewport, viewName, { expectParentPlain = false } = {}) {
+async function auditView(
+  page,
+  viewport,
+  viewName,
+  { expectParentPlain = false, expectAntiSpoilerMin = 0 } = {},
+) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(160);
 
@@ -101,6 +106,8 @@ async function auditView(page, viewport, viewName, { expectParentPlain = false }
       const promptMetrics = [];
       const smallZhuyinTexts = [];
       const nonZhuyinHanzi = [];
+      const leakedAntiSpoiler = [];
+      let antiSpoilerCount = 0;
       const truncatedTexts = [];
       let minChildZhuyinPx = Infinity;
 
@@ -114,6 +121,29 @@ async function auditView(page, viewport, viewName, { expectParentPlain = false }
             fontSize: Math.round(fsPx * 10) / 10,
             ok: fsPx >= minPromptPx - 0.5,
           });
+        }
+
+        // Check visible anti-spoiler plain Hanzi targets MUST NOT leak BpmfGenSenRounded-M
+        const antiSpoilerNodes = Array.from(
+          document.querySelectorAll('[data-anti-spoiler="plain-hanzi"]'),
+        );
+        for (const el of antiSpoilerNodes) {
+          if (!isVisible(el) || el.closest('[data-testid="parent-notes-drawer"]')) continue;
+          antiSpoilerCount += 1;
+          const style = getComputedStyle(el);
+          const fsPx = parseFloat(style.fontSize);
+          if (style.fontFamily.includes(expectedFont)) {
+            leakedAntiSpoiler.push({
+              text: (el.textContent || '').trim().slice(0, 12),
+              fontFamily: style.fontFamily,
+            });
+          }
+          if (fsPx < 21.5) {
+            smallZhuyinTexts.push({
+              text: (el.textContent || '').trim().slice(0, 12),
+              fontSize: Math.round(fsPx * 10) / 10,
+            });
+          }
         }
 
         // Check every visible .font-zhuyin element in child UI
@@ -163,7 +193,15 @@ async function auditView(page, viewport, viewName, { expectParentPlain = false }
                   fontSize: Math.round(fsPx * 10) / 10,
                 });
               }
-              if (!style.fontFamily.includes(expectedFont)) {
+              const isAntiSpoiler = Boolean(parentEl.closest('[data-anti-spoiler="plain-hanzi"]'));
+              if (isAntiSpoiler) {
+                if (style.fontFamily.includes(expectedFont)) {
+                  leakedAntiSpoiler.push({
+                    text: val.slice(0, 12),
+                    fontFamily: style.fontFamily,
+                  });
+                }
+              } else if (!style.fontFamily.includes(expectedFont)) {
                 nonZhuyinHanzi.push({
                   text: val.slice(0, 24),
                   fontFamily: style.fontFamily,
@@ -275,6 +313,8 @@ async function auditView(page, viewport, viewName, { expectParentPlain = false }
           minChildZhuyinPx === Infinity ? null : Math.round(minChildZhuyinPx * 10) / 10,
         smallZhuyinTexts,
         nonZhuyinHanzi,
+        leakedAntiSpoiler,
+        antiSpoilerCount,
         truncatedTexts,
         smallTargets,
         clippedTargets,
@@ -331,6 +371,16 @@ async function auditView(page, viewport, viewName, { expectParentPlain = false }
         `Child Hanzi missing ${EXPECTED_FONT}: ${JSON.stringify(report.nonZhuyinHanzi.slice(0, 5))}`,
       );
     }
+    if (report.leakedAntiSpoiler.length > 0) {
+      errors.push(
+        `Anti-spoiler plain Hanzi leaked ${EXPECTED_FONT}: ${JSON.stringify(report.leakedAntiSpoiler)}`,
+      );
+    }
+    if (expectAntiSpoilerMin > 0 && report.antiSpoilerCount < expectAntiSpoilerMin) {
+      errors.push(
+        `Expected >= ${expectAntiSpoilerMin} [data-anti-spoiler="plain-hanzi"] targets, found ${report.antiSpoilerCount}`,
+      );
+    }
     if (report.truncatedTexts.length > 0) {
       errors.push(
         `Text truncation/ellipsis detected: ${JSON.stringify(report.truncatedTexts.slice(0, 5))}`,
@@ -359,7 +409,9 @@ async function auditView(page, viewport, viewName, { expectParentPlain = false }
 
   const promptSummary = expectParentPlain
     ? 'Plain(Isolated)'
-    : `prompt=${report.promptMetrics[0]?.fontSize}px minZhuyin=${report.minChildZhuyinPx}px`;
+    : `prompt=${report.promptMetrics[0]?.fontSize}px minZhuyin=${report.minChildZhuyinPx}px${
+        report.antiSpoilerCount > 0 ? ` antiSpoiler=${report.antiSpoilerCount}` : ''
+      }`;
 
   console.log(
     `[PASS] ${viewport.name} | ${viewName} | ${report.scrollWidth}x${report.scrollHeight} <= ${report.clientWidth}x${report.clientHeight} | targets=${report.checkedInteractiveCount} | ${promptSummary}`,
@@ -460,6 +512,9 @@ async function main() {
         await runCheck('04-parent-notes-u8', { expectParentPlain: true });
         await page.getByTestId('parent-tab-math-1a-unit09-clock').click();
         await runCheck('05-parent-notes-u9', { expectParentPlain: true });
+        await page.getByTestId('parent-subject-mandarin').click();
+        await page.getByTestId('parent-mandarin-cheatsheet').waitFor({ state: 'visible' });
+        await runCheck('05b-parent-notes-m1l1', { expectParentPlain: true });
         await page.getByTestId('close-parent-notes-button').click();
 
         // ==================== UNIT 6 (9 views: 06..13) ====================
@@ -776,6 +831,86 @@ async function main() {
         }
         await runCheck('55-feynman-hub-updated');
 
+        // ==================== MANDARIN 1A LESSON 1 《一起走》 (11 views: 56..62) ====================
+        await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+        await page.getByTestId('subject-tab-mandarin').click();
+        await page.getByTestId('enter-mandarin-l01-button').waitFor({ state: 'visible' });
+        const mandarinBadgeText = await page.getByTestId('total-badge-count').textContent();
+        if (!mandarinBadgeText || !mandarinBadgeText.includes('0 ∕ 5')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '56-home-mandarin-tab',
+            errors: [`Expected Mandarin badge count "0 ∕ 5", got "${mandarinBadgeText}"`],
+          });
+        }
+        await runCheck('56-home-mandarin-tab');
+
+        // L1 Lobby
+        await page.getByTestId('enter-mandarin-l01-button').click();
+        await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
+        await runCheck('57-m1l1-lobby');
+
+        // Stage 1: Reading Island (verify >=1 anti-spoiler plain Hanzi card + amber hint)
+        await page.getByTestId('lobby-stage-1').click();
+        await page.getByTestId('m1l1-stage-1-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('58-m1l1-stage1-reading', { expectAntiSpoilerMin: 1 });
+        await page.getByTestId('back-button').click();
+
+        // Stage 2: Radical Magnifier (verify 3 anti-spoiler plain Hanzi buttons + amber hint)
+        await page.getByTestId('lobby-stage-2').click();
+        await page.getByTestId('m1l1-stage-2-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('59-m1l1-stage2-radicals', { expectAntiSpoilerMin: 3 });
+        await page.getByTestId('back-button').click();
+
+        // Stage 3: Direction Trail (DinoDirectionTrail + amber hint)
+        await page.getByTestId('lobby-stage-3').click();
+        await page.getByTestId('m1l1-stage-3-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('60-m1l1-stage3-directions');
+        await page.getByTestId('back-button').click();
+
+        // Stage 4: Dual sub-types (sentence-order + punctuation)
+        await page.getByTestId('lobby-stage-4').click();
+        await page.getByTestId('m1l1-stage-4-view').waitFor({ state: 'visible' });
+        let capturedSentOrder = false;
+        let capturedPunct = false;
+        for (let step = 0; step < 4 && (!capturedSentOrder || !capturedPunct); step += 1) {
+          const qKind = await page.getByTestId('m1l1-stage-4-view').getAttribute('data-question-kind');
+          if (qKind === 'sentence-order' && !capturedSentOrder) {
+            await page.getByTestId('sent-card-0').click();
+            await runCheck('61a-m1l1-stage4-sentence');
+            capturedSentOrder = true;
+            if (!capturedPunct) {
+              await page.getByTestId('sent-card-1').click();
+              await page.getByTestId('sent-card-2').click();
+              await page.getByTestId('sentence-submit-button').click();
+              await page.getByTestId('next-question-button').click();
+            }
+          } else if (qKind === 'punctuation' && !capturedPunct) {
+            await page.locator('button[data-correct="false"]').first().click();
+            await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+            await runCheck('61b-m1l1-stage4-punct');
+            capturedPunct = true;
+            if (!capturedSentOrder) {
+              await page.locator('button[data-correct="true"]').first().click();
+              await page.getByTestId('next-question-button').click();
+            }
+          }
+        }
+        await page.getByTestId('back-button').click();
+
+        // Stage 5: Three Shared Thinking Games + Stage Clear view
+        await page.getByTestId('lobby-stage-5').click();
+        await auditThinkingStage5(page, viewport, '62-m1l1-stage5', failures, {
+          captureClear: true,
+        });
+        totalChecked += 4;
+
         await context.close();
       }
     } finally {
@@ -796,7 +931,7 @@ async function main() {
     }
 
     console.log(
-      `\nALL ${totalChecked} FULL-SITE DUAL-RESOLUTION CHECKS (57 views x 2 viewports, ${EXPECTED_FONT}, 34px/30px prompts, >=22px floor, zero ellipsis) PASSED!\nScreenshots saved to: ${SCREENSHOT_DIR}`,
+      `\nALL ${totalChecked} FULL-SITE DUAL-RESOLUTION CHECKS (${totalChecked / 2} views x 2 viewports, ${EXPECTED_FONT}, anti-spoiler verified, 34px/30px prompts, >=22px floor, zero ellipsis) PASSED!\nScreenshots saved to: ${SCREENSHOT_DIR}`,
     );
   } finally {
     server.kill('SIGTERM');

@@ -46,6 +46,12 @@ const ALL_MISCONCEPTIONS: readonly MisconceptionCode[] = [
   'half_read_as_six',
   'period_mismatch',
   'order_reversed',
+  // Mandarin 1A Lesson 1 (一起走)
+  'tone_or_reading_mix',
+  'left_right_radical_swap',
+  'direction_word_swap',
+  'sentence_or_punct_mix',
+  'thinking_logic_mix',
 ];
 
 export function createEmptyUnitProgress(): UnitProgressRecord {
@@ -73,6 +79,11 @@ export function createEmptyUnitProgress(): UnitProgressRecord {
       half_read_as_six: 0,
       period_mismatch: 0,
       order_reversed: 0,
+      tone_or_reading_mix: 0,
+      left_right_radical_swap: 0,
+      direction_word_swap: 0,
+      sentence_or_punct_mix: 0,
+      thinking_logic_mix: 0,
     },
     lastPlayedAt: null,
   };
@@ -86,6 +97,7 @@ export function createEmptyProgress(): G1LearningProgress {
       'math-1a-unit07-shapes': createEmptyUnitProgress(),
       'math-1a-unit08-subtraction': createEmptyUnitProgress(),
       'math-1a-unit09-clock': createEmptyUnitProgress(),
+      'mandarin-1a-lesson01-walk': createEmptyUnitProgress(),
     },
   };
 }
@@ -134,8 +146,8 @@ function sanitizeUnitRecord(raw: unknown): UnitProgressRecord {
 
 /**
  * Loads g1_learning_lab_progress_v1 with 100% backward compatibility:
- * legacy payloads containing U6/U8/U9 keep all existing progress intact
- * while cleanly hydrating `math-1a-unit07-shapes`.
+ * legacy payloads containing Math U6–U9 keep all existing progress intact
+ * while cleanly hydrating newly registered units such as `mandarin-1a-lesson01-walk`.
  */
 export function loadProgress(): G1LearningProgress {
   try {
@@ -155,6 +167,7 @@ export function loadProgress(): G1LearningProgress {
         'math-1a-unit07-shapes': sanitizeUnitRecord(unitsRaw['math-1a-unit07-shapes']),
         'math-1a-unit08-subtraction': sanitizeUnitRecord(unitsRaw['math-1a-unit08-subtraction']),
         'math-1a-unit09-clock': sanitizeUnitRecord(unitsRaw['math-1a-unit09-clock']),
+        'mandarin-1a-lesson01-walk': sanitizeUnitRecord(unitsRaw['mandarin-1a-lesson01-walk']),
       },
     };
   } catch {

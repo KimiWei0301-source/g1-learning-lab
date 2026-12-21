@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -17,10 +18,130 @@ import {
 import { UNIT06_MISCONCEPTION_GUIDES } from '../units/math-1a-unit06-addition/data/additionData';
 import { UNIT07_MISCONCEPTION_GUIDES } from '../units/math-1a-unit07-shapes/data/shapesData';
 import { UNIT08_MISCONCEPTION_GUIDES } from '../units/math-1a-unit08-subtraction/data/subtractionData';
+import { MANDARIN_L01_MISCONCEPTION_GUIDES } from '../units/mandarin-1a-lesson01-walk/data/mandarinL01Data';
+import {
+  STAGE1_CHAR_BANK,
+  STAGE2_RADICAL_BANK,
+  STAGE3_DIRECTION_BANK,
+  STAGE4_PUNCT_POOL,
+  STAGE4_SENTENCE_POOL,
+  STAGE5_ORDER_SETS,
+  STAGE5_SILLY_POOL,
+} from '../units/mandarin-1a-lesson01-walk/engine/mandarinL01Engine';
 import { VISUAL_ATLAS_CATALOG } from '../components/atlas/visualAtlasEngine';
 import { FEYNMAN_MISSIONS } from '../components/feynman/feynmanEngine';
 
 const SRC_ROOT = path.resolve(__dirname, '..');
+const REPO_ROOT = path.resolve(SRC_ROOT, '..');
+const FONT_WOFF2_PATH = path.join(REPO_ROOT, 'public/fonts/BpmfGenSenRounded-M-Subset.woff2');
+
+const WOFF2_KNOWN_TAGS = [
+  'cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf',
+  'loca', 'prep', 'CFF ', 'VORG', 'EBDT', 'EBLC', 'gasp', 'hdmx', 'kern', 'LTSH', 'PCLT',
+  'VDMX', 'vhea', 'vmtx', 'BASE', 'GDEF', 'GPOS', 'GSUB', 'EBSC', 'JSTF', 'MATH', 'CBDT',
+  'CBLC', 'COLR', 'CPAL', 'SVG ', 'sbix', 'acnt', 'avar', 'bdat', 'bloc', 'bsln', 'cvar',
+  'fdsc', 'feat', 'fmtx', 'fvar', 'gvar', 'hsty', 'just', 'lcar', 'mort', 'morx', 'opbd',
+  'prop', 'trak', 'Zapf', 'Silf', 'Glat', 'Gloc', 'Feat', 'Sill',
+];
+
+function parseWoff2Cmap(woff2Buffer: Buffer): {
+  cmapMap: Map<number, number>;
+  uvsMap: Map<string, number>;
+} {
+  const numTables = woff2Buffer.readUInt16BE(12);
+  const totalCompressedSize = woff2Buffer.readUInt32BE(20);
+  let off = 48;
+
+  const readBase128 = (): number => {
+    let acc = 0;
+    for (let i = 0; i < 5; i += 1) {
+      const b = woff2Buffer[off];
+      off += 1;
+      acc = (acc << 7) | (b & 0x7f);
+      if ((b & 0x80) === 0) return acc;
+    }
+    throw new Error('Invalid WOFF2 UIntBase128');
+  };
+
+  const tables: Array<{ tag: string; transformLen: number }> = [];
+  for (let i = 0; i < numTables; i += 1) {
+    const flags = woff2Buffer[off];
+    off += 1;
+    const tagIdx = flags & 0x3f;
+    let tag: string;
+    if (tagIdx === 63) {
+      tag = woff2Buffer.toString('ascii', off, off + 4);
+      off += 4;
+    } else {
+      tag = WOFF2_KNOWN_TAGS[tagIdx];
+    }
+    const origLen = readBase128();
+    const transformVersion = (flags >> 6) & 0x03;
+    let transformLen = origLen;
+    if (tag === 'glyf' || tag === 'loca' ? transformVersion === 0 : transformVersion !== 0) {
+      transformLen = readBase128();
+    }
+    tables.push({ tag, transformLen });
+  }
+
+  const decompressed = zlib.brotliDecompressSync(
+    woff2Buffer.subarray(off, off + totalCompressedSize),
+  );
+  let dOff = 0;
+  let cmapBuf: Buffer | null = null;
+  for (const t of tables) {
+    if (t.tag === 'cmap') {
+      cmapBuf = decompressed.subarray(dOff, dOff + t.transformLen);
+      break;
+    }
+    dOff += t.transformLen;
+  }
+  if (!cmapBuf) {
+    throw new Error('Missing cmap table in BpmfGenSenRounded-M-Subset.woff2');
+  }
+
+  const cmapMap = new Map<number, number>();
+  const uvsMap = new Map<string, number>();
+  const numSub = cmapBuf.readUInt16BE(2);
+
+  for (let i = 0; i < numSub; i += 1) {
+    const subOff = cmapBuf.readUInt32BE(8 + i * 8);
+    const fmt = cmapBuf.readUInt16BE(subOff);
+    if (fmt === 12) {
+      const numGroups = cmapBuf.readUInt32BE(subOff + 12);
+      for (let g = 0; g < numGroups; g += 1) {
+        const start = cmapBuf.readUInt32BE(subOff + 16 + g * 12);
+        const end = cmapBuf.readUInt32BE(subOff + 20 + g * 12);
+        const startGid = cmapBuf.readUInt32BE(subOff + 24 + g * 12);
+        for (let cp = start; cp <= end; cp += 1) {
+          cmapMap.set(cp, startGid + (cp - start));
+        }
+      }
+    } else if (fmt === 14) {
+      const numVar = cmapBuf.readUInt32BE(subOff + 6);
+      for (let v = 0; v < numVar; v += 1) {
+        const vs =
+          (cmapBuf[subOff + 10 + v * 11] << 16) |
+          (cmapBuf[subOff + 11 + v * 11] << 8) |
+          cmapBuf[subOff + 12 + v * 11];
+        const nonDefOff = cmapBuf.readUInt32BE(subOff + 17 + v * 11);
+        if (nonDefOff !== 0) {
+          const numMappings = cmapBuf.readUInt32BE(subOff + nonDefOff);
+          for (let m = 0; m < numMappings; m += 1) {
+            const base =
+              (cmapBuf[subOff + nonDefOff + 4 + m * 5] << 16) |
+              (cmapBuf[subOff + nonDefOff + 5 + m * 5] << 8) |
+              cmapBuf[subOff + nonDefOff + 6 + m * 5];
+            const gid = cmapBuf.readUInt16BE(subOff + nonDefOff + 7 + m * 5);
+            uvsMap.set(`${base.toString(16)}_${vs.toString(16)}`, gid);
+          }
+        }
+      }
+    }
+  }
+
+  return { cmapMap, uvsMap };
+}
 
 function walkSourceFiles(dir: string): string[] {
   const results: string[] = [];
@@ -75,6 +196,72 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
+  it('enforces ZERO rare radical codepoints (𠂇 / 亻) and ZERO out-of-scope Mandarin terms across Mandarin L01 production files', () => {
+    const rareRadicals = ['\u{20087}', '\u4EBB'];
+    for (const file of PRODUCTION_FILES) {
+      const content = fs.readFileSync(file, 'utf-8');
+      for (const rare of rareRadicals) {
+        expect(content, `Forbidden rare radical found in ${file}`).not.toContain(rare);
+      }
+    }
+
+    const forbiddenMandarinTerms = [
+      '動詞',
+      '名詞',
+      '形容詞',
+      '譬喻',
+      '擬人',
+      '排比',
+      '倒敘',
+      '複句',
+      '多音字',
+    ];
+    const mandarinFiles = PRODUCTION_FILES.filter((f) =>
+      f.includes('mandarin-1a-lesson01-walk'),
+    );
+    expect(mandarinFiles.length).toBeGreaterThanOrEqual(10);
+    for (const file of mandarinFiles) {
+      const code = stripComments(fs.readFileSync(file, 'utf-8'));
+      for (const term of forbiddenMandarinTerms) {
+        expect(code, `Out-of-scope Mandarin term "${term}" found in ${file}`).not.toContain(term);
+      }
+    }
+  });
+
+  it('enforces ZERO missing Hanzi across entire src/ against BpmfGenSenRounded-M-Subset.woff2 and verifies 和(ㄏㄢˋ) distinct IVS glyph', () => {
+    const buf = fs.readFileSync(FONT_WOFF2_PATH);
+    const { cmapMap, uvsMap } = parseWoff2Cmap(buf);
+    expect(cmapMap.size).toBeGreaterThan(4000);
+    expect(uvsMap.size).toBeGreaterThan(1000);
+
+    // Collect every unique Hanzi across all production files in src/
+    const uniqueHanzi = new Set<number>();
+    for (const file of PRODUCTION_FILES) {
+      const content = fs.readFileSync(file, 'utf-8');
+      for (const ch of Array.from(content)) {
+        const cp = ch.codePointAt(0)!;
+        if (cp >= 0x4e00 && cp <= 0x9fff) {
+          uniqueHanzi.add(cp);
+        }
+      }
+    }
+    const missing: string[] = [];
+    for (const cp of uniqueHanzi) {
+      if (!cmapMap.has(cp)) {
+        missing.push(`${String.fromCodePoint(cp)}(U+${cp.toString(16).toUpperCase()})`);
+      }
+    }
+    expect(missing, `Missing Hanzi in BpmfGenSenRounded-M-Subset.woff2: ${missing.join(', ')}`).toEqual([]);
+
+    // Verify 和 + U+E01E1 (ㄏㄢˋ) resolves to a distinct non-base glyph ID
+    const cpHe = '和'.codePointAt(0)!;
+    const baseHeGid = cmapMap.get(cpHe);
+    const hanHeGid = uvsMap.get(`${cpHe.toString(16)}_e01e1`);
+    expect(baseHeGid).toBeDefined();
+    expect(hanHeGid).toBeDefined();
+    expect(hanHeGid).not.toBe(baseHeGid);
+  });
+
   it('enforces ZERO upper-grade out-of-scope geometry terms across Unit 7, Visual Atlas & Feynman Lab production files', () => {
     const forbiddenTerms = [
       '圓柱',
@@ -108,12 +295,13 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('keeps all 4 unit engines, visualAtlasEngine, and feynmanEngine 100% pure TypeScript with ZERO React imports', () => {
+  it('keeps all unit engines (Math U6-U9 + Mandarin L01), visualAtlasEngine, and feynmanEngine 100% pure TypeScript with ZERO React imports', () => {
     const enginePaths = [
       path.join(SRC_ROOT, 'units/math-1a-unit06-addition/engine/additionEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit07-shapes/engine/shapesEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit08-subtraction/engine/subtractionEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit09-clock/engine/clockEngine.ts'),
+      path.join(SRC_ROOT, 'units/mandarin-1a-lesson01-walk/engine/mandarinL01Engine.ts'),
       path.join(SRC_ROOT, 'components/atlas/visualAtlasEngine.ts'),
       path.join(SRC_ROOT, 'components/feynman/feynmanEngine.ts'),
     ];
@@ -134,12 +322,13 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces <= 30 Chinese characters on all Unit 6-9 prompts/hints, Visual Atlas mnemonics, and Feynman Lab missions', () => {
+  it('enforces <= 30 Chinese characters on all Unit 6-9 & Mandarin L01 prompts/hints, Visual Atlas mnemonics, and Feynman Lab missions', () => {
     for (const guide of [
       ...UNIT06_MISCONCEPTION_GUIDES,
       ...UNIT07_MISCONCEPTION_GUIDES,
       ...UNIT08_MISCONCEPTION_GUIDES,
       ...UNIT09_MISCONCEPTION_GUIDES,
+      ...MANDARIN_L01_MISCONCEPTION_GUIDES,
     ]) {
       expect(
         countChineseChars(guide.childHint),
@@ -151,6 +340,23 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         countChineseChars(item.promptText),
         `Prompt too long: ${item.promptText}`,
       ).toBeLessThanOrEqual(30);
+    }
+    for (const text of [
+      ...STAGE1_CHAR_BANK.flatMap((c) => [c.promptText, c.wrongHint]),
+      ...STAGE2_RADICAL_BANK.flatMap((q) => [q.promptText, q.wrongHint]),
+      ...STAGE3_DIRECTION_BANK.flatMap((q) => [q.promptText, q.wrongHint]),
+      ...STAGE4_SENTENCE_POOL.flatMap((q) => [q.fullSentence, q.wrongHint]),
+      ...STAGE4_PUNCT_POOL.flatMap((q) => [q.beforeBlank + q.afterBlank, q.wrongHint]),
+      ...STAGE5_SILLY_POOL.flatMap((q) => [
+        q.sillyStatement,
+        q.truthfulStatement,
+        q.wrongHintOnTruthful,
+      ]),
+      ...STAGE5_ORDER_SETS.flatMap((q) => [q.promptText, q.wrongHint]),
+    ]) {
+      expect(countChineseChars(text), `Mandarin L01 text > 30 Hanzi: ${text}`).toBeLessThanOrEqual(
+        30,
+      );
     }
     for (const atlas of VISUAL_ATLAS_CATALOG) {
       for (const slot of atlas.slots) {
@@ -181,7 +387,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('covers all 20 high-frequency Grade-1 polyphones plus U6/U7/U8/U9, Visual Atlas, and Feynman Lab phrases without blank U+E01E0', () => {
+  it('covers all 20 high-frequency Grade-1 polyphones plus U6/U7/U8/U9, Visual Atlas, Feynman Lab, and Mandarin L01 和(ㄏㄢˋ) phrases without blank U+E01E0', () => {
     for (const ch of HIGH_FREQUENCY_POLYPHONES) {
       expect(POLYPHONE_READINGS[ch], `Missing polyphone ${ch}`).toBeDefined();
       expect(POLYPHONE_READINGS[ch].length).toBeGreaterThanOrEqual(1);
@@ -294,6 +500,24 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       `為${String.fromCodePoint(0xe01e1)}什麼短針在3和4中間是3點半？`,
     );
 
+    // Mandarin L01 verified IVS checks (conjunction 和 = ㄏㄢˋ U+E01E1)
+    expect(convertToZhuyinIvs('你和我')).toBe(`你和${String.fromCodePoint(0xe01e1)}我`);
+    expect(convertToZhuyinIvs('我和你')).toBe(`我和${String.fromCodePoint(0xe01e1)}你`);
+    expect(convertToZhuyinIvs('和我')).toBe(`和${String.fromCodePoint(0xe01e1)}我`);
+    expect(convertToZhuyinIvs('左邊和右邊')).toBe(`左邊和${String.fromCodePoint(0xe01e1)}右邊`);
+    expect(convertToZhuyinIvs('和左')).toBe(`和${String.fromCodePoint(0xe01e1)}左`);
+    expect(convertToZhuyinIvs('和右')).toBe(`和${String.fromCodePoint(0xe01e1)}右`);
+    expect(convertToZhuyinIvs('和前')).toBe(`和${String.fromCodePoint(0xe01e1)}前`);
+    expect(convertToZhuyinIvs('你和我，一起向前走。')).toBe(
+      `你和${String.fromCodePoint(0xe01e1)}我，一起向前走。`,
+    );
+    expect(convertToZhuyinIvs('先看左邊和右邊。')).toBe(
+      `先看左邊和${String.fromCodePoint(0xe01e1)}右邊。`,
+    );
+    expect(convertToZhuyinIvs('探險小隊長金盃徽章')).toBe(
+      `探險小隊長${String.fromCodePoint(0xe01e1)}金盃徽章`,
+    );
+
     // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfGenSenRounded-M!)
     const sampleAll = [
       '能量精靈形狀道館',
@@ -312,6 +536,10 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       '換下一題教星狐',
       '回特訓室大廳',
       '豎耳認真聽講',
+      '你和我，一起向前走。',
+      '先看左邊和右邊。',
+      '恐龍探險左右走',
+      ...MANDARIN_L01_MISCONCEPTION_GUIDES.map((g) => g.childHint),
       ...VISUAL_ATLAS_CATALOG.flatMap((a) => [
         a.title,
         ...a.slots.flatMap((s) => [s.stickerLabel, s.mnemonic, s.spatialHint]),
@@ -330,7 +558,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces ZERO nested <button> across Home 2x2, U6/U7/U8/U9 Lobbies, all 20 Stages, Visual Atlas Hub & 4 Dual-Mode Stages, StarFox Feynman Lab Hub & Step 1-3, and 2x2 Parent Notes DOM', async () => {
+  it('enforces ZERO nested <button> across Home Math/Mandarin, U6-U9 & Mandarin L1 Lobbies/Stages, Visual Atlas, Feynman Lab, and Dual-Subject Parent Notes DOM', async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
 
@@ -344,7 +572,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
 
     assertDomClean('HomePage 2x2');
 
-    // Open Parent Notes & switch all 4 unit tabs
+    // Open Parent Notes & switch all 4 Math tabs + Mandarin L1 tab
     await user.click(screen.getByTestId('open-parent-notes-button'));
     assertDomClean('ParentNotesDrawer U6');
     await user.click(screen.getByTestId('parent-tab-math-1a-unit07-shapes'));
@@ -353,6 +581,8 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     assertDomClean('ParentNotesDrawer U8');
     await user.click(screen.getByTestId('parent-tab-math-1a-unit09-clock'));
     assertDomClean('ParentNotesDrawer U9');
+    await user.click(screen.getByTestId('parent-subject-mandarin'));
+    assertDomClean('ParentNotesDrawer Mandarin L1');
     await user.click(screen.getByTestId('close-parent-notes-button'));
 
     // Visit Visual Atlas Hub + all 4 Atlases (Study & Puzzle modes)
@@ -391,7 +621,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     await user.click(screen.getByTestId('feynman-back-hub-button'));
     await user.click(screen.getByTestId('back-button'));
 
-    // Visit all 4 Unit Lobbies + all 20 Stages
+    // Visit all 4 Math Unit Lobbies + all 20 Stages
     for (const unitBtn of [
       { testId: 'enter-unit06-button', name: 'Unit 6' },
       { testId: 'enter-unit07-button', name: 'Unit 7' },
@@ -407,5 +637,28 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       }
       await user.click(screen.getByTestId('back-button'));
     }
-  });
+
+    // Switch to Mandarin Tab -> visit Mandarin L1 Lobby & all 5 Stages + verify anti-spoiler class
+    await user.click(screen.getByTestId('subject-tab-mandarin'));
+    assertDomClean('HomePage Mandarin Tab');
+    await user.click(screen.getByTestId('enter-mandarin-l01-button'));
+    assertDomClean('Mandarin L1 Lobby');
+    for (let s = 1; s <= 5; s += 1) {
+      await user.click(screen.getByTestId(`lobby-stage-${s}`));
+      assertDomClean(`Mandarin L1 Stage ${s}`);
+      if (s === 1) {
+        const plainCard = screen.getByTestId('stage1-target-hanzi');
+        expect(plainCard).toHaveClass('font-parent-plain');
+        expect(plainCard).toHaveAttribute('data-anti-spoiler', 'plain-hanzi');
+      }
+      if (s === 2) {
+        const plainOpts = container.querySelectorAll(
+          '[data-testid="m1l1-stage-2-view"] .font-parent-plain[data-anti-spoiler="plain-hanzi"]',
+        );
+        expect(plainOpts).toHaveLength(3);
+      }
+      await user.click(screen.getByTestId('back-button'));
+    }
+    await user.click(screen.getByTestId('back-button'));
+  }, 20_000);
 });

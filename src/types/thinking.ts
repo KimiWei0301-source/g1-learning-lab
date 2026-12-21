@@ -39,6 +39,8 @@ export interface SillyAssistantCard {
   isSilly: boolean;
   misconceptionOnWrong: MisconceptionCode;
   wrongHint: string;
+  /** Optional target Hanzi characters rendered in plain font (.font-parent-plain) to prevent Zhuyin spoilers */
+  plainTargetChars?: readonly string[];
 }
 
 export interface SillyAssistantCourtProps {

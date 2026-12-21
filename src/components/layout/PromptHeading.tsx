@@ -1,10 +1,12 @@
-import { ZhuyinText } from '../zhuyin/ZhuyinText';
+import { AntiSpoilerZhuyinText, ZhuyinText } from '../zhuyin/ZhuyinText';
 import { countChineseChars } from '../zhuyin/polyphoneDict';
 
 export interface PromptHeadingProps {
   text: string;
   className?: string;
   testId?: string;
+  /** Optional target Hanzi isolated to plain font (.font-parent-plain) to prevent Zhuyin spoilers */
+  plainTargetChars?: readonly string[];
 }
 
 /**
@@ -18,6 +20,7 @@ export function PromptHeading({
   text,
   className = '',
   testId = 'question-prompt',
+  plainTargetChars,
 }: PromptHeadingProps) {
   const hanziCount = countChineseChars(text);
   const sizeClass = hanziCount >= 21 ? 'text-[30px] xl:text-[34px]' : 'text-[32px] xl:text-[34px]';
@@ -29,7 +32,15 @@ export function PromptHeading({
         data-testid={testId}
         data-role="core-prompt"
       >
-        <ZhuyinText text={text} className="leading-[1.30]" />
+        {plainTargetChars && plainTargetChars.length > 0 ? (
+          <AntiSpoilerZhuyinText
+            text={text}
+            plainChars={plainTargetChars}
+            className="leading-[1.30]"
+          />
+        ) : (
+          <ZhuyinText text={text} className="leading-[1.30]" />
+        )}
       </p>
     </div>
   );
