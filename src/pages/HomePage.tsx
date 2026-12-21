@@ -10,7 +10,12 @@ import {
   countCompletedAtlases,
   type G1VisualAtlasProgress,
 } from '../storage/visualAtlasStorage';
+import {
+  countCompletedFeynmanMissions,
+  type G1FeynmanProgress,
+} from '../storage/feynmanStorage';
 import { ALL_ATLAS_IDS } from '../components/atlas/visualAtlasEngine';
+import { ALL_FEYNMAN_IDS } from '../components/feynman/feynmanEngine';
 import { ZhuyinText } from '../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../components/layout/TouchButton';
 import { UnitBadgeIcon } from '../components/layout/UnitBadgeIcon';
@@ -19,16 +24,20 @@ import { TrainBadge } from '../units/math-1a-unit09-clock/components/TrainBadges
 export interface HomePageProps {
   progress: G1LearningProgress;
   atlasProgress: G1VisualAtlasProgress;
+  feynmanProgress: G1FeynmanProgress;
   onEnterUnit: (unitId: UnitId) => void;
   onEnterVisualAtlas: () => void;
+  onEnterFeynmanLab: () => void;
   onOpenParentNotes: () => void;
 }
 
 export function HomePage({
   progress,
   atlasProgress,
+  feynmanProgress,
   onEnterUnit,
   onEnterVisualAtlas,
+  onEnterFeynmanLab,
   onOpenParentNotes,
 }: HomePageProps) {
   const [activeSubject, setActiveSubject] = useState<SubjectId>('math');
@@ -277,7 +286,7 @@ export function HomePage({
           )}
         </section>
 
-        {/* Extensions Row: Visual Atlas (Active) & Star Fox Feynman Lab (Future) */}
+        {/* Extensions Row: Visual Atlas (Active) & Star Fox Feynman Lab (Active) */}
         <section className="shrink-0 grid grid-cols-2 gap-3 xl:gap-4">
           {EXTENSION_REGISTRY.map((ext) => {
             if (ext.id === 'visual-atlas' && ext.available) {
@@ -302,6 +311,34 @@ export function HomePage({
                       className="shrink-0 rounded-xl bg-violet-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
                     >
                       {atlasCompletedCount} ∕ {ALL_ATLAS_IDS.length}
+                    </span>
+                  </button>
+                </div>
+              );
+            }
+
+            if (ext.id === 'feynman-lab' && ext.available) {
+              const feynmanCompletedCount = countCompletedFeynmanMissions(feynmanProgress);
+              return (
+                <div
+                  key={ext.id}
+                  data-testid={`extension-slot-${ext.id}`}
+                  className="min-w-0"
+                >
+                  <button
+                    type="button"
+                    onClick={onEnterFeynmanLab}
+                    data-testid="enter-feynman-lab-button"
+                    className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-orange-100 via-white to-amber-100 hover:from-orange-200 hover:to-amber-200 border-2 border-orange-400 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                  >
+                    <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
+                      <ZhuyinText text={ext.title} className="leading-[1.24]" />
+                    </span>
+                    <span
+                      data-testid="home-feynman-progress"
+                      className="shrink-0 rounded-xl bg-orange-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
+                    >
+                      {feynmanCompletedCount} ∕ {ALL_FEYNMAN_IDS.length}
                     </span>
                   </button>
                 </div>
