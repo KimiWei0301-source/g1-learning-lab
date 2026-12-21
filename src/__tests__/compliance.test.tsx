@@ -18,6 +18,7 @@ import { UNIT06_MISCONCEPTION_GUIDES } from '../units/math-1a-unit06-addition/da
 import { UNIT07_MISCONCEPTION_GUIDES } from '../units/math-1a-unit07-shapes/data/shapesData';
 import { UNIT08_MISCONCEPTION_GUIDES } from '../units/math-1a-unit08-subtraction/data/subtractionData';
 import { VISUAL_ATLAS_CATALOG } from '../components/atlas/visualAtlasEngine';
+import { FEYNMAN_MISSIONS } from '../components/feynman/feynmanEngine';
 
 const SRC_ROOT = path.resolve(__dirname, '..');
 
@@ -74,7 +75,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces ZERO upper-grade out-of-scope geometry terms across Unit 7 & Visual Atlas production files', () => {
+  it('enforces ZERO upper-grade out-of-scope geometry terms across Unit 7, Visual Atlas & Feynman Lab production files', () => {
     const forbiddenTerms = [
       '圓柱',
       '角柱',
@@ -90,27 +91,31 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       '圓心',
     ];
     const targetFiles = PRODUCTION_FILES.filter(
-      (f) => f.includes('math-1a-unit07-shapes') || f.includes(`${path.sep}atlas${path.sep}`),
+      (f) =>
+        f.includes('math-1a-unit07-shapes') ||
+        f.includes(`${path.sep}atlas${path.sep}`) ||
+        f.includes(`${path.sep}feynman${path.sep}`),
     );
-    expect(targetFiles.length).toBeGreaterThanOrEqual(15);
+    expect(targetFiles.length).toBeGreaterThanOrEqual(20);
     for (const file of targetFiles) {
       const code = stripComments(fs.readFileSync(file, 'utf-8'));
       for (const term of forbiddenTerms) {
         expect(code, `Out-of-scope term "${term}" found in ${file}`).not.toContain(term);
       }
-      if (file.includes(`${path.sep}atlas${path.sep}`)) {
+      if (file.includes(`${path.sep}atlas${path.sep}`) || file.includes(`${path.sep}feynman${path.sep}`)) {
         expect(code, `Grade-2 clock term "幾時幾分" found in ${file}`).not.toContain('幾時幾分');
       }
     }
   });
 
-  it('keeps all 4 unit engines and visualAtlasEngine 100% pure TypeScript with ZERO React imports', () => {
+  it('keeps all 4 unit engines, visualAtlasEngine, and feynmanEngine 100% pure TypeScript with ZERO React imports', () => {
     const enginePaths = [
       path.join(SRC_ROOT, 'units/math-1a-unit06-addition/engine/additionEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit07-shapes/engine/shapesEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit08-subtraction/engine/subtractionEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit09-clock/engine/clockEngine.ts'),
       path.join(SRC_ROOT, 'components/atlas/visualAtlasEngine.ts'),
+      path.join(SRC_ROOT, 'components/feynman/feynmanEngine.ts'),
     ];
     for (const enginePath of enginePaths) {
       const content = fs.readFileSync(enginePath, 'utf-8');
@@ -129,7 +134,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces <= 30 Chinese characters on all Unit 6-9 prompts/hints and <= 24 chars on Visual Atlas mnemonics', () => {
+  it('enforces <= 30 Chinese characters on all Unit 6-9 prompts/hints, Visual Atlas mnemonics, and Feynman Lab missions', () => {
     for (const guide of [
       ...UNIT06_MISCONCEPTION_GUIDES,
       ...UNIT07_MISCONCEPTION_GUIDES,
@@ -154,9 +159,29 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         expect(countChineseChars(slot.spatialHint), `Spatial hint > 30 chars: ${slot.spatialHint}`).toBeLessThanOrEqual(30);
       }
     }
+    for (const mission of FEYNMAN_MISSIONS) {
+      expect(
+        countChineseChars(mission.starFoxSillyQuote),
+        `Feynman silly quote > 24 Hanzi: ${mission.starFoxSillyQuote}`,
+      ).toBeLessThanOrEqual(24);
+      expect(
+        countChineseChars(mission.step2FoxQuote),
+        `Feynman step2 quote > 24 Hanzi: ${mission.step2FoxQuote}`,
+      ).toBeLessThanOrEqual(24);
+      expect(
+        countChineseChars(mission.step3SpeakTask),
+        `Feynman step3 speak task > 30 Hanzi: ${mission.step3SpeakTask}`,
+      ).toBeLessThanOrEqual(30);
+      for (const opt of [...mission.step1Options, ...mission.step2Options]) {
+        expect(countChineseChars(opt.label), `Feynman option > 30 Hanzi: ${opt.label}`).toBeLessThanOrEqual(30);
+        if (opt.amberHint) {
+          expect(countChineseChars(opt.amberHint), `Feynman hint > 30 Hanzi: ${opt.amberHint}`).toBeLessThanOrEqual(30);
+        }
+      }
+    }
   });
 
-  it('covers all 20 high-frequency Grade-1 polyphones plus U6/U7/U8/U9 and Visual Atlas phrases without blank U+E01E0', () => {
+  it('covers all 20 high-frequency Grade-1 polyphones plus U6/U7/U8/U9, Visual Atlas, and Feynman Lab phrases without blank U+E01E0', () => {
     for (const ch of HIGH_FREQUENCY_POLYPHONES) {
       expect(POLYPHONE_READINGS[ch], `Missing polyphone ${ch}`).toBeDefined();
       expect(POLYPHONE_READINGS[ch].length).toBeGreaterThanOrEqual(1);
@@ -246,6 +271,29 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       '短針在3和4中間，剛過3就是3點半！',
     );
 
+    // StarFox Feynman Lab verified IVS checks (verb 教 = ㄐㄧㄠ U+E01E1, 挑一題 = ㄊㄧㄠ U+E01E1)
+    expect(convertToZhuyinIvs('我教會星狐和爸媽了！')).toBe(
+      `我教${String.fromCodePoint(0xe01e1)}會星狐和爸媽了！`,
+    );
+    expect(convertToZhuyinIvs('換下一題教星狐')).toBe(
+      `換下一題教${String.fromCodePoint(0xe01e1)}星狐`,
+    );
+    expect(convertToZhuyinIvs('2 教小撇步')).toBe(
+      `2 教${String.fromCodePoint(0xe01e1)}小撇步`,
+    );
+    expect(convertToZhuyinIvs('挑一題當小老師')).toBe(
+      `挑${String.fromCodePoint(0xe01e1)}一題當小老師`,
+    );
+    expect(convertToZhuyinIvs('★ 已教')).toBe(`★ 已教${String.fromCodePoint(0xe01e1)}`);
+    expect(convertToZhuyinIvs('去教')).toBe(`去教${String.fromCodePoint(0xe01e1)}`);
+    expect(convertToZhuyinIvs('數看看')).toBe(`數${String.fromCodePoint(0xe01e1)}看看`);
+    expect(convertToZhuyinIvs('短針靠近哪個數字就唸哪個')).toBe('短針靠近哪個數字就唸哪個');
+    expect(convertToZhuyinIvs('正方形轉斜尖尖朝上')).toBe('正方形轉斜尖尖朝上');
+    expect(convertToZhuyinIvs('有0的算式答案都是0')).toBe('有0的算式答案都是0');
+    expect(convertToZhuyinIvs('為什麼短針在3和4中間是3點半？')).toBe(
+      `為${String.fromCodePoint(0xe01e1)}什麼短針在3和4中間是3點半？`,
+    );
+
     // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfGenSenRounded-M!)
     const sampleAll = [
       '能量精靈形狀道館',
@@ -258,9 +306,23 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       '準點火車小站長',
       '棒球 × F1 極速對決場',
       '考前 3 分鐘：圖像記憶圖鑑',
+      '星狐小老師：費曼特訓室',
+      '挑一題當小老師，幫星狐抓錯！',
+      '我教會星狐和爸媽了！',
+      '換下一題教星狐',
+      '回特訓室大廳',
+      '豎耳認真聽講',
       ...VISUAL_ATLAS_CATALOG.flatMap((a) => [
         a.title,
         ...a.slots.flatMap((s) => [s.stickerLabel, s.mnemonic, s.spatialHint]),
+      ]),
+      ...FEYNMAN_MISSIONS.flatMap((m) => [
+        m.cardTitle,
+        m.starFoxSillyQuote,
+        m.step2FoxQuote,
+        m.step3SpeakTask,
+        ...m.step1Options.flatMap((o) => [o.label, o.amberHint ?? '']),
+        ...m.step2Options.flatMap((o) => [o.label, o.amberHint ?? '']),
       ]),
     ];
     for (const s of sampleAll) {
@@ -268,7 +330,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces ZERO nested <button> across Home 2x2, U6/U7/U8/U9 Lobbies, all 20 Stages, Visual Atlas Hub & 4 Dual-Mode Stages, and 2x2 Parent Notes DOM', async () => {
+  it('enforces ZERO nested <button> across Home 2x2, U6/U7/U8/U9 Lobbies, all 20 Stages, Visual Atlas Hub & 4 Dual-Mode Stages, StarFox Feynman Lab Hub & Step 1-3, and 2x2 Parent Notes DOM', async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
 
@@ -303,6 +365,30 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       assertDomClean(`VisualAtlas ${atlas.id} Puzzle`);
       await user.click(screen.getByTestId('back-button'));
     }
+    await user.click(screen.getByTestId('back-button'));
+
+    // Visit StarFox Feynman Lab Hub (all 5 filters) + Step 1 -> Step 2 -> Step 3
+    await user.click(screen.getByTestId('enter-feynman-lab-button'));
+    assertDomClean('FeynmanHub All 4x2');
+    await user.click(screen.getByTestId('feynman-filter-U9'));
+    assertDomClean('FeynmanHub Filter U9');
+    await user.click(screen.getByTestId('feynman-card-math-u9-half-next-hour'));
+    assertDomClean('FeynmanStage Step 1');
+    const step1Correct = container.querySelector<HTMLButtonElement>(
+      '[data-testid="feynman-options-grid"] button[data-correct="true"]',
+    );
+    expect(step1Correct).not.toBeNull();
+    await user.click(step1Correct!);
+    assertDomClean('FeynmanStage Step 2');
+    const step2Correct = container.querySelector<HTMLButtonElement>(
+      '[data-testid="feynman-options-grid"] button[data-correct="true"]',
+    );
+    expect(step2Correct).not.toBeNull();
+    await user.click(step2Correct!);
+    assertDomClean('FeynmanStage Step 3');
+    await user.click(screen.getByTestId('feynman-complete-button'));
+    assertDomClean('FeynmanStage Step 3 Star Earned');
+    await user.click(screen.getByTestId('feynman-back-hub-button'));
     await user.click(screen.getByTestId('back-button'));
 
     // Visit all 4 Unit Lobbies + all 20 Stages

@@ -14,11 +14,20 @@ import {
   recordAtlasSlotExplored,
   type G1VisualAtlasProgress,
 } from './storage/visualAtlasStorage';
+import {
+  loadFeynmanProgress,
+  recordFeynmanMissionCompleted,
+  type G1FeynmanProgress,
+} from './storage/feynmanStorage';
 import type { MisconceptionCode, StageDescriptor, UnitId } from './types/learning';
 import {
   getVisualAtlasById,
   type AtlasId,
 } from './components/atlas/visualAtlasEngine';
+import {
+  getFeynmanMissionById,
+  type FeynmanMissionId,
+} from './components/feynman/feynmanEngine';
 import { UNIT06_MISCONCEPTION_GUIDES } from './units/math-1a-unit06-addition/data/additionData';
 import { UNIT07_MISCONCEPTION_GUIDES } from './units/math-1a-unit07-shapes/data/shapesData';
 import { UNIT08_MISCONCEPTION_GUIDES } from './units/math-1a-unit08-subtraction/data/subtractionData';
@@ -27,6 +36,8 @@ import { HomePage } from './pages/HomePage';
 import { UnitLobbyPage } from './pages/UnitLobbyPage';
 import { VisualAtlasHub } from './components/atlas/VisualAtlasHub';
 import { VisualAtlasStage } from './components/atlas/VisualAtlasStage';
+import { FeynmanHub } from './components/feynman/FeynmanHub';
+import { FeynmanStage } from './components/feynman/FeynmanStage';
 import { Unit06AdditionModule } from './units/math-1a-unit06-addition/Unit06AdditionModule';
 import { Unit07ShapesModule } from './units/math-1a-unit07-shapes/Unit07ShapesModule';
 import { Unit08SubtractionModule } from './units/math-1a-unit08-subtraction/Unit08SubtractionModule';
@@ -41,13 +52,18 @@ type AppRoute =
   | { view: 'unit-lobby'; unitId: UnitId }
   | { view: 'stage'; unitId: UnitId; stageNumber: 1 | 2 | 3 | 4 | 5 }
   | { view: 'visual-atlas-hub' }
-  | { view: 'visual-atlas-stage'; atlasId: AtlasId };
+  | { view: 'visual-atlas-stage'; atlasId: AtlasId }
+  | { view: 'feynman-hub' }
+  | { view: 'feynman-stage'; missionId: FeynmanMissionId };
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>({ view: 'home' });
   const [progress, setProgress] = useState<G1LearningProgress>(() => loadProgress());
   const [atlasProgress, setAtlasProgress] = useState<G1VisualAtlasProgress>(() =>
     loadVisualAtlasProgress(),
+  );
+  const [feynmanProgress, setFeynmanProgress] = useState<G1FeynmanProgress>(() =>
+    loadFeynmanProgress(),
   );
   const [parentNotesOpen, setParentNotesOpen] = useState(false);
 
@@ -61,7 +77,9 @@ export function App() {
       ? route.unitId
       : route.view === 'visual-atlas-stage'
         ? getVisualAtlasById(route.atlasId).unitId
-        : 'math-1a-unit06-addition';
+        : route.view === 'feynman-stage'
+          ? getFeynmanMissionById(route.missionId).unitId
+          : 'math-1a-unit06-addition';
   const activeUnitManifest = getUnitManifest(activeUnitId);
   const activeUnitProgress = progress.units[activeUnitId];
 
@@ -105,7 +123,7 @@ export function App() {
   };
 
   const handleClearProgress = () => {
-    // Strictly clears only g1_learning_lab_progress_v1; leaves Visual Atlas storage 100% isolated.
+    // Strictly clears only g1_learning_lab_progress_v1; leaves Visual Atlas & Feynman Lab keys 100% isolated.
     const fresh = clearProgress();
     setProgress(fresh);
   };
@@ -120,6 +138,11 @@ export function App() {
     setAtlasProgress(updated);
   };
 
+  const handleFeynmanMissionCompleted = (missionId: FeynmanMissionId) => {
+    const updated = recordFeynmanMissionCompleted(missionId);
+    setFeynmanProgress(updated);
+  };
+
   const activeStage =
     route.view === 'stage'
       ? activeUnitManifest.stages.find((s) => s.stageNumber === route.stageNumber)
@@ -128,6 +151,11 @@ export function App() {
   const activeAtlas =
     route.view === 'visual-atlas-stage'
       ? getVisualAtlasById(route.atlasId)
+      : undefined;
+
+  const activeFeynmanMission =
+    route.view === 'feynman-stage'
+      ? getFeynmanMissionById(route.missionId)
       : undefined;
 
   const parentNotesUnits: readonly ParentNotesUnitEntry[] = [
@@ -171,8 +199,10 @@ export function App() {
         <HomePage
           progress={progress}
           atlasProgress={atlasProgress}
+          feynmanProgress={feynmanProgress}
           onEnterUnit={handleEnterUnit}
           onEnterVisualAtlas={() => setRoute({ view: 'visual-atlas-hub' })}
+          onEnterFeynmanLab={() => setRoute({ view: 'feynman-hub' })}
           onOpenParentNotes={() => setParentNotesOpen(true)}
         />
       )}
@@ -194,6 +224,28 @@ export function App() {
           onSelectNextAtlas={(nextId) => setRoute({ view: 'visual-atlas-stage', atlasId: nextId })}
           onSlotExplored={handleAtlasSlotExplored}
           onPuzzleCompleted={handleAtlasPuzzleCompleted}
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+        />
+      )}
+
+      {route.view === 'feynman-hub' && (
+        <FeynmanHub
+          feynmanProgress={feynmanProgress}
+          onBackHome={() => setRoute({ view: 'home' })}
+          onSelectMission={(missionId) => setRoute({ view: 'feynman-stage', missionId })}
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+        />
+      )}
+
+      {route.view === 'feynman-stage' && activeFeynmanMission && (
+        <FeynmanStage
+          key={`feynman-${activeFeynmanMission.id}`}
+          mission={activeFeynmanMission}
+          onBackToHub={() => setRoute({ view: 'feynman-hub' })}
+          onSelectNextMission={(nextId) =>
+            setRoute({ view: 'feynman-stage', missionId: nextId })
+          }
+          onMissionCompleted={handleFeynmanMissionCompleted}
           onOpenParentNotes={() => setParentNotesOpen(true)}
         />
       )}
@@ -274,6 +326,7 @@ export function App() {
         units={parentNotesUnits}
         defaultUnitId={activeUnitId}
         atlasProgress={atlasProgress}
+        feynmanProgress={feynmanProgress}
         onClearProgress={handleClearProgress}
       />
     </>

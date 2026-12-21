@@ -12,10 +12,12 @@
  * - All interactive touch targets >= 56x56px, zero clipping, zero overlap
  * - Zero nested <button>, zero <ruby>/<rt>, zero SVG <title>, zero console/HTTP errors
  *
- * Full-Site Coverage: 50 unique views x 2 resolutions = 100 screenshots
- * (Home 2x2 + Visual Atlas entry, 4 ParentNotes tabs w/ Atlas summary, all 4 Lobbies,
- *  all 20 Stages across U6-U9 including dual modes, all 3 Thinking Games per unit,
- *  Stage Clear view, Visual Atlas 2x2 Hub, all 4 Atlases in Study & Puzzle modes, and 4/4 Atlas Clear).
+ * Full-Site Coverage: 57 unique views x 2 resolutions = 114 screenshots
+ * (Home 2x2 + Visual Atlas & StarFox Feynman Lab entries, 4 ParentNotes tabs w/ Atlas & Feynman
+ *  summaries + 15-sec listening checkpoints, all 4 Lobbies, all 20 Stages across U6-U9 including
+ *  dual modes, all 3 Thinking Games per unit, Stage Clear view, Visual Atlas 2x2 Hub, all 4 Atlases
+ *  in Study & Puzzle modes, 4/4 Atlas Clear, StarFox Feynman Lab 4x2 Hub & single-unit filter,
+ *  representative mission Step 1 -> Step 2 -> Step 3 & gold star earned).
  */
 
 import { spawn } from 'node:child_process';
@@ -716,6 +718,64 @@ async function main() {
           await page.getByTestId('visual-atlas-hub').waitFor({ state: 'visible' });
         }
 
+        // ==================== STARFOX FEYNMAN LAB (7 views: 49..55) ====================
+        await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+        const homeFeynmanInitial = await page.getByTestId('home-feynman-progress').textContent();
+        if (!homeFeynmanInitial || !homeFeynmanInitial.includes('0 ∕ 8')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '01-home-2x2-quad',
+            errors: [`Expected initial Home Feynman progress "0 ∕ 8", got "${homeFeynmanInitial}"`],
+          });
+        }
+
+        await page.getByTestId('enter-feynman-lab-button').click();
+        await page.getByTestId('feynman-hub').waitFor({ state: 'visible' });
+        await runCheck('49-feynman-hub-all-4x2');
+
+        // Single-unit filter (U9 鐘錶 2 -> 2-column cards)
+        await page.getByTestId('feynman-filter-U9').click();
+        await runCheck('50-feynman-hub-filter-u9');
+
+        // Enter representative U9 mission (3點半還是4點半)
+        await page.getByTestId('feynman-card-math-u9-half-next-hour').click();
+        await page.getByTestId('feynman-stage').waitFor({ state: 'visible' });
+
+        // Step 1: tap wrong option first to verify non-spoiler amber hint & confused StarFox
+        await page.locator('[data-testid="feynman-options-grid"] button[data-correct="false"]').click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('51-feynman-step1-amber-hint');
+
+        // Step 1 correct -> immediately enters Step 2 (thinking StarFox); tap wrong first for amber hint
+        await page.locator('[data-testid="feynman-options-grid"] button[data-correct="true"]').click();
+        await page.locator('[data-testid="feynman-stage"][data-step="2"]').waitFor({ state: 'visible' });
+        await page.locator('[data-testid="feynman-options-grid"] button[data-correct="false"]').click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('52-feynman-step2-amber-hint');
+
+        // Step 2 correct -> immediately enters Step 3 (celebrate StarFox + 15-sec speaking task)
+        await page.locator('[data-testid="feynman-options-grid"] button[data-correct="true"]').click();
+        await page.getByTestId('feynman-step3-card').waitFor({ state: 'visible' });
+        await runCheck('53-feynman-step3-speak-task');
+
+        // Claim golden teacher star -> shows celebration + next mission & back hub buttons
+        await page.getByTestId('feynman-complete-button').click();
+        await page.getByTestId('feynman-star-earned').waitFor({ state: 'visible' });
+        await runCheck('54-feynman-step3-star-earned');
+
+        // Return to FeynmanHub -> verify 1 ∕ 8 progress updated
+        await page.getByTestId('feynman-back-hub-button').click();
+        await page.getByTestId('feynman-hub').waitFor({ state: 'visible' });
+        const hubUpdated = await page.getByTestId('feynman-hub-progress').textContent();
+        if (!hubUpdated || !hubUpdated.includes('1 ∕ 8')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '55-feynman-hub-updated',
+            errors: [`Expected updated FeynmanHub progress "1 ∕ 8", got "${hubUpdated}"`],
+          });
+        }
+        await runCheck('55-feynman-hub-updated');
+
         await context.close();
       }
     } finally {
@@ -736,7 +796,7 @@ async function main() {
     }
 
     console.log(
-      `\nALL ${totalChecked} FULL-SITE DUAL-RESOLUTION CHECKS (50 views x 2 viewports, ${EXPECTED_FONT}, 34px/30px prompts, >=22px floor, zero ellipsis) PASSED!\nScreenshots saved to: ${SCREENSHOT_DIR}`,
+      `\nALL ${totalChecked} FULL-SITE DUAL-RESOLUTION CHECKS (57 views x 2 viewports, ${EXPECTED_FONT}, 34px/30px prompts, >=22px floor, zero ellipsis) PASSED!\nScreenshots saved to: ${SCREENSHOT_DIR}`,
     );
   } finally {
     server.kill('SIGTERM');

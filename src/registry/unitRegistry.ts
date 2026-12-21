@@ -287,10 +287,10 @@ export const EXTENSION_REGISTRY: readonly ExtensionManifest[] = [
   },
   {
     id: 'feynman-lab',
-    title: '星狐費曼特訓室',
-    description: '當小老師講給星狐聽',
+    title: '星狐小老師：費曼特訓室',
+    description: '南一數學 U6–U9 經典迷思 8 題，當小老師講給星狐聽',
     storageKey: FUTURE_EXTENSION_STORAGE_KEYS.feynmanLab,
-    available: false,
+    available: true,
   },
 ] as const;
 

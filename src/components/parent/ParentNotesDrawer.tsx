@@ -7,8 +7,22 @@ import {
   createEmptyVisualAtlasProgress,
   type G1VisualAtlasProgress,
 } from '../../storage/visualAtlasStorage';
+import {
+  countCompletedFeynmanByUnit,
+  countCompletedFeynmanMissions,
+  countTotalFeynmanCompletions,
+  createEmptyFeynmanProgress,
+  type G1FeynmanProgress,
+} from '../../storage/feynmanStorage';
 import { ALL_ATLAS_IDS, VISUAL_ATLAS_CATALOG } from '../atlas/visualAtlasEngine';
+import {
+  ALL_FEYNMAN_IDS,
+  getFeynmanMissionsByUnitId,
+  type FeynmanShortCode,
+} from '../feynman/feynmanEngine';
 import { TouchButton } from '../layout/TouchButton';
+
+const FEYNMAN_SHORT_CODES: readonly FeynmanShortCode[] = ['U6', 'U7', 'U8', 'U9'] as const;
 
 export interface ParentNotesUnitEntry {
   unitId: UnitId;
@@ -25,6 +39,7 @@ export interface ParentNotesDrawerProps {
   units: readonly ParentNotesUnitEntry[];
   defaultUnitId: UnitId;
   atlasProgress?: G1VisualAtlasProgress;
+  feynmanProgress?: G1FeynmanProgress;
   onClearProgress: () => void;
 }
 
@@ -40,6 +55,7 @@ export function ParentNotesDrawer({
   units,
   defaultUnitId,
   atlasProgress,
+  feynmanProgress,
   onClearProgress,
 }: ParentNotesDrawerProps) {
   const [selectedUnitId, setSelectedUnitId] = useState<UnitId>(defaultUnitId);
@@ -62,6 +78,11 @@ export function ParentNotesDrawer({
   const resolvedAtlasProgress = atlasProgress ?? createEmptyVisualAtlasProgress();
   const atlasCompletedCount = countCompletedAtlases(resolvedAtlasProgress);
   const atlasTotalRuns = countTotalAtlasPuzzleCompletions(resolvedAtlasProgress);
+
+  const resolvedFeynmanProgress = feynmanProgress ?? createEmptyFeynmanProgress();
+  const feynmanCompletedCount = countCompletedFeynmanMissions(resolvedFeynmanProgress);
+  const feynmanTotalRuns = countTotalFeynmanCompletions(resolvedFeynmanProgress);
+  const activeUnitFeynmanMissions = getFeynmanMissionsByUnitId(activeUnit.unitId);
 
   const unitPlays = Object.values(activeUnit.progress.stagePlayCounts).reduce(
     (sum, n) => sum + n,
@@ -100,7 +121,7 @@ export function ParentNotesDrawer({
 
       <aside className="w-full max-w-[600px] h-full bg-white shadow-2xl border-l border-slate-200 flex flex-col overflow-hidden">
         {/* Top bar */}
-        <div className="shrink-0 px-5 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+        <div className="shrink-0 px-5 py-1.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base xl:text-lg font-bold text-slate-900 leading-tight">
               家長小筆記（全站徽章 {totalUnlockedAll} / {totalCapacityAll}）
@@ -119,7 +140,7 @@ export function ParentNotesDrawer({
           </TouchButton>
         </div>
 
-        <div className="flex-1 min-h-0 px-5 py-2 flex flex-col gap-1.5 overflow-hidden">
+        <div className="flex-1 min-h-0 px-5 py-1.5 flex flex-col gap-1.5 overflow-hidden">
           {/* Unit switcher tabs: 2x2 four-unit grid (U6 / U7 / U8 / U9, >= 56px height each) */}
           <div className="shrink-0 grid grid-cols-2 gap-1.5" role="tablist" aria-label="單元切換">
             {units.map((u) => {
@@ -162,6 +183,56 @@ export function ParentNotesDrawer({
                   >
                     {item.shortCode} {done ? '✓' : '○'}
                   </span>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Compact StarFox Feynman Lab summary (X ∕ 8) + Active Unit 15-sec Listening Checkpoints */}
+          <section
+            className="shrink-0 rounded-xl bg-amber-50/90 border border-amber-300 px-3 py-1 flex flex-col gap-0.5"
+            data-testid="parent-feynman-summary"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold text-amber-950 leading-tight">
+                星狐費曼特訓室：{feynmanCompletedCount} ∕ {ALL_FEYNMAN_IDS.length} 題完成（教學 {feynmanTotalRuns} 次）
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                {FEYNMAN_SHORT_CODES.map((code) => {
+                  const unitDone = countCompletedFeynmanByUnit(resolvedFeynmanProgress, code);
+                  return (
+                    <span
+                      key={code}
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${
+                        unitDone === 2
+                          ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                          : unitDone > 0
+                            ? 'bg-amber-200 border-amber-400 text-amber-950'
+                            : 'bg-white border-amber-200 text-slate-500'
+                      }`}
+                    >
+                      {code} {unitDone}/2
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              {activeUnitFeynmanMissions.map((mission) => {
+                const done = resolvedFeynmanProgress.missions[mission.id]?.completed ?? false;
+                return (
+                  <p
+                    key={mission.id}
+                    className="text-[11px] text-slate-700 leading-tight"
+                    data-testid={`parent-feynman-checkpoint-${mission.id}`}
+                  >
+                    <span
+                      className={`font-bold mr-1 ${done ? 'text-emerald-700' : 'text-amber-700'}`}
+                    >
+                      {done ? '★' : '○'} {mission.cardTitle}（15秒聽講）：
+                    </span>
+                    {mission.parentCheckPoint}
+                  </p>
                 );
               })}
             </div>
