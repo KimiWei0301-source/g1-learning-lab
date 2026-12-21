@@ -5,6 +5,12 @@ import { App } from '../../../App';
 import { PROGRESS_STORAGE_KEY } from '../../../storage/progressStorage';
 import { VISUAL_ATLAS_STORAGE_KEY } from '../../../storage/visualAtlasStorage';
 import { FEYNMAN_STORAGE_KEY } from '../../../storage/feynmanStorage';
+import { UNIT_REGISTRY } from '../../../registry/unitRegistry';
+
+const MANDARIN_BADGE_CAPACITY = UNIT_REGISTRY.filter((u) => u.subject === 'mandarin').reduce(
+  (sum, u) => sum + u.stages.length,
+  0,
+);
 
 describe('Mandarin 1A Lesson 1 《一起走》: Full 5-stage flow, anti-spoiler plain font, Math/Atlas/Feynman isolation, and Dual-Subject Parent Notes', () => {
   beforeEach(() => {
@@ -76,9 +82,11 @@ describe('Mandarin 1A Lesson 1 《一起走》: Full 5-stage flow, anti-spoiler 
     // Default Math tab maintains 6 ∕ 20
     expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
 
-    // Switch to Mandarin tab -> shows 0 ∕ 5 and single-button L1 hero card (zero nested buttons)
+    // Switch to Mandarin tab -> shows 0 ∕ N (dynamic) and single-button L1 card (zero nested buttons)
     await user.click(screen.getByTestId('subject-tab-mandarin'));
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('0 ∕ 5');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent(
+      `0 ∕ ${MANDARIN_BADGE_CAPACITY}`,
+    );
     const l01HeroBtn = screen.getByTestId('enter-mandarin-l01-button');
     expect(l01HeroBtn.tagName).toBe('BUTTON');
     expect(container.querySelectorAll('button button').length).toBe(0);
@@ -308,9 +316,11 @@ describe('Mandarin 1A Lesson 1 《一起走》: Full 5-stage flow, anti-spoiler 
     expect(within(drawer).getByTestId('parent-unit-badges')).toHaveTextContent('2 / 5');
     await user.click(screen.getByTestId('close-parent-notes-button'));
 
-    // Back Home -> Mandarin tab displays 5 ∕ 5; switching to Math still shows 6 ∕ 20
+    // Back Home -> Mandarin tab displays 5 ∕ N (dynamic); switching to Math still shows 6 ∕ 20
     await user.click(screen.getByTestId('back-button'));
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('5 ∕ 5');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent(
+      `5 ∕ ${MANDARIN_BADGE_CAPACITY}`,
+    );
     await user.click(screen.getByTestId('subject-tab-math'));
     expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
   });

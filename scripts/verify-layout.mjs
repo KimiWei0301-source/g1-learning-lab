@@ -603,6 +603,9 @@ async function main() {
         await page.getByTestId('parent-subject-mandarin').click();
         await page.getByTestId('parent-mandarin-cheatsheet').waitFor({ state: 'visible' });
         await runCheck('05b-parent-notes-m1l1', { expectParentPlain: true });
+        await page.getByTestId('parent-tab-mandarin-1a-lesson02-wind').click();
+        await page.getByTestId('parent-mandarin-cheatsheet').waitFor({ state: 'visible' });
+        await runCheck('05c-parent-notes-m1l2', { expectParentPlain: true });
         await page.getByTestId('close-parent-notes-button').click();
 
         // ==================== UNIT 6 (9 views: 06..13) ====================
@@ -915,16 +918,17 @@ async function main() {
         }
         await runCheck('55-feynman-hub-updated');
 
-        // ==================== MANDARIN 1A LESSON 1 《一起走》 (11 views: 56..62) ====================
+        // ==================== MANDARIN 1A LESSON 1 《一起走》 (12 views: 56..62) ====================
         await page.goto(BASE_URL, { waitUntil: 'networkidle' });
         await page.getByTestId('subject-tab-mandarin').click();
         await page.getByTestId('enter-mandarin-l01-button').waitFor({ state: 'visible' });
+        await page.getByTestId('enter-mandarin-l02-button').waitFor({ state: 'visible' });
         const mandarinBadgeText = await page.getByTestId('total-badge-count').textContent();
-        if (!mandarinBadgeText || !mandarinBadgeText.includes('0 ∕ 5')) {
+        if (!mandarinBadgeText || !mandarinBadgeText.includes('0 ∕ 10')) {
           failures.push({
             viewport: viewport.name,
             viewName: '56-home-mandarin-tab',
-            errors: [`Expected Mandarin badge count "0 ∕ 5", got "${mandarinBadgeText}"`],
+            errors: [`Expected Mandarin badge count "0 ∕ 10", got "${mandarinBadgeText}"`],
           });
         }
         await runCheck('56-home-mandarin-tab');
@@ -991,6 +995,73 @@ async function main() {
         // Stage 5: Three Shared Thinking Games + Stage Clear view
         await page.getByTestId('lobby-stage-5').click();
         totalChecked += await auditThinkingStage5(page, viewport, '62-m1l1-stage5', failures, {
+          captureClear: true,
+        });
+
+        // ==================== MANDARIN 1A LESSON 2 《大風吹》 (11 views: 63..68) ====================
+        await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+        await page.getByTestId('subject-tab-mandarin').click();
+        await page.getByTestId('enter-mandarin-l02-button').click();
+        await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
+        await runCheck('63-m1l2-lobby');
+
+        // L2 Stage 1: Neutral Tone Wind Station (verify >=1 anti-spoiler plain Hanzi card + amber hint)
+        await page.getByTestId('lobby-stage-1').click();
+        await page.getByTestId('m1l2-stage-1-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('64-m1l2-stage1-reading', { expectAntiSpoilerMin: 1 });
+        await page.getByTestId('back-button').click();
+
+        // L2 Stage 2: Action Radical Detective (verify 3 anti-spoiler plain Hanzi buttons + amber hint)
+        await page.getByTestId('lobby-stage-2').click();
+        await page.getByTestId('m1l2-stage-2-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('65-m1l2-stage2-radicals', { expectAntiSpoilerMin: 3 });
+        await page.getByTestId('back-button').click();
+
+        // L2 Stage 3: Sprite Wind Field Vocabulary (SpriteWindField + amber hint)
+        await page.getByTestId('lobby-stage-3').click();
+        await page.getByTestId('m1l2-stage-3-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('66-m1l2-stage3-field');
+        await page.getByTestId('back-button').click();
+
+        // L2 Stage 4: Dual sub-types (sentence-order + fill-punct)
+        await page.getByTestId('lobby-stage-4').click();
+        await page.getByTestId('m1l2-stage-4-view').waitFor({ state: 'visible' });
+        let capturedL2Sent = false;
+        let capturedL2Fill = false;
+        for (let step = 0; step < 4 && (!capturedL2Sent || !capturedL2Fill); step += 1) {
+          const qKind = await page.getByTestId('m1l2-stage-4-view').getAttribute('data-question-kind');
+          if (qKind === 'sentence-order' && !capturedL2Sent) {
+            await page.getByTestId('sent-card-0').click();
+            await runCheck('67a-m1l2-stage4-sentence');
+            capturedL2Sent = true;
+            if (!capturedL2Fill) {
+              await page.getByTestId('sent-card-1').click();
+              await page.getByTestId('sent-card-2').click();
+              await page.getByTestId('sentence-submit-button').click();
+              await page.getByTestId('next-question-button').click();
+            }
+          } else if (qKind === 'fill-punct' && !capturedL2Fill) {
+            await page.locator('button[data-correct="false"]').first().click();
+            await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+            await runCheck('67b-m1l2-stage4-fill');
+            capturedL2Fill = true;
+            if (!capturedL2Sent) {
+              await page.locator('button[data-correct="true"]').first().click();
+              await page.getByTestId('next-question-button').click();
+            }
+          }
+        }
+        await page.getByTestId('back-button').click();
+
+        // L2 Stage 5: Three Shared Thinking Games (PR #9 equal brightness verified) + Stage Clear view
+        await page.getByTestId('lobby-stage-5').click();
+        totalChecked += await auditThinkingStage5(page, viewport, '68-m1l2-stage5', failures, {
           captureClear: true,
         });
 
