@@ -420,17 +420,103 @@ async function auditView(
 }
 
 async function auditThinkingStage5(page, viewport, prefix, failures, { captureClear = false } = {}) {
+  let checkedCount = 0;
   const check = async (name) => {
+    checkedCount += 1;
     const res = await auditView(page, viewport, name);
     if (!res.ok) failures.push(res);
   };
 
-  // Game 1: TwoQuestionGuessGame
+  // Game 1: TwoQuestionGuessGame — ask both clues, verify ZERO auto-elimination & 100% equal brightness
   await page.getByTestId('two-question-guess-game').waitFor({ state: 'visible' });
   await page.getByTestId('two-q-ask-0').click();
-  await check(`${prefix}-two-q`);
   await page.getByTestId('two-q-ask-1').click();
-  await page.locator('button[data-eliminated="false"]').first().click();
+  await page.getByTestId('two-q-answer-0').waitFor({ state: 'visible' });
+  await page.getByTestId('two-q-answer-1').waitFor({ state: 'visible' });
+
+  const afterTwoCluesState = await page.evaluate(() => {
+    const clueButtons = [0, 1].map((idx) => {
+      const el = document.querySelector(`[data-testid="two-q-ask-${idx}"]`);
+      const st = el ? getComputedStyle(el) : null;
+      return {
+        exists: Boolean(el),
+        opacity: st ? st.opacity : null,
+      };
+    });
+    const cards = Array.from(
+      document.querySelectorAll('button[data-testid^="two-q-candidate-"]'),
+    ).map((el) => {
+      const st = getComputedStyle(el);
+      return {
+        testId: el.getAttribute('data-testid'),
+        disabled: el.disabled,
+        eliminatedAttr: el.getAttribute('data-eliminated'),
+        opacity: st.opacity,
+        filter: st.filter,
+        backgroundColor: st.backgroundColor,
+      };
+    });
+    return { clueButtons, cards };
+  });
+
+  const twoQErrors = [];
+  if (afterTwoCluesState.clueButtons.some((b) => !b.exists || b.opacity !== '1')) {
+    twoQErrors.push(
+      `Asked clue cards must stay opacity 1: ${JSON.stringify(afterTwoCluesState.clueButtons)}`,
+    );
+  }
+  if (afterTwoCluesState.cards.length !== 4) {
+    twoQErrors.push(`Expected 4 candidate cards, found ${afterTwoCluesState.cards.length}`);
+  }
+  for (const c of afterTwoCluesState.cards) {
+    if (c.disabled || c.eliminatedAttr !== null || c.opacity !== '1' || c.filter !== 'none') {
+      twoQErrors.push(`Candidate auto-eliminated or dimmed: ${JSON.stringify(c)}`);
+    }
+  }
+  const uniqueBg = new Set(afterTwoCluesState.cards.map((c) => c.backgroundColor));
+  if (uniqueBg.size !== 1) {
+    twoQErrors.push(
+      `Candidate cards do not share identical visual background after 2 clues: ${JSON.stringify(afterTwoCluesState.cards)}`,
+    );
+  }
+  if (twoQErrors.length > 0) {
+    failures.push({
+      viewport: viewport.name,
+      viewName: `${prefix}-two-q`,
+      errors: twoQErrors,
+    });
+  }
+  await check(`${prefix}-two-q`);
+
+  // Click a wrong candidate first -> verify amber contradiction hint & all 4 cards remain enabled + full brightness
+  await page.locator('button[data-testid^="two-q-candidate-"][data-correct="false"]').first().click();
+  await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+  const afterWrongCards = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('button[data-testid^="two-q-candidate-"]')).map((el) => {
+      const st = getComputedStyle(el);
+      return {
+        testId: el.getAttribute('data-testid'),
+        disabled: el.disabled,
+        eliminatedAttr: el.getAttribute('data-eliminated'),
+        opacity: st.opacity,
+        filter: st.filter,
+      };
+    }),
+  );
+  const wrongErrors = afterWrongCards
+    .filter((c) => c.disabled || c.eliminatedAttr !== null || c.opacity !== '1' || c.filter !== 'none')
+    .map((c) => `Candidate dimmed/disabled after wrong choice: ${JSON.stringify(c)}`);
+  if (wrongErrors.length > 0) {
+    failures.push({
+      viewport: viewport.name,
+      viewName: `${prefix}-two-q-hint`,
+      errors: wrongErrors,
+    });
+  }
+  await check(`${prefix}-two-q-hint`);
+
+  // Now click the correct candidate to solve and advance
+  await page.locator('button[data-testid^="two-q-candidate-"][data-correct="true"]').first().click();
   await page.getByTestId('next-question-button').click();
 
   // Game 2: SillyAssistantCourtGame (click wrong card first to show amber hint!)
@@ -453,6 +539,8 @@ async function auditThinkingStage5(page, viewport, prefix, failures, { captureCl
     await page.getByTestId('stage-clear-view').waitFor({ state: 'visible' });
     await check(`${prefix}-clear`);
   }
+
+  return checkedCount;
 }
 
 async function main() {
@@ -564,8 +652,7 @@ async function main() {
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-5').click();
-        await auditThinkingStage5(page, viewport, '11-u6-stage5', failures);
-        totalChecked += 3;
+        totalChecked += await auditThinkingStage5(page, viewport, '11-u6-stage5', failures);
         await page.getByTestId('back-button').click();
         await page.getByTestId('back-button').click();
 
@@ -618,8 +705,7 @@ async function main() {
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-5').click();
-        await auditThinkingStage5(page, viewport, '19-u7-stage5', failures);
-        totalChecked += 3;
+        totalChecked += await auditThinkingStage5(page, viewport, '19-u7-stage5', failures);
         await page.getByTestId('back-button').click();
         await page.getByTestId('back-button').click();
 
@@ -655,8 +741,7 @@ async function main() {
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-5').click();
-        await auditThinkingStage5(page, viewport, '27-u8-stage5', failures);
-        totalChecked += 3;
+        totalChecked += await auditThinkingStage5(page, viewport, '27-u8-stage5', failures);
         await page.getByTestId('back-button').click();
         await page.getByTestId('back-button').click();
 
@@ -690,10 +775,9 @@ async function main() {
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-5').click();
-        await auditThinkingStage5(page, viewport, '35-u9-stage5', failures, {
+        totalChecked += await auditThinkingStage5(page, viewport, '35-u9-stage5', failures, {
           captureClear: true,
         });
-        totalChecked += 4;
 
         // ==================== VISUAL MEMORY ATLAS (10 views: 39..48) ====================
         await page.goto(BASE_URL, { waitUntil: 'networkidle' });
@@ -906,10 +990,9 @@ async function main() {
 
         // Stage 5: Three Shared Thinking Games + Stage Clear view
         await page.getByTestId('lobby-stage-5').click();
-        await auditThinkingStage5(page, viewport, '62-m1l1-stage5', failures, {
+        totalChecked += await auditThinkingStage5(page, viewport, '62-m1l1-stage5', failures, {
           captureClear: true,
         });
-        totalChecked += 4;
 
         await context.close();
       }

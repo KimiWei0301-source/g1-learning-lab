@@ -82,10 +82,10 @@ export function Stage5WalkThinkingLab({
             idleMessage="先點上方兩張問題卡問恐龍，再選出對的字卡！"
             yesFollowupMessage="恐龍說「是喔！」再點另一張問題卡吧！"
             noFollowupMessage="恐龍說「不是喔！」再點另一張問題卡吧！"
-            readyToPickMessage="兩題都問完了！請點亮著的那張字卡！"
+            readyToPickMessage="兩題都問完了！對照線索選出對的字卡！"
             successMessage="太棒了！你用兩題就鎖定恐龍藏的字卡！"
             askFirstHint="先點上面兩張問題卡問完恐龍，就能鎖定答案喔！"
-            wrongChoiceHint="再仔細看看亮著的字卡，有沒有符合兩個線索喔！"
+            wrongChoiceHint="再對照上面看看字卡喔！"
             wrongMisconception="thinking_logic_mix"
             onAttemptWrong={onMisconception}
             onSolved={() => setSolved(true)}

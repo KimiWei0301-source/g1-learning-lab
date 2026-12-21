@@ -217,15 +217,25 @@ describe('Mandarin 1A Lesson 1 《一起走》: Full 5-stage flow, anti-spoiler 
     await user.click(screen.getByTestId('go-next-stage-button'));
     expect(screen.getByTestId('m1l1-stage-5-view')).toBeInTheDocument();
 
-    // Game 1: TwoQuestionGuessGame
+    // Game 1: TwoQuestionGuessGame (no auto-elimination: all 4 cards remain enabled & unmarked)
     expect(screen.getByTestId('two-question-guess-game')).toBeInTheDocument();
     await user.click(screen.getByTestId('two-q-ask-0'));
     await user.click(screen.getByTestId('two-q-ask-1'));
-    const survivors = screen
+    const guessCandidates = screen
       .getAllByRole('button')
-      .filter((b) => b.getAttribute('data-eliminated') === 'false');
-    expect(survivors).toHaveLength(1);
-    await user.click(survivors[0]);
+      .filter((b) => (b.getAttribute('data-testid') ?? '').startsWith('two-q-candidate-'));
+    expect(guessCandidates).toHaveLength(4);
+    for (const card of guessCandidates) {
+      expect(card).not.toBeDisabled();
+      expect(card).not.toHaveAttribute('data-eliminated');
+    }
+    expect(new Set(guessCandidates.map((c) => c.className)).size).toBe(1);
+    await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'false')!);
+    expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
+    for (const card of guessCandidates) {
+      expect(card).not.toBeDisabled();
+    }
+    await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'true')!);
     await user.click(screen.getByTestId('next-question-button'));
 
     // Game 2: SillyAssistantCourtGame
