@@ -44,13 +44,21 @@ export type MandarinL02MisconceptionCode =
   | 'l02_phrase_punct_mix'
   | 'l02_thinking_logic_mix';
 
+export type MandarinL03MisconceptionCode =
+  | 'l03_neutral_ge_tone_mix'
+  | 'l03_pictograph_shape_mix'
+  | 'l03_train_phrase_order_mix'
+  | 'l03_reduplication_order_mix'
+  | 'l03_thinking_logic_mix';
+
 export type MisconceptionCode =
   | Unit06MisconceptionCode
   | Unit07MisconceptionCode
   | Unit08MisconceptionCode
   | Unit09MisconceptionCode
   | MandarinL01MisconceptionCode
-  | MandarinL02MisconceptionCode;
+  | MandarinL02MisconceptionCode
+  | MandarinL03MisconceptionCode;
 
 export type UnitId =
   | 'math-1a-unit06-addition'
@@ -58,7 +66,8 @@ export type UnitId =
   | 'math-1a-unit08-subtraction'
   | 'math-1a-unit09-clock'
   | 'mandarin-1a-lesson01-walk'
-  | 'mandarin-1a-lesson02-wind';
+  | 'mandarin-1a-lesson02-wind'
+  | 'mandarin-1a-lesson03-train';
 
 export interface MisconceptionGuide {
   code: MisconceptionCode;

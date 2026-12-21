@@ -58,6 +58,12 @@ const ALL_MISCONCEPTIONS: readonly MisconceptionCode[] = [
   'l02_wind_scene_vocab_mix',
   'l02_phrase_punct_mix',
   'l02_thinking_logic_mix',
+  // Mandarin 1A Lesson 3 (火車過山洞)
+  'l03_neutral_ge_tone_mix',
+  'l03_pictograph_shape_mix',
+  'l03_train_phrase_order_mix',
+  'l03_reduplication_order_mix',
+  'l03_thinking_logic_mix',
 ];
 
 export function createEmptyUnitProgress(): UnitProgressRecord {
@@ -95,6 +101,11 @@ export function createEmptyUnitProgress(): UnitProgressRecord {
       l02_wind_scene_vocab_mix: 0,
       l02_phrase_punct_mix: 0,
       l02_thinking_logic_mix: 0,
+      l03_neutral_ge_tone_mix: 0,
+      l03_pictograph_shape_mix: 0,
+      l03_train_phrase_order_mix: 0,
+      l03_reduplication_order_mix: 0,
+      l03_thinking_logic_mix: 0,
     },
     lastPlayedAt: null,
   };
@@ -110,6 +121,7 @@ export function createEmptyProgress(): G1LearningProgress {
       'math-1a-unit09-clock': createEmptyUnitProgress(),
       'mandarin-1a-lesson01-walk': createEmptyUnitProgress(),
       'mandarin-1a-lesson02-wind': createEmptyUnitProgress(),
+      'mandarin-1a-lesson03-train': createEmptyUnitProgress(),
     },
   };
 }
@@ -158,8 +170,8 @@ function sanitizeUnitRecord(raw: unknown): UnitProgressRecord {
 
 /**
  * Loads g1_learning_lab_progress_v1 with 100% backward compatibility:
- * legacy payloads containing Math U6–U9 and Mandarin L1 keep all existing progress intact
- * while cleanly hydrating newly registered units such as `mandarin-1a-lesson02-wind`.
+ * legacy payloads containing Math U6–U9 and Mandarin L1–L2 keep all existing progress intact
+ * while cleanly hydrating newly registered units such as `mandarin-1a-lesson03-train`.
  */
 export function loadProgress(): G1LearningProgress {
   try {
@@ -181,6 +193,7 @@ export function loadProgress(): G1LearningProgress {
         'math-1a-unit09-clock': sanitizeUnitRecord(unitsRaw['math-1a-unit09-clock']),
         'mandarin-1a-lesson01-walk': sanitizeUnitRecord(unitsRaw['mandarin-1a-lesson01-walk']),
         'mandarin-1a-lesson02-wind': sanitizeUnitRecord(unitsRaw['mandarin-1a-lesson02-wind']),
+        'mandarin-1a-lesson03-train': sanitizeUnitRecord(unitsRaw['mandarin-1a-lesson03-train']),
       },
     };
   } catch {

@@ -96,6 +96,7 @@ export const POLYPHONE_READINGS: Readonly<Record<string, readonly string[]>> = {
   泥: ['ㄋㄧˊ', 'ㄋㄧˋ'],
   斜: ['ㄒㄧㄝˊ', 'ㄧㄝˊ'],
   蓋: ['ㄍㄞˋ', 'ㄍㄜˇ'],
+  個: ['ㄍㄜˋ', '˙ㄍㄜ', 'ㄍㄜˇ'],
 };
 
 /**
@@ -469,6 +470,24 @@ export const PHRASE_POLYPHONE_RULES: Readonly<Record<string, string>> = {
   看得: '看[ㄎㄢˋ]得[˙ㄉㄜ]',
   本調: '本調[ㄉㄧㄠˋ]',
   聲調: '聲調[ㄉㄧㄠˋ]',
+
+  // Mandarin 1A Lesson 3 《火車過山洞》 neutral-tone 個(˙ㄍㄜ, U+E01E1) & conjunction 和(ㄏㄢˋ)
+  一個又一個: '一個[˙ㄍㄜ]又一個[˙ㄍㄜ]',
+  你一個: '你一個[˙ㄍㄜ]',
+  我一個: '我一個[˙ㄍㄜ]',
+  又一個: '又一個[˙ㄍㄜ]',
+  一個: '一個[˙ㄍㄜ]',
+  車廂和輪子: '車廂和[ㄏㄢˋ]輪子',
+  火車和山洞: '火車和[ㄏㄢˋ]山洞',
+  圓輪和箱子: '圓輪和[ㄏㄢˋ]箱子',
+  土和三點水: '土和[ㄏㄢˋ]三點水',
+  大和小: '大和[ㄏㄢˋ]小',
+  '」和「': '」和[ㄏㄢˋ]「',
+  聲母和韻母: '聲母和[ㄏㄢˋ]韻母',
+  線條和字形: '線條和[ㄏㄢˋ]字形',
+  題目和小火車: '題目和[ㄏㄢˋ]小火車',
+  掛著: '掛著[˙ㄓㄜ]',
+  冒著: '冒著[˙ㄓㄜ]',
 };
 
 const SORTED_PHRASES = Object.keys(PHRASE_POLYPHONE_RULES).sort((a, b) => b.length - a.length);
