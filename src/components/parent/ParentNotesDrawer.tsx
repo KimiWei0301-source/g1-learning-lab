@@ -326,7 +326,11 @@ export function ParentNotesDrawer({
                   <span className="text-xs font-bold text-emerald-950">
                     本課 {activeUnit.mandarinCheatSheet.chars.length} 生字（{activeUnit.mandarinCheatSheet.lessonCode}）
                   </span>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div
+                    className={`flex items-center shrink-0 ${
+                      activeUnit.mandarinCheatSheet.chars.length >= 12 ? 'gap-0.5' : 'gap-1'
+                    }`}
+                  >
                     {activeUnit.mandarinCheatSheet.chars.map((ch) => (
                       <span
                         key={ch}
