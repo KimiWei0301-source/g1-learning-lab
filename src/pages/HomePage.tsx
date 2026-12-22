@@ -22,6 +22,7 @@ import { UnitBadgeIcon } from '../components/layout/UnitBadgeIcon';
 import { TrainBadge } from '../units/math-1a-unit09-clock/components/TrainBadges';
 import { DinoDirectionTrail } from '../units/mandarin-1a-lesson01-walk/components/DinoDirectionTrail';
 import { SpriteWindField } from '../units/mandarin-1a-lesson02-wind/components/SpriteWindField';
+import { TrainTunnelTrack } from '../units/mandarin-1a-lesson03-train/components/TrainTunnelTrack';
 
 export interface HomePageProps {
   progress: G1LearningProgress;
@@ -107,7 +108,7 @@ export function HomePage({
 
       {/* Main single-screen dashboard */}
       <main className="flex-1 min-h-0 overflow-hidden px-4 xl:px-8 py-1.5 xl:py-2.5 flex flex-col justify-between gap-1.5 xl:gap-2.5 max-w-[1360px] w-full mx-auto">
-        {/* Welcome banner + Per-Subject Badge Counter (Math X ∕ 20, Mandarin X ∕ 10) */}
+        {/* Welcome banner + Per-Subject Badge Counter (Math X ∕ 20, Mandarin X ∕ 15) */}
         <section className="shrink-0 rounded-2xl xl:rounded-3xl bg-white/90 border-2 border-amber-300 shadow-sm px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3">
           <p
             className="min-w-0 text-[30px] xl:text-[34px] font-extrabold text-[#0F172A] leading-[1.28]"
@@ -169,36 +170,53 @@ export function HomePage({
         {/* Active Subject Units Arena */}
         <section className="flex-1 min-h-0 flex flex-col">
           {activeSubject === 'mandarin' && subjectUnits.length > 0 ? (
-            <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 xl:gap-5 items-stretch py-0.5">
+            <div
+              className={`flex-1 min-h-0 grid ${
+                subjectUnits.length <= 2 ? 'grid-cols-2' : 'grid-cols-3'
+              } gap-2.5 xl:gap-4 items-stretch py-0.5`}
+            >
               {subjectUnits.map((unit) => {
                 const unitProgress = progress.units[unit.id];
                 const unlockedCount = unitProgress?.unlockedStages.length ?? 0;
-                const isL01 = unit.id === 'mandarin-1a-lesson01-walk';
-                const theme = isL01
-                  ? {
-                      btnTestId: 'enter-mandarin-l01-button',
-                      cardId: 'home-card-mandarin-l01',
-                      progressTestId: 'mandarin-l01-card-progress',
-                      cardClass:
-                        'border-emerald-400 bg-gradient-to-br from-emerald-50/95 via-white to-amber-50/85 hover:border-emerald-500',
-                      metaClass: 'border-emerald-300 bg-emerald-100 text-emerald-950',
-                      pillClass: 'border-emerald-300 text-emerald-700',
-                      themeTextClass: 'text-emerald-900',
-                      frameClass: 'border-emerald-200',
-                      ctaClass: 'bg-emerald-600 border-emerald-700',
-                    }
-                  : {
-                      btnTestId: 'enter-mandarin-l02-button',
-                      cardId: 'home-card-mandarin-l02',
-                      progressTestId: 'mandarin-l02-card-progress',
-                      cardClass:
-                        'border-sky-400 bg-gradient-to-br from-sky-50/95 via-white to-amber-50/85 hover:border-sky-500',
-                      metaClass: 'border-sky-300 bg-sky-100 text-sky-950',
-                      pillClass: 'border-sky-300 text-sky-700',
-                      themeTextClass: 'text-sky-900',
-                      frameClass: 'border-sky-200',
-                      ctaClass: 'bg-sky-600 border-sky-700',
-                    };
+                const theme =
+                  unit.id === 'mandarin-1a-lesson01-walk'
+                    ? {
+                        btnTestId: 'enter-mandarin-l01-button',
+                        cardId: 'home-card-mandarin-l01',
+                        progressTestId: 'mandarin-l01-card-progress',
+                        cardClass:
+                          'border-emerald-400 bg-gradient-to-br from-emerald-50/95 via-white to-amber-50/85 hover:border-emerald-500',
+                        metaClass: 'border-emerald-300 bg-emerald-100 text-emerald-950',
+                        pillClass: 'border-emerald-300 text-emerald-700',
+                        themeTextClass: 'text-emerald-900',
+                        frameClass: 'border-emerald-200',
+                        ctaClass: 'bg-emerald-600 border-emerald-700',
+                      }
+                    : unit.id === 'mandarin-1a-lesson02-wind'
+                      ? {
+                          btnTestId: 'enter-mandarin-l02-button',
+                          cardId: 'home-card-mandarin-l02',
+                          progressTestId: 'mandarin-l02-card-progress',
+                          cardClass:
+                            'border-sky-400 bg-gradient-to-br from-sky-50/95 via-white to-amber-50/85 hover:border-sky-500',
+                          metaClass: 'border-sky-300 bg-sky-100 text-sky-950',
+                          pillClass: 'border-sky-300 text-sky-700',
+                          themeTextClass: 'text-sky-900',
+                          frameClass: 'border-sky-200',
+                          ctaClass: 'bg-sky-600 border-sky-700',
+                        }
+                      : {
+                          btnTestId: 'enter-mandarin-l03-button',
+                          cardId: 'home-card-mandarin-l03',
+                          progressTestId: 'mandarin-l03-card-progress',
+                          cardClass:
+                            'border-orange-400 bg-gradient-to-br from-orange-50/95 via-white to-amber-50/85 hover:border-orange-500',
+                          metaClass: 'border-orange-300 bg-orange-100 text-orange-950',
+                          pillClass: 'border-orange-300 text-orange-700',
+                          themeTextClass: 'text-orange-900',
+                          frameClass: 'border-orange-200',
+                          ctaClass: 'bg-orange-600 border-orange-700',
+                        };
 
                 return (
                   <button
@@ -207,17 +225,17 @@ export function HomePage({
                     onClick={() => onEnterUnit(unit.id)}
                     data-testid={theme.btnTestId}
                     data-card-id={theme.cardId}
-                    className={`w-full h-full min-w-[56px] min-h-[56px] rounded-3xl border-2 px-4 py-2.5 xl:px-6 xl:py-3.5 flex flex-col justify-between gap-2 xl:gap-3 text-left shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${theme.cardClass}`}
+                    className={`w-full h-full min-w-[56px] min-h-[56px] rounded-3xl border-2 px-2.5 py-2 xl:px-4 xl:py-3 flex flex-col justify-between gap-1.5 xl:gap-2.5 text-left shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${theme.cardClass}`}
                   >
                     {/* Top meta row */}
                     <div className="flex items-center justify-between gap-2 w-full">
                       <span
-                        className={`inline-flex items-center rounded-xl border px-3 py-0.5 text-[22px] xl:text-[24px] font-bold leading-[1.2] whitespace-nowrap ${theme.metaClass}`}
+                        className={`inline-flex items-center rounded-xl border px-2.5 py-0.5 text-[22px] font-bold leading-[1.2] whitespace-nowrap ${theme.metaClass}`}
                       >
                         <ZhuyinText text={unit.unitNumberLabel} className="leading-[1.2]" />
                       </span>
                       <span
-                        className={`shrink-0 rounded-xl bg-white border px-3 py-0.5 text-[22px] xl:text-[26px] font-extrabold font-clock-num leading-none ${theme.pillClass}`}
+                        className={`shrink-0 rounded-xl bg-white border px-2.5 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none ${theme.pillClass}`}
                         data-testid={theme.progressTestId}
                       >
                         {unlockedCount} ∕ {unit.stages.length}
@@ -225,48 +243,50 @@ export function HomePage({
                     </div>
 
                     {/* Title & hero badge */}
-                    <div className="flex items-center gap-3 min-w-0 w-full">
+                    <div className="flex items-center gap-2 xl:gap-3 min-w-0 w-full">
                       <UnitBadgeIcon
                         unitId={unit.id}
                         badgeId={unit.heroBadgeId}
                         unlocked
-                        sizeClass="w-13 h-13 xl:w-16 xl:h-16"
+                        sizeClass="w-11 h-11 xl:w-14 xl:h-14"
                       />
                       <div className="min-w-0 flex-1">
-                        <h2 className="text-[26px] xl:text-[32px] font-extrabold text-[#0F172A] leading-[1.24]">
+                        <h2 className="text-[22px] xl:text-[26px] font-extrabold text-[#0F172A] leading-[1.24]">
                           <ZhuyinText text={`《${unit.title}》`} className="leading-[1.24]" />
                         </h2>
-                        <p className={`text-[22px] xl:text-[24px] font-bold leading-[1.24] ${theme.themeTextClass}`}>
+                        <p className={`text-[22px] font-bold leading-[1.24] ${theme.themeTextClass}`}>
                           <ZhuyinText text={unit.themeTitle} className="leading-[1.24]" />
                         </p>
                       </div>
                     </div>
 
                     {/* Compact manipulative preview */}
-                    <div className={`w-full rounded-2xl bg-white/85 border p-1.5 ${theme.frameClass}`}>
-                      {isL01 ? (
+                    <div className={`w-full rounded-2xl bg-white/85 border p-1 ${theme.frameClass}`}>
+                      {unit.id === 'mandarin-1a-lesson01-walk' ? (
                         <DinoDirectionTrail highlight="together" compact />
-                      ) : (
+                      ) : unit.id === 'mandarin-1a-lesson02-wind' ? (
                         <SpriteWindField scene="playing" compact />
+                      ) : (
+                        <TrainTunnelTrack compact />
                       )}
                     </div>
 
                     {/* 5-badge preview strip */}
-                    <div className={`w-full rounded-2xl bg-white/95 border px-2.5 py-1 xl:py-1.5 flex items-center justify-around ${theme.frameClass}`}>
+                    <div className={`w-full rounded-2xl bg-white/95 border px-1.5 py-1 xl:py-1.5 flex items-center justify-around ${theme.frameClass}`}>
                       {unit.stages.map((st) => (
                         <UnitBadgeIcon
                           key={st.badgeId}
                           unitId={unit.id}
                           badgeId={st.badgeId}
                           unlocked={unitProgress?.unlockedStages.includes(st.stageNumber) ?? false}
-                          sizeClass="w-10 h-10 xl:w-12 xl:h-12"
+                          sizeClass="w-9 h-9 xl:w-11 xl:h-11"
                         />
                       ))}
                     </div>
 
                     {/* Visual CTA strip (styled span, zero nested button) */}
                     <span
-                      className={`w-full rounded-2xl text-white border-2 py-1.5 xl:py-2 text-center text-[24px] xl:text-[28px] font-extrabold leading-[1.2] shadow-sm ${theme.ctaClass}`}
+                      className={`w-full rounded-2xl text-white border-2 px-0.5 xl:px-2 py-1.5 xl:py-2 text-center text-[22px] xl:text-[24px] font-extrabold leading-[1.2] shadow-sm whitespace-nowrap ${theme.ctaClass}`}
                     >
                       <ZhuyinText text={unit.enterButtonLabel} className="leading-[1.2]" />
                     </span>

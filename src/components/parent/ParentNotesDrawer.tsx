@@ -206,7 +206,9 @@ export function ParentNotesDrawer({
                 ? 'grid-cols-4'
                 : visibleUnits.length <= 2
                   ? 'grid-cols-2'
-                  : 'grid-cols-4'
+                  : visibleUnits.length === 3
+                    ? 'grid-cols-3'
+                    : 'grid-cols-4'
             }`}
             role="tablist"
             aria-label="單元切換"
@@ -322,7 +324,7 @@ export function ParentNotesDrawer({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-emerald-950">
-                    本課 10 生字（{activeUnit.mandarinCheatSheet.lessonCode}）
+                    本課 {activeUnit.mandarinCheatSheet.chars.length} 生字（{activeUnit.mandarinCheatSheet.lessonCode}）
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     {activeUnit.mandarinCheatSheet.chars.map((ch) => (

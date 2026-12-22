@@ -40,6 +40,10 @@ import {
   MANDARIN_L02_MISCONCEPTION_GUIDES,
   MANDARIN_L02_PARENT_CHEATSHEET,
 } from './units/mandarin-1a-lesson02-wind/data/mandarinL02Data';
+import {
+  MANDARIN_L03_MISCONCEPTION_GUIDES,
+  MANDARIN_L03_PARENT_CHEATSHEET,
+} from './units/mandarin-1a-lesson03-train/data/mandarinL03Data';
 import { HomePage } from './pages/HomePage';
 import { UnitLobbyPage } from './pages/UnitLobbyPage';
 import { VisualAtlasHub } from './components/atlas/VisualAtlasHub';
@@ -52,6 +56,7 @@ import { Unit08SubtractionModule } from './units/math-1a-unit08-subtraction/Unit
 import { Unit09ClockModule } from './units/math-1a-unit09-clock/Unit09ClockModule';
 import { MandarinL01WalkModule } from './units/mandarin-1a-lesson01-walk/MandarinL01WalkModule';
 import { MandarinL02WindModule } from './units/mandarin-1a-lesson02-wind/MandarinL02WindModule';
+import { MandarinL03TrainModule } from './units/mandarin-1a-lesson03-train/MandarinL03TrainModule';
 import {
   ParentNotesDrawer,
   type ParentNotesUnitEntry,
@@ -84,6 +89,7 @@ export function App() {
   const unit09 = getUnitManifest('math-1a-unit09-clock');
   const mandarinL01 = getUnitManifest('mandarin-1a-lesson01-walk');
   const mandarinL02 = getUnitManifest('mandarin-1a-lesson02-wind');
+  const mandarinL03 = getUnitManifest('mandarin-1a-lesson03-train');
 
   const activeUnitId: UnitId =
     route.view === 'unit-lobby' || route.view === 'stage'
@@ -229,6 +235,16 @@ export function App() {
       progress: progress.units['mandarin-1a-lesson02-wind'],
       misconceptionGuides: MANDARIN_L02_MISCONCEPTION_GUIDES,
       mandarinCheatSheet: MANDARIN_L02_PARENT_CHEATSHEET,
+    },
+    {
+      unitId: 'mandarin-1a-lesson03-train',
+      subject: 'mandarin',
+      tabLabel: 'L3 火車過山洞',
+      unitTitle: `${mandarinL03.publisherLabel} ${mandarinL03.gradeLabel} ${mandarinL03.unitNumberLabel}《${mandarinL03.title}》`,
+      stages: mandarinL03.stages,
+      progress: progress.units['mandarin-1a-lesson03-train'],
+      misconceptionGuides: MANDARIN_L03_MISCONCEPTION_GUIDES,
+      mandarinCheatSheet: MANDARIN_L03_PARENT_CHEATSHEET,
     },
   ];
 
@@ -388,6 +404,21 @@ export function App() {
           onStageCompleted={(n) => handleStageCompleted('mandarin-1a-lesson02-wind', n)}
           onReplayStage={(n) => handleReplayStage('mandarin-1a-lesson02-wind', n)}
           onNextStage={(n) => handleNextStage('mandarin-1a-lesson02-wind', n)}
+        />
+      )}
+
+      {route.view === 'stage' && activeStage && route.unitId === 'mandarin-1a-lesson03-train' && (
+        <MandarinL03TrainModule
+          key={`mandarin-l03-stage-${activeStage.stageNumber}`}
+          stage={activeStage}
+          onBackToLobby={() =>
+            setRoute({ view: 'unit-lobby', unitId: 'mandarin-1a-lesson03-train' })
+          }
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+          onMisconception={(code) => handleMisconception('mandarin-1a-lesson03-train', code)}
+          onStageCompleted={(n) => handleStageCompleted('mandarin-1a-lesson03-train', n)}
+          onReplayStage={(n) => handleReplayStage('mandarin-1a-lesson03-train', n)}
+          onNextStage={(n) => handleNextStage('mandarin-1a-lesson03-train', n)}
         />
       )}
 
