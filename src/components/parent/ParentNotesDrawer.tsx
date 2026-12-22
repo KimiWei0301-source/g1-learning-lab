@@ -199,22 +199,34 @@ export function ParentNotesDrawer({
             </TouchButton>
           </div>
 
-          {/* Unit / Lesson tabs row within active subject (1-row 4 Math tabs; scalable L1-L7 grid for Mandarin) */}
+          {/* Unit / Lesson tabs row within active subject (1-row 4 Math tabs; 1-row scalable L1-L7 grid for Mandarin) */}
           <div
-            className={`shrink-0 grid gap-1.5 ${
+            className={`shrink-0 grid ${
+              activeSubject === 'mandarin' && visibleUnits.length >= 5 ? 'gap-1' : 'gap-1.5'
+            } ${
               activeSubject === 'math'
                 ? 'grid-cols-4'
                 : visibleUnits.length <= 2
                   ? 'grid-cols-2'
                   : visibleUnits.length === 3
                     ? 'grid-cols-3'
-                    : 'grid-cols-4'
+                    : visibleUnits.length === 4
+                      ? 'grid-cols-4'
+                      : visibleUnits.length === 5
+                        ? 'grid-cols-5'
+                        : visibleUnits.length === 6
+                          ? 'grid-cols-6'
+                          : 'grid-cols-7'
             }`}
             role="tablist"
             aria-label="單元切換"
           >
             {visibleUnits.map((u) => {
               const isSelected = u.unitId === activeUnit.unitId;
+              const isStackedMandarin = activeSubject === 'mandarin' && visibleUnits.length >= 5;
+              const spaceIdx = u.tabLabel.indexOf(' ');
+              const codePart = spaceIdx > 0 ? u.tabLabel.slice(0, spaceIdx) : u.tabLabel;
+              const titlePart = spaceIdx > 0 ? u.tabLabel.slice(spaceIdx + 1) : '';
               return (
                 <TouchButton
                   key={u.unitId}
@@ -228,10 +240,23 @@ export function ParentNotesDrawer({
                       : 'ghost'
                   }
                   onClick={() => setSelectedUnitId(u.unitId)}
-                  className="w-full text-xs xl:text-sm px-2 whitespace-nowrap"
+                  className={
+                    isStackedMandarin
+                      ? 'w-full px-1 py-1 flex-col gap-0.5 leading-tight'
+                      : 'w-full text-xs xl:text-sm px-2 whitespace-nowrap'
+                  }
                   data-testid={`parent-tab-${u.unitId}`}
                 >
-                  {u.tabLabel}
+                  {isStackedMandarin && titlePart ? (
+                    <>
+                      <span className="text-[11px] font-extrabold leading-none">{codePart}</span>
+                      <span className="text-[11px] font-bold leading-tight whitespace-nowrap">
+                        {titlePart}
+                      </span>
+                    </>
+                  ) : (
+                    u.tabLabel
+                  )}
                 </TouchButton>
               );
             })}

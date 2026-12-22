@@ -70,6 +70,12 @@ const ALL_MISCONCEPTIONS: readonly MisconceptionCode[] = [
   'l04_question_scene_mix',
   'l04_punct_sentence_mix',
   'l04_thinking_logic_mix',
+  // Mandarin 1A Lesson 5 (七彩的滑梯)
+  'l05_reading_tone_mix',
+  'l05_radical_structure_mix',
+  'l05_slide_direction_mix',
+  'l05_sentence_pattern_mix',
+  'l05_thinking_logic_mix',
 ];
 
 export function createEmptyUnitProgress(): UnitProgressRecord {
@@ -117,6 +123,11 @@ export function createEmptyUnitProgress(): UnitProgressRecord {
       l04_question_scene_mix: 0,
       l04_punct_sentence_mix: 0,
       l04_thinking_logic_mix: 0,
+      l05_reading_tone_mix: 0,
+      l05_radical_structure_mix: 0,
+      l05_slide_direction_mix: 0,
+      l05_sentence_pattern_mix: 0,
+      l05_thinking_logic_mix: 0,
     },
     lastPlayedAt: null,
   };
@@ -134,6 +145,7 @@ export function createEmptyProgress(): G1LearningProgress {
       'mandarin-1a-lesson02-wind': createEmptyUnitProgress(),
       'mandarin-1a-lesson03-train': createEmptyUnitProgress(),
       'mandarin-1a-lesson04-ask': createEmptyUnitProgress(),
+      'mandarin-1a-lesson05-slide': createEmptyUnitProgress(),
     },
   };
 }
@@ -182,8 +194,8 @@ function sanitizeUnitRecord(raw: unknown): UnitProgressRecord {
 
 /**
  * Loads g1_learning_lab_progress_v1 with 100% backward compatibility:
- * legacy payloads containing Math U6–U9 and Mandarin L1–L3 keep all existing progress intact
- * while cleanly hydrating newly registered units such as `mandarin-1a-lesson04-ask`.
+ * legacy payloads containing Math U6–U9 and Mandarin L1–L4 keep all existing progress intact
+ * while cleanly hydrating newly registered units such as `mandarin-1a-lesson05-slide`.
  */
 export function loadProgress(): G1LearningProgress {
   try {
@@ -207,6 +219,7 @@ export function loadProgress(): G1LearningProgress {
         'mandarin-1a-lesson02-wind': sanitizeUnitRecord(unitsRaw['mandarin-1a-lesson02-wind']),
         'mandarin-1a-lesson03-train': sanitizeUnitRecord(unitsRaw['mandarin-1a-lesson03-train']),
         'mandarin-1a-lesson04-ask': sanitizeUnitRecord(unitsRaw['mandarin-1a-lesson04-ask']),
+        'mandarin-1a-lesson05-slide': sanitizeUnitRecord(unitsRaw['mandarin-1a-lesson05-slide']),
       },
     };
   } catch {

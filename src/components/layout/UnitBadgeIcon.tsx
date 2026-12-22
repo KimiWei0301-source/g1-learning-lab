@@ -7,6 +7,7 @@ import { MandarinL01Badge } from '../../units/mandarin-1a-lesson01-walk/componen
 import { MandarinL02Badge } from '../../units/mandarin-1a-lesson02-wind/components/MandarinL02Badges';
 import { MandarinL03Badge } from '../../units/mandarin-1a-lesson03-train/components/MandarinL03Badges';
 import { MandarinL04Badge } from '../../units/mandarin-1a-lesson04-ask/components/MandarinL04Badges';
+import { MandarinL05Badge } from '../../units/mandarin-1a-lesson05-slide/components/MandarinL05Badges';
 
 export interface UnitBadgeIconProps {
   unitId: UnitId;
@@ -44,6 +45,9 @@ export function UnitBadgeIcon({
   }
   if (unitId === 'mandarin-1a-lesson04-ask') {
     return <MandarinL04Badge badgeId={badgeId} unlocked={unlocked} sizeClass={sizeClass} />;
+  }
+  if (unitId === 'mandarin-1a-lesson05-slide') {
+    return <MandarinL05Badge badgeId={badgeId} unlocked={unlocked} sizeClass={sizeClass} />;
   }
   return <TrainBadge badgeId={badgeId} unlocked={unlocked} sizeClass={sizeClass} />;
 }
