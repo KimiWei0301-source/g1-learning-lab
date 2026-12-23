@@ -72,6 +72,13 @@ export type MandarinL06MisconceptionCode =
   | 'l06_sentence_pattern_mix'
   | 'l06_thinking_logic_mix';
 
+export type MandarinL07MisconceptionCode =
+  | 'l07_reading_tone_mix'
+  | 'l07_sound_radical_mix'
+  | 'l07_echo_scene_mix'
+  | 'l07_punct_sentence_mix'
+  | 'l07_thinking_logic_mix';
+
 export type MisconceptionCode =
   | Unit06MisconceptionCode
   | Unit07MisconceptionCode
@@ -82,7 +89,8 @@ export type MisconceptionCode =
   | MandarinL03MisconceptionCode
   | MandarinL04MisconceptionCode
   | MandarinL05MisconceptionCode
-  | MandarinL06MisconceptionCode;
+  | MandarinL06MisconceptionCode
+  | MandarinL07MisconceptionCode;
 
 export type UnitId =
   | 'math-1a-unit06-addition'
@@ -94,7 +102,8 @@ export type UnitId =
   | 'mandarin-1a-lesson03-train'
   | 'mandarin-1a-lesson04-ask'
   | 'mandarin-1a-lesson05-slide'
-  | 'mandarin-1a-lesson06-swing';
+  | 'mandarin-1a-lesson06-swing'
+  | 'mandarin-1a-lesson07-echo';
 
 export interface MisconceptionGuide {
   code: MisconceptionCode;
