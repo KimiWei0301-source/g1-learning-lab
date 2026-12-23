@@ -15,9 +15,28 @@ import {
   DAILY_ACTIVITY_POOL,
   UNIT09_MISCONCEPTION_GUIDES,
 } from '../units/math-1a-unit09-clock/data/clockData';
+import {
+  U9_LIFE_SCHEDULE_SKINS,
+  U9_STAGE5_ORDER_SETS,
+  U9_STAGE5_SILLY_TEMPLATES,
+} from '../units/math-1a-unit09-clock/engine/clockEngine';
 import { UNIT06_MISCONCEPTION_GUIDES } from '../units/math-1a-unit06-addition/data/additionData';
+import {
+  U6_STAGE5_ORDER_SETS,
+  U6_STAGE5_SILLY_TEMPLATES,
+  U6_STORY_SKINS,
+} from '../units/math-1a-unit06-addition/engine/additionEngine';
 import { UNIT07_MISCONCEPTION_GUIDES } from '../units/math-1a-unit07-shapes/data/shapesData';
+import {
+  EVERYDAY_SHAPE_OBJECTS,
+  U7_STAGE5_ORDER_SETS,
+  U7_STAGE5_SILLY_TEMPLATES,
+} from '../units/math-1a-unit07-shapes/engine/shapesEngine';
 import { UNIT08_MISCONCEPTION_GUIDES } from '../units/math-1a-unit08-subtraction/data/subtractionData';
+import {
+  U8_STAGE5_ORDER_SETS,
+  U8_STAGE5_SILLY_TEMPLATES,
+} from '../units/math-1a-unit08-subtraction/engine/subtractionEngine';
 import { MANDARIN_L01_MISCONCEPTION_GUIDES } from '../units/mandarin-1a-lesson01-walk/data/mandarinL01Data';
 import {
   STAGE1_CHAR_BANK,
@@ -438,6 +457,9 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       '鈍角',
       '周長',
       '平行',
+      '對稱軸',
+      '梯形',
+      '菱形',
       '直徑',
       '半徑',
       '圓心',
@@ -458,10 +480,26 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         expect(code, `Grade-2 clock term "幾時幾分" found in ${file}`).not.toContain('幾時幾分');
       }
     }
+
+    const mathUnitFiles = PRODUCTION_FILES.filter(
+      (f) =>
+        f.includes('math-1a-unit06-addition') ||
+        f.includes('math-1a-unit07-shapes') ||
+        f.includes('math-1a-unit08-subtraction') ||
+        f.includes('math-1a-unit09-clock'),
+    );
+    for (const file of mathUnitFiles) {
+      const code = stripComments(fs.readFileSync(file, 'utf-8'));
+      expect(code, `Forbidden PR #9 copy "亮著的" found in ${file}`).not.toContain('亮著的');
+      if (file.includes('math-1a-unit09-clock')) {
+        expect(code, `Grade-2 clock term "幾時幾分" found in ${file}`).not.toContain('幾時幾分');
+      }
+    }
   });
 
-  it('keeps all unit engines (Math U6-U9 + Mandarin L01-L07), visualAtlasEngine, and feynmanEngine 100% pure TypeScript with ZERO React imports', () => {
+  it('keeps all unit engines (Math U6-U9 + Mandarin L01-L07), visualAtlasEngine, feynmanEngine, and recentQuestionPool 100% pure TypeScript with ZERO React imports', () => {
     const enginePaths = [
+      path.join(SRC_ROOT, 'utils/recentQuestionPool.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit06-addition/engine/additionEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit07-shapes/engine/shapesEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit08-subtraction/engine/subtractionEngine.ts'),
@@ -517,6 +555,56 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         countChineseChars(item.promptText),
         `Prompt too long: ${item.promptText}`,
       ).toBeLessThanOrEqual(30);
+      expect(
+        countChineseChars(item.shortOrderLabel),
+        `Order label too long: ${item.shortOrderLabel}`,
+      ).toBeLessThanOrEqual(30);
+    }
+
+    const fixedRng = () => 0.25;
+    for (const text of [
+      ...U6_STORY_SKINS.flatMap((s) => [
+        s.formatCombine(4, 5),
+        s.formatAddTo(4, 5),
+        s.formatPlusZero(7),
+        s.formatZeroPlus(7),
+        s.formatEquationCombine(4, 5),
+        s.formatEquationAddTo(4, 5),
+        s.formatEquationPlusZero(7),
+        s.formatEquationZeroPlus(7),
+        s.formatCommutative(3, 6),
+        s.formatMakeTen(6),
+      ]),
+      ...U6_STAGE5_SILLY_TEMPLATES.flatMap((t) => {
+        const b = t.build(fixedRng);
+        return [b.evidenceCaption, b.trueStatement, b.sillyStatement, b.wrongHint];
+      }),
+      ...U6_STAGE5_ORDER_SETS.flatMap((s) => [s.promptText, ...s.steps.map((st) => st.label)]),
+      ...Object.values(EVERYDAY_SHAPE_OBJECTS).flatMap((list) => list.map((o) => o.name)),
+      ...U7_STAGE5_SILLY_TEMPLATES.flatMap((t) => [
+        t.evidenceCaption,
+        t.trueStatement,
+        t.sillyStatement,
+        t.wrongHint,
+      ]),
+      ...U7_STAGE5_ORDER_SETS.flatMap((s) => [s.promptText, ...s.labels]),
+      ...U8_STAGE5_SILLY_TEMPLATES.flatMap((t) => {
+        const b = t.build(fixedRng);
+        return [b.evidenceCaption, b.trueStatement, b.sillyStatement, b.wrongHint];
+      }),
+      ...U8_STAGE5_ORDER_SETS.flatMap((s) => [s.promptText, ...s.steps.map((st) => st.label)]),
+      ...U9_LIFE_SCHEDULE_SKINS.flatMap((s) => [
+        s.stage1Prompt,
+        s.formatStage2('恐龍號', '12 點半'),
+        s.stage3Prompt,
+      ]),
+      ...U9_STAGE5_SILLY_TEMPLATES.flatMap((t) => {
+        const b = t.build(fixedRng);
+        return [b.trueStatement, b.sillyStatement, b.wrongHint];
+      }),
+      ...U9_STAGE5_ORDER_SETS.map((s) => s.promptText),
+    ]) {
+      expect(countChineseChars(text), `Math U6-U9 variety text > 30 Hanzi: ${text}`).toBeLessThanOrEqual(30);
     }
     for (const text of [
       ...STAGE1_CHAR_BANK.flatMap((c) => [c.promptText, c.wrongHint]),
@@ -1002,7 +1090,57 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     );
     expect(convertToZhuyinIvs('驚嘆號和問號')).toBe(`驚嘆號和${String.fromCodePoint(0xe01e1)}問號`);
 
+    // Math U6–U9 Variety Expansion Pack (Part 1) verified IVS checks
+    expect(convertToZhuyinIvs('館長再擺上 3 顆橘蛋')).toBe(
+      `館長${String.fromCodePoint(0xe01e1)}再擺上 3 顆橘蛋`,
+    );
+    expect(convertToZhuyinIvs('合起來多數一顆')).toBe(
+      `合起來多數${String.fromCodePoint(0xe01e1)}一顆`,
+    );
+    expect(convertToZhuyinIvs('全部合起來數')).toBe(
+      `全部合起來數${String.fromCodePoint(0xe01e1)}`,
+    );
+    expect(convertToZhuyinIvs('多數了一張')).toBe(
+      `多數${String.fromCodePoint(0xe01e1)}了一張`,
+    );
+    expect(convertToZhuyinIvs('這張牌說得沒錯喔！')).toBe(
+      `這張牌說得${String.fromCodePoint(0xe01e1)}沒錯喔！`,
+    );
+    expect(convertToZhuyinIvs('像骰子一樣方方正正')).toBe(
+      `像骰子${String.fromCodePoint(0xe01e1)}一樣方方正正`,
+    );
+    expect(convertToZhuyinIvs('圓扣子')).toBe(`圓扣子${String.fromCodePoint(0xe01e1)}`);
+    expect(convertToZhuyinIvs('挑魔術方塊')).toBe(
+      `挑${String.fromCodePoint(0xe01e1)}魔術方塊`,
+    );
+    expect(convertToZhuyinIvs('挑飲料罐')).toBe(`挑${String.fromCodePoint(0xe01e1)}飲料罐`);
+    expect(convertToZhuyinIvs('火山營地撿到 4 顆綠蛋和 5 顆橘蛋')).toBe(
+      `火山營地撿到 4 顆綠蛋和${String.fromCodePoint(0xe01e1)} 5 顆橘蛋`,
+    );
+    expect(convertToZhuyinIvs('像小車輪和亮硬幣一樣的圓形')).toBe(
+      `像小車輪和${String.fromCodePoint(0xe01e1)}亮硬幣一樣的圓形`,
+    );
+    expect(convertToZhuyinIvs('像披薩片和三角飯糰的三角形')).toBe(
+      `像披薩片和${String.fromCodePoint(0xe01e1)}三角飯糰的三角形`,
+    );
+    expect(convertToZhuyinIvs('三角形有 3 條直直的邊和 3 個尖角')).toBe(
+      `三角形有 3 條直直的邊和${String.fromCodePoint(0xe01e1)} 3 個${String.fromCodePoint(0xe01e1)}尖角`,
+    );
+    expect(convertToZhuyinIvs('像方塊餅乾和魔術方塊面的正方形')).toBe(
+      `像方塊餅乾和${String.fromCodePoint(0xe01e1)}魔術方塊面的正方形`,
+    );
+    expect(convertToZhuyinIvs('像故事繪本和門板的長方形')).toBe(
+      `像故事繪本和${String.fromCodePoint(0xe01e1)}門板的長方形`,
+    );
+    expect(convertToZhuyinIvs('短針在 12 和 1 中間，所以是 1 點半。')).toBe(
+      `短針在 12 和${String.fromCodePoint(0xe01e1)} 1 中間，所以是 1 點半。`,
+    );
+    expect(convertToZhuyinIvs('0 加一個數還是那個數。')).toBe(
+      `0 加一個${String.fromCodePoint(0xe01e1)}數還是那個${String.fromCodePoint(0xe01e1)}數。`,
+    );
+
     // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfGenSenRounded-M!)
+    const fixedRng = () => 0.25;
     const sampleAll = [
       '能量精靈形狀道館',
       '摸摸看有沒有平平的面喔！平平的面才疊得穩喔。',
@@ -1060,6 +1198,28 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       '聲音飛到山壁，又彈回來。',
       '山谷回音傳聲筒',
       '開始挑戰！',
+      ...U6_STAGE5_SILLY_TEMPLATES.flatMap((t) => {
+        const b = t.build(fixedRng);
+        return [b.evidenceCaption, b.trueStatement, b.sillyStatement, b.wrongHint];
+      }),
+      ...U6_STAGE5_ORDER_SETS.flatMap((s) => [s.promptText, ...s.steps.map((st) => st.label)]),
+      ...U7_STAGE5_SILLY_TEMPLATES.flatMap((t) => [
+        t.evidenceCaption,
+        t.trueStatement,
+        t.sillyStatement,
+        t.wrongHint,
+      ]),
+      ...U7_STAGE5_ORDER_SETS.flatMap((s) => [s.promptText, ...s.labels]),
+      ...U8_STAGE5_SILLY_TEMPLATES.flatMap((t) => {
+        const b = t.build(fixedRng);
+        return [b.evidenceCaption, b.trueStatement, b.sillyStatement, b.wrongHint];
+      }),
+      ...U8_STAGE5_ORDER_SETS.flatMap((s) => [s.promptText, ...s.steps.map((st) => st.label)]),
+      ...U9_STAGE5_SILLY_TEMPLATES.flatMap((t) => {
+        const b = t.build(fixedRng);
+        return [b.trueStatement, b.sillyStatement, b.wrongHint];
+      }),
+      ...DAILY_ACTIVITY_POOL.flatMap((a) => [a.activityName, a.promptText, a.shortOrderLabel]),
       ...MANDARIN_L01_MISCONCEPTION_GUIDES.map((g) => g.childHint),
       ...MANDARIN_L02_MISCONCEPTION_GUIDES.map((g) => g.childHint),
       ...MANDARIN_L03_MISCONCEPTION_GUIDES.map((g) => g.childHint),

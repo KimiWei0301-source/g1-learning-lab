@@ -2,19 +2,26 @@ import { describe, expect, it } from 'vitest';
 import {
   COLLAGE_BLUEPRINTS,
   derangedShuffle,
+  EVERYDAY_SHAPE_OBJECTS,
   generateStage1Round,
   generateStage2Round,
   generateStage3Round,
   generateStage4Round,
   generateStage5Round,
+  generateU7SillyAssistantChallenge,
+  generateU7ThreeStepOrderChallenge,
+  generateU7TwoQuestionChallenge,
   genPlaneShapeOptions,
   genStage1SolidOptions,
   genStage4ClassifyOptions,
   genStage4CollageCountOptions,
   hasSpiritStraightEdges,
   isSpiritRed,
+  U7_STAGE5_ORDER_SETS,
+  U7_STAGE5_SILLY_TEMPLATES,
 } from '../engine/shapesEngine';
 import { countChineseChars } from '../../../components/zhuyin/polyphoneDict';
+import { clearRecentPool } from '../../../utils/recentQuestionPool';
 
 function createSeededRng(seed: number): () => number {
   let state = seed >>> 0;
@@ -242,5 +249,73 @@ describe('shapesEngine — 100-Round Continuous Random Stress Tests (Stages 1..5
     for (let i = 0; i < 100; i += 1) {
       expect(derangedShuffle(input, rng)).not.toEqual(['x', 'y', 'z']);
     }
+  });
+});
+
+describe('shapesEngine — Variety Expansion & Cooldown Anti-Repetition', () => {
+  it('provides 6-8 everyday objects per 2D shape, >= 8 collage blueprints, 8/8 Silly Assistant zero-repeat, 6/6 Three-Step Order zero-repeat, and 4/4 Two-Question quadrant rotation', () => {
+    clearRecentPool();
+    for (const shape of ['square', 'rectangle', 'triangle', 'circle'] as const) {
+      const objs = EVERYDAY_SHAPE_OBJECTS[shape];
+      expect(objs.length).toBeGreaterThanOrEqual(6);
+      expect(objs.length).toBeLessThanOrEqual(8);
+      for (const obj of objs) {
+        assertGrade1OnlyVocabulary(obj.name);
+        expect(obj.name).not.toContain('對稱軸');
+        expect(obj.name).not.toContain('平行四邊形');
+      }
+    }
+    expect(COLLAGE_BLUEPRINTS.length).toBeGreaterThanOrEqual(8);
+    expect(U7_STAGE5_SILLY_TEMPLATES).toHaveLength(8);
+    expect(U7_STAGE5_ORDER_SETS).toHaveLength(6);
+
+    const rng = createSeededRng(70707);
+
+    // 8 consecutive Silly Assistant plays -> 0 repeats
+    const sillyIds: string[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      const ch = generateU7SillyAssistantChallenge(rng);
+      sillyIds.push(ch.templateId);
+      assertGrade1OnlyVocabulary(ch.evidenceCaption);
+      expect(countChineseChars(ch.evidenceCaption)).toBeLessThanOrEqual(30);
+      for (const card of ch.cards) {
+        assertGrade1OnlyVocabulary(card.statement);
+        expect(countChineseChars(card.statement)).toBeLessThanOrEqual(30);
+        expect(countChineseChars(card.wrongHint)).toBeLessThanOrEqual(30);
+      }
+    }
+    expect(new Set(sillyIds).size).toBe(8);
+
+    // 6 consecutive Three-Step Order plays -> 0 repeats
+    const orderIds: string[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const ch = generateU7ThreeStepOrderChallenge(rng);
+      orderIds.push(ch.setId);
+      assertGrade1OnlyVocabulary(ch.promptText);
+      expect(countChineseChars(ch.promptText)).toBeLessThanOrEqual(30);
+      for (const step of ch.items) {
+        assertGrade1OnlyVocabulary(step.label);
+        expect(countChineseChars(step.label)).toBeLessThanOrEqual(30);
+      }
+    }
+    expect(new Set(orderIds).size).toBe(6);
+
+    // 4 consecutive Two-Question plays -> cycles all 4 quadrants without repeating
+    const targetIds: string[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      const ch = generateU7TwoQuestionChallenge(rng);
+      targetIds.push(ch.targetId);
+    }
+    expect(new Set(targetIds).size).toBe(4);
+
+    // 4 consecutive Stage 4 rounds cover all 8 collage blueprints cleanly
+    const seenBlueprints = new Set<string>();
+    for (let i = 0; i < 4; i += 1) {
+      const round = generateStage4Round(rng);
+      for (const q of round) {
+        if (q.kind === 'collage') seenBlueprints.add(q.blueprint.id);
+      }
+    }
+    expect(seenBlueprints.size).toBe(8);
   });
 });

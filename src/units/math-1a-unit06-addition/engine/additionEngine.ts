@@ -6,6 +6,7 @@
  */
 
 import type { Unit06MisconceptionCode } from '../../../types/learning';
+import { pickWithCooldown } from '../../../utils/recentQuestionPool';
 
 export type Rng = () => number;
 
@@ -61,10 +62,6 @@ function pickRandom<T>(items: readonly T[], rng: Rng): T {
   return items[Math.floor(rng() * items.length)];
 }
 
-function randInt(min: number, max: number, rng: Rng): number {
-  return min + Math.floor(rng() * (max - min + 1));
-}
-
 function assertGrade1Range(n: number): void {
   if (!Number.isInteger(n) || n < 0 || n > 10) {
     throw new Error(`Grade 1 range violation: ${n} outside [0..10]`);
@@ -74,6 +71,112 @@ function assertGrade1Range(n: number): void {
 export function formatEquation(left: number, op: '+' | '-', right: number, result: number): string {
   return `${left} ${op} ${right} = ${result}`;
 }
+
+// ---------------------------------------------------------------------------
+// 6 Dinosaur-Egg Story Skins for Stages 1–4 (all prompts strictly <= 30 Hanzi)
+// ---------------------------------------------------------------------------
+
+export interface U6StorySkin {
+  id: string;
+  themeLabel: string;
+  formatCombine: (a: number, b: number) => string;
+  formatAddTo: (a: number, b: number) => string;
+  formatPlusZero: (a: number) => string;
+  formatZeroPlus: (b: number) => string;
+  formatEquationCombine: (a: number, b: number) => string;
+  formatEquationAddTo: (a: number, b: number) => string;
+  formatEquationPlusZero: (a: number) => string;
+  formatEquationZeroPlus: (b: number) => string;
+  formatCommutative: (a: number, b: number) => string;
+  formatMakeTen: (initial: number) => string;
+}
+
+export const U6_STORY_SKINS: readonly U6StorySkin[] = [
+  {
+    id: 'rex-trike',
+    themeLabel: '暴龍蛋與三角龍蛋',
+    formatCombine: (a, b) => `暴龍綠蛋 ${a} 顆、三角龍橘蛋 ${b} 顆，合起來共幾顆？`,
+    formatAddTo: (a, b) => `暴龍巢有 ${a} 顆蛋，又生了 ${b} 顆橘蛋，現在幾顆？`,
+    formatPlusZero: (a) => `暴龍巢有 ${a} 顆蛋，沒有再生新蛋，現在有幾顆？`,
+    formatZeroPlus: (b) => `暴龍空巢 0 顆蛋，媽媽生了 ${b} 顆，現在有幾顆？`,
+    formatEquationCombine: (a, b) => `暴龍綠蛋 ${a} 顆、三角龍橘蛋 ${b} 顆，怎麼列式？`,
+    formatEquationAddTo: (a, b) => `暴龍巢原有 ${a} 顆蛋，又生了 ${b} 顆，怎麼列式？`,
+    formatEquationPlusZero: (a) => `暴龍巢有 ${a} 顆蛋，又生 0 顆，哪條算式才對？`,
+    formatEquationZeroPlus: (b) => `暴龍空巢 0 顆蛋，生下 ${b} 顆，哪條算式才對？`,
+    formatCommutative: (a, b) => `哪張暴龍蛋卡合起來跟 ${a} + ${b} 一樣多？`,
+    formatMakeTen: (initial) => `暴龍巢已有 ${initial} 顆蛋，再補幾顆剛好滿 10 格？`,
+  },
+  {
+    id: 'stego-ptero',
+    themeLabel: '劍龍與翼龍保育巢',
+    formatCombine: (a, b) => `劍龍巢 ${a} 顆綠蛋、翼龍巢 ${b} 顆橘蛋，共幾顆？`,
+    formatAddTo: (a, b) => `保育巢原有 ${a} 顆蛋，翼龍又放進 ${b} 顆，現在幾顆？`,
+    formatPlusZero: (a) => `保育巢有 ${a} 顆蛋，今天多出 0 顆，現在有幾顆？`,
+    formatZeroPlus: (b) => `保育空巢 0 顆蛋，劍龍放進 ${b} 顆，現在有幾顆？`,
+    formatEquationCombine: (a, b) => `劍龍綠蛋 ${a} 顆、翼龍橘蛋 ${b} 顆合起來，怎麼列式？`,
+    formatEquationAddTo: (a, b) => `保育巢原有 ${a} 顆蛋，又放進 ${b} 顆，怎麼列式？`,
+    formatEquationPlusZero: (a) => `保育巢有 ${a} 顆蛋，又進 0 顆，哪條算式才對？`,
+    formatEquationZeroPlus: (b) => `保育空巢 0 顆蛋，放進 ${b} 顆，哪條算式才對？`,
+    formatCommutative: (a, b) => `哪張保育巢蛋卡跟 ${a} + ${b} 合起來一樣多？`,
+    formatMakeTen: (initial) => `保育巢已有 ${initial} 顆蛋，還差幾顆才滿 10 格？`,
+  },
+  {
+    id: 'volcano-camp',
+    themeLabel: '火山營地撿蛋',
+    formatCombine: (a, b) => `火山營地撿到 ${a} 顆綠蛋和 ${b} 顆橘蛋，共幾顆？`,
+    formatAddTo: (a, b) => `營地籃有 ${a} 顆蛋，小隊又撿到 ${b} 顆，現在幾顆？`,
+    formatPlusZero: (a) => `營地籃有 ${a} 顆蛋，後來沒再撿到，現在有幾顆？`,
+    formatZeroPlus: (b) => `空蛋籃原本 0 顆，在火山撿到 ${b} 顆，現在幾顆？`,
+    formatEquationCombine: (a, b) => `火山撿到綠蛋 ${a} 顆、橘蛋 ${b} 顆，怎麼列算式？`,
+    formatEquationAddTo: (a, b) => `營地原有 ${a} 顆蛋，又撿回 ${b} 顆，怎麼列算式？`,
+    formatEquationPlusZero: (a) => `營地有 ${a} 顆蛋，又撿 0 顆，哪條算式才對？`,
+    formatEquationZeroPlus: (b) => `空蛋籃 0 顆蛋，撿進 ${b} 顆，哪條算式才對？`,
+    formatCommutative: (a, b) => `營地哪一張蛋卡跟 ${a} + ${b} 合起來一樣多？`,
+    formatMakeTen: (initial) => `營地蛋箱已有 ${initial} 顆蛋，再放幾顆滿 10 格？`,
+  },
+  {
+    id: 'dino-museum',
+    themeLabel: '恐龍博物館展示蛋',
+    formatCombine: (a, b) => `恐龍館展示 ${a} 顆綠蛋、${b} 顆橘蛋，共有幾顆？`,
+    formatAddTo: (a, b) => `展示櫃原有 ${a} 顆蛋，館長又擺進 ${b} 顆，現在幾顆？`,
+    formatPlusZero: (a) => `展示櫃有 ${a} 顆蛋，今天新增 0 顆，現在有幾顆？`,
+    formatZeroPlus: (b) => `空展示櫃 0 顆蛋，剛擺上 ${b} 顆，現在有幾顆？`,
+    formatEquationCombine: (a, b) => `展示綠蛋 ${a} 顆、橘蛋 ${b} 顆合起來，怎麼列式？`,
+    formatEquationAddTo: (a, b) => `展示櫃有 ${a} 顆蛋，又擺上 ${b} 顆，怎麼列式？`,
+    formatEquationPlusZero: (a) => `展示櫃有 ${a} 顆蛋，又擺 0 顆，哪條算式才對？`,
+    formatEquationZeroPlus: (b) => `空櫃原本 0 顆蛋，擺上 ${b} 顆，哪條算式才對？`,
+    formatCommutative: (a, b) => `哪張展示蛋卡合起來跟 ${a} + ${b} 一樣多？`,
+    formatMakeTen: (initial) => `展示盒已有 ${initial} 顆蛋，再擺幾顆剛好滿 10 格？`,
+  },
+  {
+    id: 'baby-easter',
+    themeLabel: '小恐龍找彩蛋',
+    formatCombine: (a, b) => `小恐龍找到 ${a} 顆綠彩蛋、${b} 顆橘彩蛋，共幾顆？`,
+    formatAddTo: (a, b) => `小恐龍已有 ${a} 顆彩蛋，又找到 ${b} 顆，共有幾顆？`,
+    formatPlusZero: (a) => `小恐龍有 ${a} 顆彩蛋，後來找 0 顆，現在有幾顆？`,
+    formatZeroPlus: (b) => `小恐龍原本 0 顆彩蛋，剛找到 ${b} 顆，現在幾顆？`,
+    formatEquationCombine: (a, b) => `綠彩蛋 ${a} 顆、橘彩蛋 ${b} 顆合起來，怎麼列式？`,
+    formatEquationAddTo: (a, b) => `原有 ${a} 顆彩蛋，又找到 ${b} 顆，怎麼列算式？`,
+    formatEquationPlusZero: (a) => `原有 ${a} 顆彩蛋，又找 0 顆，哪條算式才對？`,
+    formatEquationZeroPlus: (b) => `空袋原本 0 顆彩蛋，找到 ${b} 顆，哪條算式才對？`,
+    formatCommutative: (a, b) => `哪一張彩蛋卡合起來跟 ${a} + ${b} 一樣多？`,
+    formatMakeTen: (initial) => `彩蛋盒已有 ${initial} 顆，再找幾顆剛好滿 10 格？`,
+  },
+  {
+    id: 'nest-rollcall',
+    themeLabel: '蛋巢點名',
+    formatCombine: (a, b) => `蛋巢點名：綠蛋 ${a} 顆、橘蛋 ${b} 顆，合計幾顆？`,
+    formatAddTo: (a, b) => `巢裡原本 ${a} 顆蛋，恐龍媽媽又生 ${b} 顆，現在幾顆？`,
+    formatPlusZero: (a) => `巢裡有 ${a} 顆蛋，沒有再生新蛋，現在有幾顆？`,
+    formatZeroPlus: (b) => `空巢原本 0 顆蛋，恐龍媽媽生了 ${b} 顆，現在幾顆？`,
+    formatEquationCombine: (a, b) => `綠蛋 ${a} 顆、橘蛋 ${b} 顆合起來，怎麼列式？`,
+    formatEquationAddTo: (a, b) => `原本有 ${a} 顆蛋，又生了 ${b} 顆，怎麼列式？`,
+    formatEquationPlusZero: (a) => `巢裡有 ${a} 顆蛋，又生了 0 顆，哪條算式才對？`,
+    formatEquationZeroPlus: (b) => `空巢原本 0 顆蛋，生下 ${b} 顆，哪條算式才對？`,
+    formatCommutative: (a, b) => `哪一張卡合起來跟 ${a} + ${b} 一樣多？`,
+    formatMakeTen: (initial) => `巢裡已有 ${initial} 顆蛋，再補幾顆剛好滿 10 格？`,
+  },
+] as const;
 
 // ---------------------------------------------------------------------------
 // Stage 1: 【雙色恐龍蛋合起來】 — Combining addition within 10 (45/45 verified)
@@ -176,9 +279,28 @@ const SUM_SMALL_PAIRS: ReadonlyArray<[number, number]> = (() => {
 
 export function generateStage1Round(rng: Rng = Math.random): Stage1CombineQuestion[] {
   // Guaranteed coverage: 1 sum=10 + 1 sum in [6..9] + 2 distinct sums in [2..5]
-  const tenPair = pickRandom(SUM_TEN_PAIRS, rng);
-  const crossPair = pickRandom(SUM_CROSS_FIVE_PAIRS, rng);
-  const smallPairs = shuffleArray(SUM_SMALL_PAIRS, rng).slice(0, 2);
+  const [tenPair] = pickWithCooldown(
+    'u6-s1-ten-pairs',
+    SUM_TEN_PAIRS,
+    1,
+    ([a, b]) => `${a}+${b}`,
+    rng,
+  );
+  const [crossPair] = pickWithCooldown(
+    'u6-s1-cross-pairs',
+    SUM_CROSS_FIVE_PAIRS,
+    1,
+    ([a, b]) => `${a}+${b}`,
+    rng,
+  );
+  const smallPairs = pickWithCooldown(
+    'u6-s1-small-pairs',
+    SUM_SMALL_PAIRS,
+    2,
+    ([a, b]) => `${a}+${b}`,
+    rng,
+  );
+  const skins = pickWithCooldown('u6-s1-skins', U6_STORY_SKINS, 4, (s) => s.id, rng);
 
   const allPairs = shuffleArray([tenPair, crossPair, smallPairs[0], smallPairs[1]], rng);
 
@@ -187,7 +309,7 @@ export function generateStage1Round(rng: Rng = Math.random): Stage1CombineQuesti
     greenCount: a,
     orangeCount: b,
     sum: a + b,
-    promptText: `綠蛋有 ${a} 顆，橘蛋有 ${b} 顆，合起來共幾顆？`,
+    promptText: skins[idx].formatCombine(a, b),
     options: genStage1CombineOptions(a, b, rng),
   }));
 }
@@ -205,6 +327,24 @@ export interface Stage2AddToQuestion {
   promptText: string;
   options: readonly U6NumericOption[];
 }
+
+const ALL_STAGE2_GENERAL_PAIRS: ReadonlyArray<[number, number]> = (() => {
+  const list: Array<[number, number]> = [];
+  for (let a = 1; a <= 8; a += 1) {
+    for (let b = 1; b <= 10 - a; b += 1) {
+      list.push([a, b]);
+    }
+  }
+  return list;
+})();
+
+const ALL_STAGE2_ZERO_PAIRS: ReadonlyArray<[number, number]> = (() => {
+  const list: Array<[number, number]> = [];
+  for (let n = 2; n <= 9; n += 1) {
+    list.push([n, 0], [0, n]);
+  }
+  return list;
+})();
 
 /**
  * Verified 16/16 zero-boundary (a+0, 0+b for 2..9) + 45/45 general add-to option generator.
@@ -256,34 +396,35 @@ export function genStage2AddToOptions(
 
 export function generateStage2Round(rng: Rng = Math.random): Stage2AddToQuestion[] {
   // 3 general add-to (a>=1, b>=1, a+b<=10) + 1 zero-boundary (a+0 or 0+b, 2..9)
-  const usedKeys = new Set<string>();
-  const generals: Array<{ a: number; b: number; isZeroBoundary: boolean }> = [];
-  while (generals.length < 3) {
-    const a = randInt(1, 8, rng);
-    const b = randInt(1, 10 - a, rng);
-    const key = `${a}-${b}`;
-    if (!usedKeys.has(key)) {
-      usedKeys.add(key);
-      generals.push({ a, b, isZeroBoundary: false });
-    }
-  }
+  const generals = pickWithCooldown(
+    'u6-s2-general-pairs',
+    ALL_STAGE2_GENERAL_PAIRS,
+    3,
+    ([a, b]) => `${a}+${b}`,
+    rng,
+  ).map(([a, b]) => ({ a, b, isZeroBoundary: false }));
 
-  const zeroN = randInt(2, 9, rng);
-  const zeroItem =
-    rng() < 0.5
-      ? { a: zeroN, b: 0, isZeroBoundary: true }
-      : { a: 0, b: zeroN, isZeroBoundary: true };
+  const [[zeroA, zeroB]] = pickWithCooldown(
+    'u6-s2-zero-pairs',
+    ALL_STAGE2_ZERO_PAIRS,
+    1,
+    ([a, b]) => `${a}+${b}`,
+    rng,
+  );
+  const zeroItem = { a: zeroA, b: zeroB, isZeroBoundary: true };
 
+  const skins = pickWithCooldown('u6-s2-skins', U6_STORY_SKINS, 4, (s) => s.id, rng);
   const allItems = shuffleArray([...generals, zeroItem], rng);
 
   return allItems.map((item, idx) => {
+    const skin = skins[idx];
     let promptText: string;
     if (item.b === 0) {
-      promptText = `巢裡有 ${item.a} 顆蛋，沒有再生新蛋，現在有幾顆？`;
+      promptText = skin.formatPlusZero(item.a);
     } else if (item.a === 0) {
-      promptText = `空巢原本 0 顆蛋，恐龍媽媽生了 ${item.b} 顆，現在有幾顆？`;
+      promptText = skin.formatZeroPlus(item.b);
     } else {
-      promptText = `巢裡有 ${item.a} 顆蛋，恐龍媽媽又生了 ${item.b} 顆，現在有幾顆？`;
+      promptText = skin.formatAddTo(item.a, item.b);
     }
 
     return {
@@ -313,6 +454,18 @@ export interface Stage3AddEquationQuestion {
   promptText: string;
   options: readonly U6EquationOption[];
 }
+
+const ZERO_OPERANDS = [2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+const STAGE3_GENERAL_PAIRS: ReadonlyArray<[number, number]> = (() => {
+  const list: Array<[number, number]> = [];
+  for (let a = 1; a <= 7; a += 1) {
+    for (let b = 1; b <= 10 - a; b += 1) {
+      list.push([a, b]);
+    }
+  }
+  return list;
+})();
 
 /**
  * Verified 61/61 mutually-exclusive equation option generator:
@@ -452,15 +605,23 @@ export function genStage3EquationOptions(
 }
 
 export function generateStage3Round(rng: Rng = Math.random): Stage3AddEquationQuestion[] {
-  const plusZeroA = randInt(2, 9, rng);
-  let zeroPlusB = randInt(2, 9, rng);
-  if (zeroPlusB === plusZeroA) zeroPlusB = plusZeroA === 9 ? 2 : plusZeroA + 1;
+  const [plusZeroA, zeroPlusB] = pickWithCooldown(
+    'u6-s3-zero-nums',
+    ZERO_OPERANDS,
+    2,
+    (n) => String(n),
+    rng,
+  );
 
-  const combineA = randInt(1, 7, rng);
-  const combineB = randInt(1, 10 - combineA, rng);
+  const [[combineA, combineB], [addToA, addToB]] = pickWithCooldown(
+    'u6-s3-general-pairs',
+    STAGE3_GENERAL_PAIRS,
+    2,
+    ([a, b]) => `${a}+${b}`,
+    rng,
+  );
 
-  const addToA = randInt(1, 7, rng);
-  const addToB = randInt(1, 10 - addToA, rng);
+  const skins = pickWithCooldown('u6-s3-skins', U6_STORY_SKINS, 4, (s) => s.id, rng);
 
   const raw: Stage3AddEquationQuestion[] = [
     {
@@ -469,7 +630,7 @@ export function generateStage3Round(rng: Rng = Math.random): Stage3AddEquationQu
       left: plusZeroA,
       right: 0,
       sum: plusZeroA,
-      promptText: `巢裡有 ${plusZeroA} 顆蛋，又生了 0 顆，哪條算式才對？`,
+      promptText: skins[0].formatEquationPlusZero(plusZeroA),
       options: genStage3EquationOptions(plusZeroA, 0, rng),
     },
     {
@@ -478,7 +639,7 @@ export function generateStage3Round(rng: Rng = Math.random): Stage3AddEquationQu
       left: 0,
       right: zeroPlusB,
       sum: zeroPlusB,
-      promptText: `空巢原本 0 顆蛋，生下 ${zeroPlusB} 顆，哪條算式才對？`,
+      promptText: skins[1].formatEquationZeroPlus(zeroPlusB),
       options: genStage3EquationOptions(0, zeroPlusB, rng),
     },
     {
@@ -487,7 +648,7 @@ export function generateStage3Round(rng: Rng = Math.random): Stage3AddEquationQu
       left: combineA,
       right: combineB,
       sum: combineA + combineB,
-      promptText: `綠蛋 ${combineA} 顆、橘蛋 ${combineB} 顆合起來，怎麼列式？`,
+      promptText: skins[2].formatEquationCombine(combineA, combineB),
       options: genStage3EquationOptions(combineA, combineB, rng),
     },
     {
@@ -496,7 +657,7 @@ export function generateStage3Round(rng: Rng = Math.random): Stage3AddEquationQu
       left: addToA,
       right: addToB,
       sum: addToA + addToB,
-      promptText: `原本有 ${addToA} 顆蛋，又生了 ${addToB} 顆，怎麼列式？`,
+      promptText: skins[3].formatEquationAddTo(addToA, addToB),
       options: genStage3EquationOptions(addToA, addToB, rng),
     },
   ];
@@ -662,9 +823,24 @@ const ALL_COMMUTATIVE_PAIRS: ReadonlyArray<[number, number]> = (() => {
   return list;
 })();
 
+const MAKE_TEN_INITIALS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
 export function generateStage4Round(rng: Rng = Math.random): Stage4AddQuestion[] {
-  const commPairs = shuffleArray(ALL_COMMUTATIVE_PAIRS, rng).slice(0, 2);
-  const tenInitials = shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9], rng).slice(0, 2);
+  const commPairs = pickWithCooldown(
+    'u6-s4-comm-pairs',
+    ALL_COMMUTATIVE_PAIRS,
+    2,
+    ([a, b]) => `${a}+${b}`,
+    rng,
+  );
+  const tenInitials = pickWithCooldown(
+    'u6-s4-ten-initials',
+    MAKE_TEN_INITIALS,
+    2,
+    (n) => String(n),
+    rng,
+  );
+  const skins = pickWithCooldown('u6-s4-skins', U6_STORY_SKINS, 4, (s) => s.id, rng);
 
   const canonical: Stage4AddQuestion[] = [
     {
@@ -673,7 +849,7 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4AddQuestion[]
       left: commPairs[0][0],
       right: commPairs[0][1],
       sum: commPairs[0][0] + commPairs[0][1],
-      promptText: `哪一張卡合起來跟 ${commPairs[0][0]} + ${commPairs[0][1]} 一樣多？`,
+      promptText: skins[0].formatCommutative(commPairs[0][0], commPairs[0][1]),
       options: genStage4CommutativeOptions(commPairs[0][0], commPairs[0][1], rng),
     },
     {
@@ -682,7 +858,7 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4AddQuestion[]
       left: commPairs[1][0],
       right: commPairs[1][1],
       sum: commPairs[1][0] + commPairs[1][1],
-      promptText: `哪一張卡合起來跟 ${commPairs[1][0]} + ${commPairs[1][1]} 一樣多？`,
+      promptText: skins[1].formatCommutative(commPairs[1][0], commPairs[1][1]),
       options: genStage4CommutativeOptions(commPairs[1][0], commPairs[1][1], rng),
     },
     {
@@ -690,7 +866,7 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4AddQuestion[]
       kind: 'make-ten',
       initialCount: tenInitials[0],
       needCount: 10 - tenInitials[0],
-      promptText: `巢裡已有 ${tenInitials[0]} 顆蛋，再補幾顆剛好滿 10 格？`,
+      promptText: skins[2].formatMakeTen(tenInitials[0]),
       options: genStage4MakeTenOptions(tenInitials[0], rng),
     },
     {
@@ -698,7 +874,7 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4AddQuestion[]
       kind: 'make-ten',
       initialCount: tenInitials[1],
       needCount: 10 - tenInitials[1],
-      promptText: `巢裡已有 ${tenInitials[1]} 顆蛋，再補幾顆剛好滿 10 格？`,
+      promptText: skins[3].formatMakeTen(tenInitials[1]),
       options: genStage4MakeTenOptions(tenInitials[1], rng),
     },
   ];
@@ -740,8 +916,9 @@ export interface U6SillyCard {
 export interface U6SillyAssistantChallenge {
   kind: 'silly-assistant';
   id: string;
+  templateId: string;
   promptText: string;
-  visualKind: 'plus-zero' | 'commutative' | 'add-to' | 'make-ten';
+  visualKind: 'plus-zero' | 'zero-plus' | 'combine' | 'add-to' | 'commutative' | 'make-ten';
   leftCount: number;
   rightCount: number;
   evidenceCaption: string;
@@ -758,6 +935,7 @@ export interface U6StoryStep {
 export interface U6ThreeStepOrderChallenge {
   kind: 'three-step-order';
   id: string;
+  setId: string;
   promptText: string;
   items: readonly [U6StoryStep, U6StoryStep, U6StoryStep];
 }
@@ -775,7 +953,21 @@ export function areDinoOperandsEqual(c: DinoNestCandidate): boolean {
   return c.left === c.right;
 }
 
-const NEST_NAMES = ['暴龍蛋窩', '三角龍蛋窩', '劍龍蛋窩', '翼龍蛋窩'] as const;
+const NEST_NAMES = [
+  '暴龍蛋窩',
+  '三角龍蛋窩',
+  '劍龍蛋窩',
+  '翼龍蛋窩',
+  '雷龍蛋窩',
+  '甲龍蛋窩',
+] as const;
+
+const U6_QUADRANTS: readonly DinoNestCandidate['quadrant'][] = [
+  'low-same',
+  'low-diff',
+  'high-same',
+  'high-diff',
+] as const;
 
 const LOW_SAME_POOL: ReadonlyArray<[number, number]> = [
   [1, 1],
@@ -819,11 +1011,35 @@ const HIGH_DIFF_POOL: ReadonlyArray<[number, number]> = [
 ];
 
 export function generateU6TwoQuestionChallenge(rng: Rng = Math.random): U6TwoQuestionChallenge {
-  const names = shuffleArray(NEST_NAMES, rng);
-  const [ls1, ls2] = pickRandom(LOW_SAME_POOL, rng);
-  const [ld1, ld2] = pickRandom(LOW_DIFF_POOL, rng);
-  const [hs1, hs2] = pickRandom(HIGH_SAME_POOL, rng);
-  const [hd1, hd2] = pickRandom(HIGH_DIFF_POOL, rng);
+  const names = pickWithCooldown('u6-s5-2q-names', NEST_NAMES, 4, (n) => n, rng);
+  const [[ls1, ls2]] = pickWithCooldown(
+    'u6-s5-2q-ls',
+    LOW_SAME_POOL,
+    1,
+    ([a, b]) => `${a}+${b}`,
+    rng,
+  );
+  const [[ld1, ld2]] = pickWithCooldown(
+    'u6-s5-2q-ld',
+    LOW_DIFF_POOL,
+    1,
+    ([a, b]) => `${a}+${b}`,
+    rng,
+  );
+  const [[hs1, hs2]] = pickWithCooldown(
+    'u6-s5-2q-hs',
+    HIGH_SAME_POOL,
+    1,
+    ([a, b]) => `${a}+${b}`,
+    rng,
+  );
+  const [[hd1, hd2]] = pickWithCooldown(
+    'u6-s5-2q-hd',
+    HIGH_DIFF_POOL,
+    1,
+    ([a, b]) => `${a}+${b}`,
+    rng,
+  );
 
   const raw: DinoNestCandidate[] = [
     {
@@ -865,7 +1081,8 @@ export function generateU6TwoQuestionChallenge(rng: Rng = Math.random): U6TwoQue
   ];
 
   const candidates = shuffleArray(raw, rng);
-  const target = pickRandom(candidates, rng);
+  const [targetQuadrant] = pickWithCooldown('u6-s5-2q-target', U6_QUADRANTS, 1, (q) => q, rng);
+  const target = candidates.find((c) => c.quadrant === targetQuadrant) ?? candidates[0];
 
   return {
     kind: 'two-question-guess',
@@ -876,160 +1093,329 @@ export function generateU6TwoQuestionChallenge(rng: Rng = Math.random): U6TwoQue
   };
 }
 
+export interface U6SillyTemplateSpec {
+  id: string;
+  build: (rng: Rng) => {
+    visualKind: U6SillyAssistantChallenge['visualKind'];
+    leftCount: number;
+    rightCount: number;
+    evidenceCaption: string;
+    trueStatement: string;
+    sillyStatement: string;
+    misconception: Unit06MisconceptionCode;
+    wrongHint: string;
+  };
+}
+
+/** 8 distinct Grade-1 Addition misconception templates (cooldown guarantees 8 consecutive plays with 0 repeats). */
+export const U6_STAGE5_SILLY_TEMPLATES: readonly U6SillyTemplateSpec[] = [
+  {
+    id: 'u6-silly-plus-zero',
+    build: (rng) => {
+      const a = pickRandom([3, 4, 5, 6, 7, 8, 9] as const, rng);
+      return {
+        visualKind: 'plus-zero',
+        leftCount: a,
+        rightCount: 0,
+        evidenceCaption: `原有 ${a} 顆蛋，又生 0 顆`,
+        trueStatement: `沒有多出新蛋，算 ${a} + 0 = ${a}`,
+        sillyStatement: `加 0 會變 0，算 ${a} + 0 = 0`,
+        misconception: 'add_zero_trap',
+        wrongHint: '這張牌說得對喔！加 0 數量不會變少。',
+      };
+    },
+  },
+  {
+    id: 'u6-silly-commutative',
+    build: (rng) => {
+      const [a, b] = pickRandom(
+        [
+          [3, 4],
+          [2, 5],
+          [3, 6],
+          [2, 7],
+          [4, 5],
+        ] as const,
+        rng,
+      );
+      return {
+        visualKind: 'commutative',
+        leftCount: a,
+        rightCount: b,
+        evidenceCaption: `左巢 ${a} 綠 ${b} 橘，右巢 ${b} 綠 ${a} 橘`,
+        trueStatement: `${a} + ${b} 和 ${b} + ${a} 合起來一樣多`,
+        sillyStatement: `換順序後 ${a} + ${b} 和 ${b} + ${a} 不一樣多`,
+        misconception: 'commutative_confusion',
+        wrongHint: '這張牌說得對喔！交換順序總數都一樣多。',
+      };
+    },
+  },
+  {
+    id: 'u6-silly-op-swap',
+    build: (rng) => {
+      const [a, b] = pickRandom(
+        [
+          [4, 3],
+          [5, 2],
+          [6, 3],
+          [5, 4],
+          [7, 2],
+        ] as const,
+        rng,
+      );
+      return {
+        visualKind: 'add-to',
+        leftCount: a,
+        rightCount: b,
+        evidenceCaption: `原本 ${a} 顆蛋，又生了 ${b} 顆`,
+        trueStatement: `蛋變多了要用加，算 ${a} + ${b} = ${a + b}`,
+        sillyStatement: `又生新蛋用減法，算 ${a} - ${b} = ${a - b}`,
+        misconception: 'add_used_sub',
+        wrongHint: '這張牌說得對喔！合起來變多要用加法。',
+      };
+    },
+  },
+  {
+    id: 'u6-silly-make-ten',
+    build: (rng) => {
+      const a = pickRandom([4, 5, 6, 7, 8] as const, rng);
+      const need = 10 - a;
+      const wrongNeed = need + 1;
+      return {
+        visualKind: 'make-ten',
+        leftCount: a,
+        rightCount: need,
+        evidenceCaption: `十格陣已有 ${a} 顆蛋，要補滿 10 格`,
+        trueStatement: `已有 ${a} 顆蛋，再放 ${need} 顆剛好滿 10 格`,
+        sillyStatement: `已有 ${a} 顆蛋，再放 ${wrongNeed} 顆剛好滿 10 格`,
+        misconception: 'make_ten_gap_error',
+        wrongHint: '這張牌說得對喔！數數看十格陣還差幾格。',
+      };
+    },
+  },
+  {
+    id: 'u6-silly-count-over',
+    build: (rng) => {
+      const [a, b] = pickRandom(
+        [
+          [4, 3],
+          [5, 3],
+          [6, 2],
+          [3, 5],
+          [5, 4],
+        ] as const,
+        rng,
+      );
+      const sum = a + b;
+      return {
+        visualKind: 'combine',
+        leftCount: a,
+        rightCount: b,
+        evidenceCaption: `暴龍綠蛋 ${a} 顆、三角龍橘蛋 ${b} 顆`,
+        trueStatement: `數一數合起來，${a} + ${b} = ${sum} 顆`,
+        sillyStatement: `合起來多數一顆，算 ${a} + ${b} = ${sum + 1} 顆`,
+        misconception: 'ten_frame_count_error',
+        wrongHint: '這張牌說得對喔！看十格陣再慢慢數一次。',
+      };
+    },
+  },
+  {
+    id: 'u6-silly-count-under',
+    build: (rng) => {
+      const [a, b] = pickRandom(
+        [
+          [5, 3],
+          [6, 3],
+          [4, 4],
+          [5, 5],
+          [6, 4],
+        ] as const,
+        rng,
+      );
+      const sum = a + b;
+      return {
+        visualKind: 'add-to',
+        leftCount: a,
+        rightCount: b,
+        evidenceCaption: `火山營地原有 ${a} 顆蛋，又撿 ${b} 顆`,
+        trueStatement: `全部合起來數，${a} + ${b} = ${sum} 顆`,
+        sillyStatement: `漏數一顆了，算 ${a} + ${b} = ${sum - 1} 顆`,
+        misconception: 'ten_frame_count_error',
+        wrongHint: '這張牌說得對喔！從 5 接著往後數最準。',
+      };
+    },
+  },
+  {
+    id: 'u6-silly-zero-plus',
+    build: (rng) => {
+      const b = pickRandom([3, 4, 5, 6, 7, 8, 9] as const, rng);
+      return {
+        visualKind: 'zero-plus',
+        leftCount: 0,
+        rightCount: b,
+        evidenceCaption: `空巢原本 0 顆蛋，剛生下 ${b} 顆`,
+        trueStatement: `空巢生下新蛋，算 0 + ${b} = ${b}`,
+        sillyStatement: `前面有 0 就變 0，算 0 + ${b} = 0`,
+        misconception: 'add_zero_trap',
+        wrongHint: '這張牌說得對喔！0 加一個數還是那個數。',
+      };
+    },
+  },
+  {
+    id: 'u6-silly-full-ten-cap',
+    build: (rng) => {
+      const a = pickRandom([5, 6, 7] as const, rng);
+      const need = 10 - a;
+      const tooMany = need + 2;
+      return {
+        visualKind: 'make-ten',
+        leftCount: a,
+        rightCount: need,
+        evidenceCaption: `十格陣已有 ${a} 顆蛋，想再放 ${tooMany} 顆`,
+        trueStatement: `空格只剩 ${need} 格，放 ${tooMany} 顆會超出滿巢`,
+        sillyStatement: `十格陣還有空格，放 ${tooMany} 顆剛好滿 10 格`,
+        misconception: 'make_ten_gap_error',
+        wrongHint: '這張牌說得對喔！十格陣最多只能放 10 顆。',
+      };
+    },
+  },
+] as const;
+
 export function generateU6SillyAssistantChallenge(
   rng: Rng = Math.random,
 ): U6SillyAssistantChallenge {
-  const templateIdx = Math.floor(rng() * 4);
-  let visualKind: U6SillyAssistantChallenge['visualKind'];
-  let leftCount: number;
-  let rightCount: number;
-  let evidenceCaption: string;
-  let trueStatement: string;
-  let sillyStatement: string;
-  let misconception: Unit06MisconceptionCode;
-  let wrongHint: string;
-
-  if (templateIdx === 0) {
-    const a = randInt(3, 9, rng);
-    visualKind = 'plus-zero';
-    leftCount = a;
-    rightCount = 0;
-    evidenceCaption = `原有 ${a} 顆蛋，又生 0 顆`;
-    trueStatement = `沒有多出新蛋，算 ${a} + 0 = ${a}`;
-    sillyStatement = `加 0 會變 0，算 ${a} + 0 = 0`;
-    misconception = 'add_zero_trap';
-    wrongHint = '這張牌說得對喔！加 0 數量不會變少。';
-  } else if (templateIdx === 1) {
-    const [a, b] = pickRandom(
-      [
-        [3, 4],
-        [2, 5],
-        [3, 6],
-        [2, 7],
-        [4, 5],
-      ] as const,
-      rng,
-    );
-    visualKind = 'commutative';
-    leftCount = a;
-    rightCount = b;
-    evidenceCaption = `左巢 ${a} 綠 ${b} 橘，右巢 ${b} 綠 ${a} 橘`;
-    trueStatement = `${a} + ${b} 和 ${b} + ${a} 合起來一樣多`;
-    sillyStatement = `換順序後 ${a} + ${b} 和 ${b} + ${a} 不一樣多`;
-    misconception = 'commutative_confusion';
-    wrongHint = '這張牌說得對喔！交換順序總數都一樣多。';
-  } else if (templateIdx === 2) {
-    const [a, b] = pickRandom(
-      [
-        [4, 3],
-        [5, 2],
-        [6, 3],
-        [5, 4],
-        [7, 2],
-      ] as const,
-      rng,
-    );
-    visualKind = 'add-to';
-    leftCount = a;
-    rightCount = b;
-    evidenceCaption = `原本 ${a} 顆蛋，又生了 ${b} 顆`;
-    trueStatement = `蛋變多了要用加，算 ${a} + ${b} = ${a + b}`;
-    sillyStatement = `又生新蛋用減法，算 ${a} - ${b} = ${a - b}`;
-    misconception = 'add_used_sub';
-    wrongHint = '這張牌說得對喔！合起來變多要用加法。';
-  } else {
-    const a = randInt(4, 8, rng);
-    const need = 10 - a;
-    const wrongNeed = need + 1;
-    visualKind = 'make-ten';
-    leftCount = a;
-    rightCount = need;
-    evidenceCaption = `十格陣已有 ${a} 顆蛋，要補滿 10 格`;
-    trueStatement = `已有 ${a} 顆蛋，再放 ${need} 顆剛好滿 10 格`;
-    sillyStatement = `已有 ${a} 顆蛋，再放 ${wrongNeed} 顆剛好滿 10 格`;
-    misconception = 'make_ten_gap_error';
-    wrongHint = '這張牌說得對喔！數數看十格陣還差幾格。';
-  }
+  const [template] = pickWithCooldown(
+    'u6-s5-silly',
+    U6_STAGE5_SILLY_TEMPLATES,
+    1,
+    (t) => t.id,
+    rng,
+  );
+  const built = template.build(rng);
 
   const sillyFirst = rng() < 0.5;
   const first = sillyFirst
-    ? { statement: sillyStatement, isSilly: true }
-    : { statement: trueStatement, isSilly: false };
+    ? { statement: built.sillyStatement, isSilly: true }
+    : { statement: built.trueStatement, isSilly: false };
   const second = sillyFirst
-    ? { statement: trueStatement, isSilly: false }
-    : { statement: sillyStatement, isSilly: true };
+    ? { statement: built.trueStatement, isSilly: false }
+    : { statement: built.sillyStatement, isSilly: true };
 
   return {
     kind: 'silly-assistant',
-    id: `u6-s5-silly-${templateIdx}-${leftCount}-${rightCount}`,
+    id: `u6-s5-silly-${template.id}-${built.leftCount}-${built.rightCount}`,
+    templateId: template.id,
     promptText: '有一張恐龍牌說錯了！請幫博士抓出它。',
-    visualKind,
-    leftCount,
-    rightCount,
-    evidenceCaption,
+    visualKind: built.visualKind,
+    leftCount: built.leftCount,
+    rightCount: built.rightCount,
+    evidenceCaption: built.evidenceCaption,
     cards: [
       {
         id: 'card-a',
         neutralTag: '恐龍牌 A',
         statement: first.statement,
         isSilly: first.isSilly,
-        misconceptionOnWrong: misconception,
-        wrongHint,
+        misconceptionOnWrong: built.misconception,
+        wrongHint: built.wrongHint,
       },
       {
         id: 'card-b',
         neutralTag: '恐龍牌 B',
         statement: second.statement,
         isSilly: second.isSilly,
-        misconceptionOnWrong: misconception,
-        wrongHint,
+        misconceptionOnWrong: built.misconception,
+        wrongHint: built.wrongHint,
       },
     ],
   };
 }
 
-export function generateU6ThreeStepOrderChallenge(
-  rng: Rng = Math.random,
-): U6ThreeStepOrderChallenge {
-  const stories: ReadonlyArray<readonly [Omit<U6StoryStep, 'id'>, Omit<U6StoryStep, 'id'>, Omit<U6StoryStep, 'id'>]> = [
-    [
+export interface U6OrderStorySet {
+  id: string;
+  promptText: string;
+  steps: readonly [Omit<U6StoryStep, 'id'>, Omit<U6StoryStep, 'id'>, Omit<U6StoryStep, 'id'>];
+}
+
+/** 6 distinct 3-step addition story sets (cooldown guarantees 6 consecutive plays with 0 repeats). */
+export const U6_STAGE5_ORDER_SETS: readonly U6OrderStorySet[] = [
+  {
+    id: 'u6-order-hatch',
+    promptText: '照「原本 ➔ 又生 ➔ 全部孵化」排好順序！',
+    steps: [
       { orderIndex: 0, count: 4, label: '巢裡原本有 4 顆綠蛋' },
       { orderIndex: 1, count: 3, label: '恐龍媽媽又生 3 顆蛋' },
       { orderIndex: 2, count: 7, label: '全部合起來 7 顆孵化' },
     ],
-    [
-      { orderIndex: 0, count: 6, label: '巢裡原本有 6 顆綠蛋' },
-      { orderIndex: 1, count: 4, label: '恐龍媽媽又生 4 顆蛋' },
-      { orderIndex: 2, count: 10, label: '全部合起來 10 顆破殼' },
+  },
+  {
+    id: 'u6-order-make-ten',
+    promptText: '照「原本 ➔ 補進 ➔ 湊滿十格」排好順序！',
+    steps: [
+      { orderIndex: 0, count: 6, label: '十格巢原本有 6 顆綠蛋' },
+      { orderIndex: 1, count: 4, label: '保育員又補進 4 顆橘蛋' },
+      { orderIndex: 2, count: 10, label: '合起來滿 10 顆一起破殼' },
     ],
-    [
-      { orderIndex: 0, count: 5, label: '巢裡原本有 5 顆綠蛋' },
-      { orderIndex: 1, count: 2, label: '恐龍媽媽又生 2 顆蛋' },
-      { orderIndex: 2, count: 7, label: '全部合起來 7 顆孵化' },
+  },
+  {
+    id: 'u6-order-lineup',
+    promptText: '照「先進巢 ➔ 又排隊 ➔ 全部集合」排順序！',
+    steps: [
+      { orderIndex: 0, count: 5, label: '先有 5 顆暴龍蛋進巢' },
+      { orderIndex: 1, count: 2, label: '又排隊放進 2 顆三角龍蛋' },
+      { orderIndex: 2, count: 7, label: '蛋巢裡共有 7 顆恐龍蛋' },
     ],
-    [
-      { orderIndex: 0, count: 3, label: '巢裡原本有 3 顆綠蛋' },
-      { orderIndex: 1, count: 5, label: '恐龍媽媽又生 5 顆蛋' },
-      { orderIndex: 2, count: 8, label: '全部合起來 8 顆孵化' },
+  },
+  {
+    id: 'u6-order-volcano',
+    promptText: '照「先撿到 ➔ 又找到 ➔ 全部帶回」排順序！',
+    steps: [
+      { orderIndex: 0, count: 3, label: '火山營地先撿到 3 顆蛋' },
+      { orderIndex: 1, count: 5, label: '小隊員又找到 5 顆橘蛋' },
+      { orderIndex: 2, count: 8, label: '全部合起來 8 顆帶回巢' },
     ],
-    [
-      { orderIndex: 0, count: 7, label: '巢裡原本有 7 顆綠蛋' },
-      { orderIndex: 1, count: 3, label: '恐龍媽媽又生 3 顆蛋' },
-      { orderIndex: 2, count: 10, label: '全部合起來 10 顆破殼' },
+  },
+  {
+    id: 'u6-order-museum',
+    promptText: '照「先展示 ➔ 再擺上 ➔ 湊滿十顆」排順序！',
+    steps: [
+      { orderIndex: 0, count: 7, label: '恐龍館先展示 7 顆綠蛋' },
+      { orderIndex: 1, count: 3, label: '館長再擺上 3 顆橘蛋' },
+      { orderIndex: 2, count: 10, label: '展示櫃剛好滿 10 顆蛋' },
     ],
-  ];
+  },
+  {
+    id: 'u6-order-easter',
+    promptText: '照「先找到 ➔ 又撿到 ➔ 全部數完」排順序！',
+    steps: [
+      { orderIndex: 0, count: 2, label: '小恐龍先找到 2 顆彩蛋' },
+      { orderIndex: 1, count: 6, label: '草叢裡又撿到 6 顆彩蛋' },
+      { orderIndex: 2, count: 8, label: '數一數全部共有 8 顆彩蛋' },
+    ],
+  },
+] as const;
 
-  const chosen = pickRandom(stories, rng);
-  const withIds: U6StoryStep[] = chosen.map((s) => ({
+export function generateU6ThreeStepOrderChallenge(
+  rng: Rng = Math.random,
+): U6ThreeStepOrderChallenge {
+  const [chosen] = pickWithCooldown(
+    'u6-s5-order',
+    U6_STAGE5_ORDER_SETS,
+    1,
+    (set) => set.id,
+    rng,
+  );
+  const withIds: U6StoryStep[] = chosen.steps.map((s) => ({
     ...s,
-    id: `u6-story-${s.orderIndex}-${s.count}`,
+    id: `u6-story-${chosen.id}-${s.orderIndex}`,
   }));
   const shuffled = derangedShuffle(withIds, rng);
 
   return {
     kind: 'three-step-order',
-    id: `u6-s5-order-${chosen[0].count}-${chosen[1].count}`,
-    promptText: '照「原本 ➔ 又生 ➔ 全部孵化」排好順序！',
+    id: `u6-s5-order-${chosen.id}`,
+    setId: chosen.id,
+    promptText: chosen.promptText,
     items: [shuffled[0], shuffled[1], shuffled[2]],
   };
 }

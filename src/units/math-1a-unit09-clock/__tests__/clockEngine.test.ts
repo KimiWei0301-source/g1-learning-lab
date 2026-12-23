@@ -18,9 +18,14 @@ import {
   isHourHandPastSix,
   isMinuteHandAtSix,
   stepClockHalfHour,
+  U9_LIFE_SCHEDULE_SKINS,
+  U9_STAGE5_ORDER_SETS,
+  U9_STAGE5_SILLY_TEMPLATES,
   type ClockTime,
 } from '../engine/clockEngine';
+import { DAILY_ACTIVITY_POOL } from '../data/clockData';
 import { countChineseChars } from '../../../components/zhuyin/polyphoneDict';
+import { clearRecentPool } from '../../../utils/recentQuestionPool';
 
 function createSeededRng(seed: number): () => number {
   let s = seed >>> 0;
@@ -283,5 +288,60 @@ describe('clockEngine: 100-round continuous random stress test across all 5 stag
       expect(res).not.toEqual(base);
       expect([...res].sort()).toEqual(base);
     }
+  });
+});
+
+describe('clockEngine — Variety Expansion & Cooldown Anti-Repetition', () => {
+  it('provides >= 6 life schedule skins, strictly whole/half-hour daily activities, 8/8 Silly Assistant zero-repeat, 6/6 Three-Step Order zero-repeat, and 4/4 Two-Question quadrant rotation', () => {
+    clearRecentPool();
+    expect(U9_LIFE_SCHEDULE_SKINS.length).toBeGreaterThanOrEqual(6);
+    expect(DAILY_ACTIVITY_POOL.length).toBeGreaterThanOrEqual(16);
+    for (const act of DAILY_ACTIVITY_POOL) {
+      expect([0, 30]).toContain(act.minute);
+      expect(act.promptText).not.toContain('幾時幾分');
+      expect(countChineseChars(act.promptText)).toBeLessThanOrEqual(30);
+    }
+    expect(U9_STAGE5_SILLY_TEMPLATES).toHaveLength(8);
+    expect(U9_STAGE5_ORDER_SETS).toHaveLength(6);
+
+    const rng = createSeededRng(90909);
+
+    // 8 consecutive Silly Assistant plays -> 0 repeats
+    const sillyIds: string[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      const ch = generateSillyAssistantChallenge(rng);
+      sillyIds.push(ch.templateId);
+      expect([0, 30]).toContain(ch.time.minute);
+      for (const card of ch.cards) {
+        expect(card.statement).not.toContain('幾時幾分');
+        expect(countChineseChars(card.statement)).toBeLessThanOrEqual(30);
+        expect(countChineseChars(card.wrongHint)).toBeLessThanOrEqual(30);
+      }
+    }
+    expect(new Set(sillyIds).size).toBe(8);
+
+    // 6 consecutive Three-Step Order plays -> 0 repeats & strictly ascending minutesFromMidnight
+    const orderIds: string[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const ch = generateThreeStepOrderChallenge(rng);
+      orderIds.push(ch.setId);
+      expect(countChineseChars(ch.promptText)).toBeLessThanOrEqual(30);
+      const sorted = [...ch.items].sort((a, b) => a.orderIndex - b.orderIndex);
+      expect(sorted[0].template.minutesFromMidnight).toBeLessThan(
+        sorted[1].template.minutesFromMidnight,
+      );
+      expect(sorted[1].template.minutesFromMidnight).toBeLessThan(
+        sorted[2].template.minutesFromMidnight,
+      );
+    }
+    expect(new Set(orderIds).size).toBe(6);
+
+    // 4 consecutive Two-Question plays -> cycles all 4 quadrants without repeating
+    const targetIds: string[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      const ch = generateTwoQuestionGuessChallenge(rng);
+      targetIds.push(ch.targetId);
+    }
+    expect(new Set(targetIds).size).toBe(4);
   });
 });

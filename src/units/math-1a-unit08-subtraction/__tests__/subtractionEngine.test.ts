@@ -14,9 +14,13 @@ import {
   genStage3EquationOptions,
   isScoreboardAnswerOverFive,
   isSubtractionScoreboard,
+  U8_STAGE5_ORDER_SETS,
+  U8_STAGE5_SILLY_TEMPLATES,
+  U8_STORY_THEMES,
   type EquationOption,
 } from '../engine/subtractionEngine';
 import { countChineseChars } from '../../../components/zhuyin/polyphoneDict';
+import { clearRecentPool } from '../../../utils/recentQuestionPool';
 
 function createSeededRng(seed: number): () => number {
   let s = seed >>> 0;
@@ -241,5 +245,55 @@ describe('subtractionEngine: 100-round continuous random stress test across all 
       expect(out).not.toEqual(base);
       expect([...out].sort()).toEqual(base);
     }
+  });
+});
+
+describe('subtractionEngine — Variety Expansion & Cooldown Anti-Repetition', () => {
+  it('provides >= 6 story themes, 8 Silly Assistant templates (8/8 consecutive 0 repeats), 6 Three-Step Order sets (6/6 consecutive 0 repeats), and 4/4 Two-Question quadrant rotation', () => {
+    clearRecentPool();
+    expect(U8_STORY_THEMES.length).toBeGreaterThanOrEqual(6);
+    expect(U8_STAGE5_SILLY_TEMPLATES).toHaveLength(8);
+    expect(U8_STAGE5_ORDER_SETS).toHaveLength(6);
+
+    const rng = createSeededRng(80808);
+
+    // 8 consecutive Silly Assistant plays -> 0 repeats
+    const sillyIds: string[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      const ch = generateU8SillyAssistantChallenge(rng);
+      sillyIds.push(ch.templateId);
+      expect(ch.leftCount).toBeGreaterThanOrEqual(0);
+      expect(ch.leftCount).toBeLessThanOrEqual(10);
+      expect(ch.rightCount).toBeGreaterThanOrEqual(0);
+      expect(ch.rightCount).toBeLessThanOrEqual(10);
+      expect(countChineseChars(ch.evidenceCaption)).toBeLessThanOrEqual(30);
+      for (const card of ch.cards) {
+        expect(countChineseChars(card.statement)).toBeLessThanOrEqual(30);
+        expect(countChineseChars(card.wrongHint)).toBeLessThanOrEqual(30);
+      }
+    }
+    expect(new Set(sillyIds).size).toBe(8);
+
+    // 6 consecutive Three-Step Order plays -> 0 repeats
+    const orderIds: string[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const ch = generateU8ThreeStepOrderChallenge(rng);
+      orderIds.push(ch.setId);
+      expect(countChineseChars(ch.promptText)).toBeLessThanOrEqual(30);
+      for (const step of ch.items) {
+        expect(step.countA).toBeGreaterThanOrEqual(0);
+        expect(step.countA).toBeLessThanOrEqual(10);
+        expect(countChineseChars(step.label)).toBeLessThanOrEqual(30);
+      }
+    }
+    expect(new Set(orderIds).size).toBe(6);
+
+    // 4 consecutive Two-Question plays -> cycles all 4 quadrants without repeating
+    const targetIds: string[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      const ch = generateU8TwoQuestionChallenge(rng);
+      targetIds.push(ch.targetId);
+    }
+    expect(new Set(targetIds).size).toBe(4);
   });
 });

@@ -7,14 +7,21 @@ import {
   generateStage3Round,
   generateStage4Round,
   generateStage5Round,
+  generateU6SillyAssistantChallenge,
+  generateU6ThreeStepOrderChallenge,
+  generateU6TwoQuestionChallenge,
   genStage1CombineOptions,
   genStage2AddToOptions,
   genStage3EquationOptions,
   genStage4CommutativeOptions,
   genStage4MakeTenOptions,
   isDinoSumOverFive,
+  U6_STAGE5_ORDER_SETS,
+  U6_STAGE5_SILLY_TEMPLATES,
+  U6_STORY_SKINS,
 } from '../engine/additionEngine';
 import { countChineseChars } from '../../../components/zhuyin/polyphoneDict';
+import { clearRecentPool } from '../../../utils/recentQuestionPool';
 
 function createSeededRng(seed: number): () => number {
   let state = seed >>> 0;
@@ -266,5 +273,51 @@ describe('additionEngine — 100-Round Continuous Random Stress Tests (Stages 1.
       const out = derangedShuffle(input, rng);
       expect(out).not.toEqual(['a', 'b', 'c']);
     }
+  });
+});
+
+describe('additionEngine — Variety Expansion & Cooldown Anti-Repetition', () => {
+  it('provides >= 6 story skins, 8 Silly Assistant templates (8/8 consecutive 0 repeats), 6 Three-Step Order sets (6/6 consecutive 0 repeats), and 4/4 Two-Question quadrant rotation', () => {
+    clearRecentPool();
+    expect(U6_STORY_SKINS.length).toBeGreaterThanOrEqual(6);
+    expect(U6_STAGE5_SILLY_TEMPLATES).toHaveLength(8);
+    expect(U6_STAGE5_ORDER_SETS).toHaveLength(6);
+
+    const rng = createSeededRng(60606);
+
+    // 8 consecutive Silly Assistant plays -> 0 repeats
+    const sillyIds: string[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      const ch = generateU6SillyAssistantChallenge(rng);
+      sillyIds.push(ch.templateId);
+      expect(countChineseChars(ch.evidenceCaption)).toBeLessThanOrEqual(30);
+      for (const card of ch.cards) {
+        expect(countChineseChars(card.statement)).toBeLessThanOrEqual(30);
+        expect(countChineseChars(card.wrongHint)).toBeLessThanOrEqual(30);
+      }
+    }
+    expect(new Set(sillyIds).size).toBe(8);
+
+    // 6 consecutive Three-Step Order plays -> 0 repeats
+    const orderIds: string[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const ch = generateU6ThreeStepOrderChallenge(rng);
+      orderIds.push(ch.setId);
+      expect(countChineseChars(ch.promptText)).toBeLessThanOrEqual(30);
+      for (const step of ch.items) {
+        expect(step.count).toBeGreaterThanOrEqual(1);
+        expect(step.count).toBeLessThanOrEqual(10);
+        expect(countChineseChars(step.label)).toBeLessThanOrEqual(30);
+      }
+    }
+    expect(new Set(orderIds).size).toBe(6);
+
+    // 4 consecutive Two-Question plays -> cycles all 4 quadrants without repeating
+    const targetIds: string[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      const ch = generateU6TwoQuestionChallenge(rng);
+      targetIds.push(ch.targetId);
+    }
+    expect(new Set(targetIds).size).toBe(4);
   });
 });

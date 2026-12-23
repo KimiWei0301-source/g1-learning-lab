@@ -6,6 +6,7 @@
  */
 
 import type { MisconceptionCode } from '../../../types/learning';
+import { pickWithCooldown } from '../../../utils/recentQuestionPool';
 import {
   DAILY_ACTIVITY_POOL,
   DAY_PERIOD_LABELS,
@@ -104,6 +105,61 @@ export interface ChoiceOption {
 }
 
 // ---------------------------------------------------------------------------
+// 6 Life Train Schedule Skins for Stages 1–3 (all prompts strictly <= 30 Hanzi)
+// ---------------------------------------------------------------------------
+
+export const U9_LIFE_SCHEDULE_SKINS = [
+  {
+    id: 'early-train',
+    themeLabel: '晨間早班車',
+    stage1Prompt: '晨間早班車進站了！月台時鐘現在是幾點鐘？',
+    formatStage2: (train: string, timeLabel: string) =>
+      `${train}晨間早班 ${timeLabel}發車！請幫站長撥好鐘。`,
+    stage3Prompt: '晨間早班車進站囉！長針指 6，現在是幾點半？',
+  },
+  {
+    id: 'breakfast-meet',
+    themeLabel: '早餐集合',
+    stage1Prompt: '早餐集合鈴響了！請問鐘面現在是幾點鐘？',
+    formatStage2: (train: string, timeLabel: string) =>
+      `${train}早餐集合 ${timeLabel}出發！請幫站長撥好鐘。`,
+    stage3Prompt: '早餐集合時間到！看短針剛走過幾，現在幾點？',
+  },
+  {
+    id: 'noon-supply',
+    themeLabel: '午休補給車',
+    stage1Prompt: '午休補給車鳴笛了！小站長看看現在幾點鐘？',
+    formatStage2: (train: string, timeLabel: string) =>
+      `${train}午休補給 ${timeLabel}出發！請幫站長撥好鐘。`,
+    stage3Prompt: '午休補給車進站了！仔細看現在時鐘是幾點？',
+  },
+  {
+    id: 'afterschool-explorer',
+    themeLabel: '放學探險號',
+    stage1Prompt: '放學探險號準備出發！月台時鐘是幾點鐘？',
+    formatStage2: (train: string, timeLabel: string) =>
+      `${train}放學探險 ${timeLabel}發車！請幫站長撥好鐘。`,
+    stage3Prompt: '放學探險號鳴笛了！半點鐘面現在是幾點？',
+  },
+  {
+    id: 'baseball-practice',
+    themeLabel: '棒球練球集合',
+    stage1Prompt: '棒球練球集合囉！看看鐘面現在是幾點鐘？',
+    formatStage2: (train: string, timeLabel: string) =>
+      `${train}棒球練球 ${timeLabel}出發！請幫站長撥好鐘。`,
+    stage3Prompt: '棒球練球半點集合！看看短針位置現在是幾點？',
+  },
+  {
+    id: 'dino-star-train',
+    themeLabel: '恐龍園開門與星空夜班車',
+    stage1Prompt: '恐龍園班車進站了！請問鐘面現在是幾點鐘？',
+    formatStage2: (train: string, timeLabel: string) =>
+      `${train}星空夜班 ${timeLabel}發車！請幫站長撥好鐘。`,
+    stage3Prompt: '星空夜班車到站囉！小站長眼力考驗現在幾點？',
+  },
+] as const;
+
+// ---------------------------------------------------------------------------
 // Stage 1: 【鐘面小技師】 — Hand identification + Whole-hour reading
 // ---------------------------------------------------------------------------
 
@@ -163,12 +219,25 @@ export function genStage1Options(hour: ClockHour, rng: Rng = Math.random): Choic
 }
 
 const CLEAR_HAND_PICK_HOURS: readonly ClockHour[] = [2, 3, 4, 8, 9, 10];
+const BOUNDARY_HOURS: readonly ClockHour[] = [12, 6];
 
 export function generateStage1Round(rng: Rng = Math.random): Stage1Question[] {
-  const targetHand: 'hour' | 'minute' = rng() < 0.5 ? 'hour' : 'minute';
-  const pickDisplayHour = pickRandom(CLEAR_HAND_PICK_HOURS, rng);
+  const [targetHand] = pickWithCooldown(
+    'u9-s1-hand-target',
+    ['hour', 'minute'] as const,
+    1,
+    (h) => h,
+    rng,
+  );
+  const [pickDisplayHour] = pickWithCooldown(
+    'u9-s1-hand-hour',
+    CLEAR_HAND_PICK_HOURS,
+    1,
+    (h) => String(h),
+    rng,
+  );
   const handQuestion: Stage1Question = {
-    id: 's1-hand',
+    id: `s1-hand-${targetHand}-${pickDisplayHour}`,
     kind: 'pick-hand',
     targetHand,
     displayTime: { hour: pickDisplayHour, minute: 0 },
@@ -179,22 +248,23 @@ export function generateStage1Round(rng: Rng = Math.random): Stage1Question[] {
   };
 
   // Must include boundary 12 or 6, plus 2 other unique whole hours
-  const boundaryHour: ClockHour = rng() < 0.5 ? 12 : 6;
+  const [boundaryHour] = pickWithCooldown(
+    'u9-s1-boundary-hour',
+    BOUNDARY_HOURS,
+    1,
+    (h) => String(h),
+    rng,
+  );
   const remainingPool = ALL_HOURS.filter((h) => h !== boundaryHour);
-  const extras = shuffleArray(remainingPool, rng).slice(0, 2);
+  const extras = pickWithCooldown('u9-s1-extra-hours', remainingPool, 2, (h) => String(h), rng);
   const readingHours = shuffleArray([boundaryHour, ...extras], rng);
-
-  const readPrompts = [
-    '月台時鐘亮燈了！請問現在是幾點鐘？',
-    '火車準備進站！請問現在是幾點鐘？',
-    '小站長看看鐘面，現在是幾點鐘？',
-  ];
+  const skins = pickWithCooldown('u9-s1-skins', U9_LIFE_SCHEDULE_SKINS, 3, (s) => s.id, rng);
 
   const readingQuestions: Stage1Question[] = readingHours.map((hour, idx) => ({
     id: `s1-read-${idx}-${hour}`,
     kind: 'read-whole-hour',
     time: { hour, minute: 0 },
-    promptText: readPrompts[idx],
+    promptText: skins[idx].stage1Prompt,
     options: genStage1Options(hour, rng),
   }));
 
@@ -215,10 +285,22 @@ export interface Stage2Question {
 
 export function generateStage2Round(rng: Rng = Math.random): Stage2Question[] {
   // 2 whole hours + 2 half hours (guaranteed to include 12:30 or 6:30)
-  const wholeHours = shuffleArray(ALL_HOURS, rng).slice(0, 2);
-  const boundaryHalf: ClockHour = rng() < 0.5 ? 12 : 6;
+  const wholeHours = pickWithCooldown('u9-s2-whole-hours', ALL_HOURS, 2, (h) => String(h), rng);
+  const [boundaryHalf] = pickWithCooldown(
+    'u9-s2-half-boundary',
+    BOUNDARY_HOURS,
+    1,
+    (h) => String(h),
+    rng,
+  );
   const otherHalfPool = ALL_HOURS.filter((h) => h !== boundaryHalf);
-  const otherHalf = pickRandom(otherHalfPool, rng);
+  const [otherHalf] = pickWithCooldown(
+    'u9-s2-half-other',
+    otherHalfPool,
+    1,
+    (h) => String(h),
+    rng,
+  );
 
   const targets: ClockTime[] = shuffleArray(
     [
@@ -230,10 +312,11 @@ export function generateStage2Round(rng: Rng = Math.random): Stage2Question[] {
     rng,
   );
 
-  const trains = shuffleArray(TRAIN_NAMES, rng).slice(0, 4);
+  const trains = pickWithCooldown('u9-s2-trains', TRAIN_NAMES, 4, (t) => t, rng);
+  const skins = pickWithCooldown('u9-s2-skins', U9_LIFE_SCHEDULE_SKINS, 4, (s) => s.id, rng);
 
   return targets.map((targetTime, idx) => {
-    // Choose an initial time guaranteed != targetTime (offset by 2..7 half-hours)
+    // Choose an initial time guaranteed != targetTime (offset by 2..6 half-hours)
     const offsets = [2, 3, 4, 5, 6, -2, -3, -4];
     const delta = pickRandom(offsets, rng);
     const initialTime = stepClockHalfHour(targetTime, delta);
@@ -243,7 +326,7 @@ export function generateStage2Round(rng: Rng = Math.random): Stage2Question[] {
       trainName,
       targetTime,
       initialTime,
-      promptText: `${trainName} ${formatClockLabel(targetTime)}出發！請幫站長撥好時鐘。`,
+      promptText: skins[idx].formatStage2(trainName, formatClockLabel(targetTime)),
     };
   });
 }
@@ -318,20 +401,14 @@ export function genStage3HalfHourOptions(
 export function generateStage3Round(rng: Rng = Math.random): Stage3Question[] {
   // Must include BOTH 12:30 and 6:30 + 2 unique remaining half-hours
   const remaining = ALL_HOURS.filter((h) => h !== 12 && h !== 6);
-  const extras = shuffleArray(remaining, rng).slice(0, 2);
+  const extras = pickWithCooldown('u9-s3-half-extras', remaining, 2, (h) => String(h), rng);
   const hours = shuffleArray([12 as ClockHour, 6 as ClockHour, ...extras], rng);
-
-  const prompts = [
-    '長針指著 6 囉！請問現在是幾點半？',
-    '仔細看短針剛走過哪個數字？現在是幾點？',
-    '半點列車進站了！現在時鐘是幾點？',
-    '小站長眼力考驗！請問現在是幾點？',
-  ];
+  const skins = pickWithCooldown('u9-s3-skins', U9_LIFE_SCHEDULE_SKINS, 4, (s) => s.id, rng);
 
   return hours.map((hour, idx) => ({
     id: `s3-${idx}-${hour}`,
     time: { hour, minute: 30 },
-    promptText: prompts[idx],
+    promptText: skins[idx].stage3Prompt,
     options: genStage3HalfHourOptions(hour, rng),
   }));
 }
@@ -403,7 +480,8 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4Question[] {
   const canonicalOrder: readonly DayPeriod[] = ['morning', 'noon', 'afternoon', 'evening'];
   const picked = canonicalOrder.map((period) => {
     const candidates = DAILY_ACTIVITY_POOL.filter((item) => item.period === period);
-    return pickRandom(candidates, rng);
+    const [chosen] = pickWithCooldown(`u9-s4-period-${period}`, candidates, 1, (c) => c.id, rng);
+    return chosen;
   });
 
   // Deranged shuffle so questions don't always appear morning -> noon -> afternoon -> evening
@@ -449,6 +527,7 @@ export interface Stage5SillyCardData {
 export interface Stage5SillyAssistantChallenge {
   kind: 'silly-assistant';
   id: string;
+  templateId: string;
   promptText: string;
   time: ClockTime;
   cards: readonly [Stage5SillyCardData, Stage5SillyCardData];
@@ -457,6 +536,7 @@ export interface Stage5SillyAssistantChallenge {
 export interface Stage5OrderChallenge {
   kind: 'three-step-order';
   id: string;
+  setId: string;
   promptText: string;
   /** Pre-shuffled with derangement guarantee */
   items: readonly [
@@ -473,6 +553,12 @@ export type Stage5Challenge =
 
 const LOW_HOURS: readonly ClockHour[] = [1, 2, 3, 4, 5];
 const HIGH_HOURS: readonly ClockHour[] = [7, 8, 9, 10, 11];
+const U9_QUADRANTS: readonly TwoQuestionClockCandidate['quadrant'][] = [
+  'low-whole',
+  'low-half',
+  'high-whole',
+  'high-half',
+] as const;
 
 /** Predicates for Stage 5 TwoQuestionGuessGame (mathematically guaranteed unique lock). */
 export function isMinuteHandAtSix(time: ClockTime): boolean {
@@ -486,11 +572,35 @@ export function isHourHandPastSix(time: ClockTime): boolean {
 export function generateTwoQuestionGuessChallenge(
   rng: Rng = Math.random,
 ): Stage5TwoQuestionChallenge {
-  const trainLabels = shuffleArray(TRAIN_NAMES, rng).slice(0, 4);
-  const lowWholeHour = pickRandom(LOW_HOURS, rng);
-  const lowHalfHour = pickRandom(LOW_HOURS, rng);
-  const highWholeHour = pickRandom(HIGH_HOURS, rng);
-  const highHalfHour = pickRandom(HIGH_HOURS, rng);
+  const trainLabels = pickWithCooldown('u9-s5-2q-trains', TRAIN_NAMES, 4, (t) => t, rng);
+  const [lowWholeHour] = pickWithCooldown(
+    'u9-s5-2q-lw',
+    LOW_HOURS,
+    1,
+    (h) => String(h),
+    rng,
+  );
+  const [lowHalfHour] = pickWithCooldown(
+    'u9-s5-2q-lh',
+    LOW_HOURS,
+    1,
+    (h) => String(h),
+    rng,
+  );
+  const [highWholeHour] = pickWithCooldown(
+    'u9-s5-2q-hw',
+    HIGH_HOURS,
+    1,
+    (h) => String(h),
+    rng,
+  );
+  const [highHalfHour] = pickWithCooldown(
+    'u9-s5-2q-hh',
+    HIGH_HOURS,
+    1,
+    (h) => String(h),
+    rng,
+  );
 
   const rawCandidates: TwoQuestionClockCandidate[] = [
     {
@@ -520,7 +630,8 @@ export function generateTwoQuestionGuessChallenge(
   ];
 
   const candidates = shuffleArray(rawCandidates, rng);
-  const target = pickRandom(candidates, rng);
+  const [targetQuadrant] = pickWithCooldown('u9-s5-2q-target', U9_QUADRANTS, 1, (q) => q, rng);
+  const target = candidates.find((c) => c.quadrant === targetQuadrant) ?? candidates[0];
 
   return {
     kind: 'two-question-guess',
@@ -531,48 +642,137 @@ export function generateTwoQuestionGuessChallenge(
   };
 }
 
+export interface U9SillyTemplateSpec {
+  id: string;
+  build: (rng: Rng) => {
+    time: ClockTime;
+    trueStatement: string;
+    sillyStatement: string;
+    misconception: MisconceptionCode;
+    wrongHint: string;
+  };
+}
+
+/** 8 distinct Grade-1 Clock misconception templates (cooldown guarantees 8 consecutive plays with 0 repeats). */
+export const U9_STAGE5_SILLY_TEMPLATES: readonly U9SillyTemplateSpec[] = [
+  {
+    id: 'u9-silly-half-as-six',
+    build: (rng) => {
+      const h = pickRandom([1, 2, 3, 4, 5, 8, 9, 10, 11] as const, rng);
+      const nextH = ((h % 12) + 1) as ClockHour;
+      return {
+        time: { hour: h, minute: 30 },
+        trueStatement: `短針在 ${h} 和 ${nextH} 中間，是 ${h} 點半。`,
+        sillyStatement: '長針指著 6，所以現在是 6 點鐘。',
+        misconception: 'half_read_as_six',
+        wrongHint: '這張牌說得沒錯喔！長針指 6 是半點，不是 6 點鐘。',
+      };
+    },
+  },
+  {
+    id: 'u9-silly-half-next-hour',
+    build: (rng) => {
+      const h = pickRandom([1, 2, 3, 4, 5, 7, 8, 9, 10, 11] as const, rng);
+      const nextH = ((h % 12) + 1) as ClockHour;
+      return {
+        time: { hour: h, minute: 30 },
+        trueStatement: `短針剛走過 ${h} 還沒到 ${nextH}，是 ${h} 點半。`,
+        sillyStatement: `短針靠近 ${nextH}，所以現在是 ${nextH} 點半。`,
+        misconception: 'half_next_hour',
+        wrongHint: `這張牌說得對喔！短針還沒走到 ${nextH}，不能算 ${nextH} 點半。`,
+      };
+    },
+  },
+  {
+    id: 'u9-silly-hand-swap',
+    build: (rng) => {
+      const h = pickRandom([2, 3, 4, 5, 7, 8, 9, 10] as const, rng);
+      return {
+        time: { hour: h, minute: 0 },
+        trueStatement: `短針指著 ${h}、長針指 12，是 ${h} 點鐘。`,
+        sillyStatement: '長針指著 12，所以現在是 12 點鐘。',
+        misconception: 'hand_swap',
+        wrongHint: '這張牌說得對喔！要看短短胖胖的時針才是幾點。',
+      };
+    },
+  },
+  {
+    id: 'u9-silly-twelve-thirty',
+    build: () => ({
+      time: { hour: 12, minute: 30 },
+      trueStatement: '短針剛走過 12 還沒到 1，是 12 點半。',
+      sillyStatement: '短針在 12 和 1 中間，所以是 1 點半。',
+      misconception: 'half_next_hour',
+      wrongHint: '這張牌說得對喔！12 點半還沒走到 1 點。',
+    }),
+  },
+  {
+    id: 'u9-silly-whole-long-at-six',
+    build: (rng) => {
+      const h = pickRandom([3, 4, 5, 8, 9] as const, rng);
+      return {
+        time: { hour: h, minute: 0 },
+        trueStatement: `${h} 點鐘整點時，長針要指著 12。`,
+        sillyStatement: `${h} 點鐘整點時，長針應該指著 6。`,
+        misconception: 'half_read_as_six',
+        wrongHint: '這張牌說得對喔！整點長針指 12，半點才指 6。',
+      };
+    },
+  },
+  {
+    id: 'u9-silly-six-thirty',
+    build: () => ({
+      time: { hour: 6, minute: 30 },
+      trueStatement: '短針剛走過 6 還沒到 7，是 6 點半。',
+      sillyStatement: '短針在 6 和 7 中間，所以是 7 點半。',
+      misconception: 'half_next_hour',
+      wrongHint: '這張牌說得對喔！短針剛走過 6 是 6 點半。',
+    }),
+  },
+  {
+    id: 'u9-silly-hand-role-swap',
+    build: (rng) => {
+      const h = pickRandom([2, 4, 7, 10] as const, rng);
+      return {
+        time: { hour: h, minute: 0 },
+        trueStatement: '短短胖胖的時針，才是用來看出幾點鐘。',
+        sillyStatement: '長長細細的分針，才是用來看出幾點鐘。',
+        misconception: 'hand_swap',
+        wrongHint: '這張牌說得對喔！看幾點要看短針才對。',
+      };
+    },
+  },
+  {
+    id: 'u9-silly-order-reversed',
+    build: () => ({
+      time: { hour: 8, minute: 0 },
+      trueStatement: '上午 8 點早班車，比下午 4 點練球早。',
+      sillyStatement: '下午 4 點練球，比上午 8 點早班車早。',
+      misconception: 'order_reversed',
+      wrongHint: '這張牌說得對喔！一天裡面上午比下午早。',
+    }),
+  },
+] as const;
+
 export function generateSillyAssistantChallenge(
   rng: Rng = Math.random,
 ): Stage5SillyAssistantChallenge {
-  const mode = Math.floor(rng() * 3); // 0: half_read_as_six, 1: half_next_hour, 2: hand_swap
-  let time: ClockTime;
-  let trueStatement: string;
-  let sillyStatement: string;
-  let misconception: MisconceptionCode;
-  let wrongHint: string;
-
-  if (mode === 0) {
-    const h = pickRandom([1, 2, 3, 4, 5, 8, 9, 10, 11] as const, rng);
-    const nextH = ((h % 12) + 1) as ClockHour;
-    time = { hour: h, minute: 30 };
-    trueStatement = `短針在 ${h} 和 ${nextH} 中間，是 ${h} 點半。`;
-    sillyStatement = '長針指著 6，所以現在是 6 點鐘。';
-    misconception = 'half_read_as_six';
-    wrongHint = '這張牌說得沒錯喔！長針指 6 是半點，不是 6 點鐘。';
-  } else if (mode === 1) {
-    const h = pickRandom([1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12] as const, rng);
-    const nextH = ((h % 12) + 1) as ClockHour;
-    time = { hour: h, minute: 30 };
-    trueStatement = `短針剛走過 ${h} 還沒到 ${nextH}，是 ${h} 點半。`;
-    sillyStatement = `短針靠近 ${nextH}，所以現在是 ${nextH} 點半。`;
-    misconception = 'half_next_hour';
-    wrongHint = `這張牌說得對喔！短針還沒走到 ${nextH}，不能算 ${nextH} 點半。`;
-  } else {
-    const h = pickRandom([2, 3, 4, 5, 7, 8, 9, 10] as const, rng);
-    time = { hour: h, minute: 0 };
-    trueStatement = `短針指著 ${h}、長針指 12，是 ${h} 點鐘。`;
-    sillyStatement = '長針指著 12，所以現在是 12 點鐘。';
-    misconception = 'hand_swap';
-    wrongHint = '這張牌說得對喔！要看短短胖胖的時針才是幾點。';
-  }
+  const [template] = pickWithCooldown(
+    'u9-s5-silly',
+    U9_STAGE5_SILLY_TEMPLATES,
+    1,
+    (t) => t.id,
+    rng,
+  );
+  const built = template.build(rng);
 
   const sillyFirst = rng() < 0.5;
   const firstRaw = sillyFirst
-    ? { statement: sillyStatement, isSilly: true }
-    : { statement: trueStatement, isSilly: false };
+    ? { statement: built.sillyStatement, isSilly: true }
+    : { statement: built.trueStatement, isSilly: false };
   const secondRaw = sillyFirst
-    ? { statement: trueStatement, isSilly: false }
-    : { statement: sillyStatement, isSilly: true };
+    ? { statement: built.trueStatement, isSilly: false }
+    : { statement: built.sillyStatement, isSilly: true };
 
   const cards: [Stage5SillyCardData, Stage5SillyCardData] = [
     {
@@ -580,40 +780,87 @@ export function generateSillyAssistantChallenge(
       neutralTag: '廣播牌 A',
       statement: firstRaw.statement,
       isSilly: firstRaw.isSilly,
-      misconceptionOnWrong: misconception,
-      wrongHint,
+      misconceptionOnWrong: built.misconception,
+      wrongHint: built.wrongHint,
     },
     {
       id: 'card-b',
       neutralTag: '廣播牌 B',
       statement: secondRaw.statement,
       isSilly: secondRaw.isSilly,
-      misconceptionOnWrong: misconception,
-      wrongHint,
+      misconceptionOnWrong: built.misconception,
+      wrongHint: built.wrongHint,
     },
   ];
 
   return {
     kind: 'silly-assistant',
-    id: `s5-silly-${mode}-${time.hour}-${time.minute}`,
+    id: `s5-silly-${template.id}-${built.time.hour}-${built.time.minute}`,
+    templateId: template.id,
     promptText: '有一張廣播牌說錯了！請幫站長抓出它。',
-    time,
+    time: built.time,
     cards,
   };
 }
 
+export interface U9OrderStorySet {
+  id: string;
+  promptText: string;
+  activityIds: readonly [string, string, string];
+}
+
+/** 6 curated daily schedule 3-step order sets (cooldown guarantees 6 consecutive plays with 0 repeats). */
+export const U9_STAGE5_ORDER_SETS: readonly U9OrderStorySet[] = [
+  {
+    id: 'u9-order-school-day',
+    promptText: '照一天的先後順序，把圖卡放進三節車廂！',
+    activityIds: ['morning-brush', 'noon-lunch', 'evening-sleep'],
+  },
+  {
+    id: 'u9-order-early-star-train',
+    promptText: '照「早班 ➔ 補給 ➔ 夜班」排好列車順序！',
+    activityIds: ['morning-early-train', 'noon-supply-train', 'evening-star-train'],
+  },
+  {
+    id: 'u9-order-breakfast-baseball',
+    promptText: '照「早餐 ➔ 練球 ➔ 晚餐」排好順序！',
+    activityIds: ['morning-breakfast', 'afternoon-baseball-meet', 'evening-dinner'],
+  },
+  {
+    id: 'u9-order-dino-trip',
+    promptText: '照「開門 ➔ 午覺 ➔ 繪本」排好恐龍園順序！',
+    activityIds: ['morning-dino-open', 'noon-nap', 'evening-story'],
+  },
+  {
+    id: 'u9-order-explorer',
+    promptText: '照「上學 ➔ 探險號 ➔ 晚餐」排好順序！',
+    activityIds: ['morning-school', 'afternoon-explorer', 'evening-dinner'],
+  },
+  {
+    id: 'u9-order-after-school',
+    promptText: '照「下課 ➔ 寫功課 ➔ 打棒球」排好順序！',
+    activityIds: ['morning-class', 'afternoon-homework', 'afternoon-baseball'],
+  },
+] as const;
+
+const ACTIVITY_BY_ID = new Map<string, DailyActivityTemplate>(
+  DAILY_ACTIVITY_POOL.map((item) => [item.id, item]),
+);
+
 export function generateThreeStepOrderChallenge(
   rng: Rng = Math.random,
 ): Stage5OrderChallenge {
-  const mornings = DAILY_ACTIVITY_POOL.filter((a) => a.period === 'morning');
-  const middays = DAILY_ACTIVITY_POOL.filter(
-    (a) => a.period === 'noon' || a.period === 'afternoon',
+  const [chosenSet] = pickWithCooldown(
+    'u9-s5-order',
+    U9_STAGE5_ORDER_SETS,
+    1,
+    (s) => s.id,
+    rng,
   );
-  const evenings = DAILY_ACTIVITY_POOL.filter((a) => a.period === 'evening');
 
-  const first = pickRandom(mornings, rng);
-  const second = pickRandom(middays, rng);
-  const third = pickRandom(evenings, rng);
+  const first = ACTIVITY_BY_ID.get(chosenSet.activityIds[0])!;
+  const second = ACTIVITY_BY_ID.get(chosenSet.activityIds[1])!;
+  const third = ACTIVITY_BY_ID.get(chosenSet.activityIds[2])!;
 
   const canonical: Array<{ orderIndex: 0 | 1 | 2; template: DailyActivityTemplate }> = [
     { orderIndex: 0, template: first },
@@ -625,8 +872,9 @@ export function generateThreeStepOrderChallenge(
 
   return {
     kind: 'three-step-order',
-    id: `s5-order-${first.id}-${second.id}-${third.id}`,
-    promptText: '照一天的先後順序，把圖卡放進三節車廂！',
+    id: `s5-order-${chosenSet.id}`,
+    setId: chosenSet.id,
+    promptText: chosenSet.promptText,
     items: [shuffled[0], shuffled[1], shuffled[2]],
   };
 }
