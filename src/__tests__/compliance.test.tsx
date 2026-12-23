@@ -78,6 +78,16 @@ import {
   L06_STAGE5_ORDER_SETS,
   L06_STAGE5_SILLY_POOL,
 } from '../units/mandarin-1a-lesson06-swing/engine/mandarinL06Engine';
+import { MANDARIN_L07_MISCONCEPTION_GUIDES } from '../units/mandarin-1a-lesson07-echo/data/mandarinL07Data';
+import {
+  L07_STAGE1_CHAR_BANK,
+  L07_STAGE2_VAULT_BANK,
+  L07_STAGE3_SCENE_BANK,
+  L07_STAGE4_PATTERN_FILL_POOL,
+  L07_STAGE4_SENTENCE_POOL,
+  L07_STAGE5_ORDER_SETS,
+  L07_STAGE5_SILLY_POOL,
+} from '../units/mandarin-1a-lesson07-echo/engine/mandarinL07Engine';
 import { VISUAL_ATLAS_CATALOG } from '../components/atlas/visualAtlasEngine';
 import { FEYNMAN_MISSIONS } from '../components/feynman/feynmanEngine';
 
@@ -246,7 +256,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces ZERO rare radical codepoints (𠂇 / 亻) and ZERO out-of-scope Mandarin terms across Mandarin L01–L06 production files', () => {
+  it('enforces ZERO rare radical codepoints (𠂇 / 亻) and ZERO out-of-scope Mandarin terms across Mandarin L01–L07 production files', () => {
     const rareRadicals = ['\u{20087}', '\u4EBB'];
     for (const file of PRODUCTION_FILES) {
       const content = fs.readFileSync(file, 'utf-8');
@@ -275,9 +285,10 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         f.includes('mandarin-1a-lesson03-train') ||
         f.includes('mandarin-1a-lesson04-ask') ||
         f.includes('mandarin-1a-lesson05-slide') ||
-        f.includes('mandarin-1a-lesson06-swing'),
+        f.includes('mandarin-1a-lesson06-swing') ||
+        f.includes('mandarin-1a-lesson07-echo'),
     );
-    expect(mandarinFiles.length).toBeGreaterThanOrEqual(62);
+    expect(mandarinFiles.length).toBeGreaterThanOrEqual(73);
     for (const file of mandarinFiles) {
       const code = stripComments(fs.readFileSync(file, 'utf-8'));
       for (const term of forbiddenMandarinTerms) {
@@ -287,41 +298,53 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         file.includes('mandarin-1a-lesson03-train') ||
         file.includes('mandarin-1a-lesson04-ask') ||
         file.includes('mandarin-1a-lesson05-slide') ||
-        file.includes('mandarin-1a-lesson06-swing')
+        file.includes('mandarin-1a-lesson06-swing') ||
+        file.includes('mandarin-1a-lesson07-echo')
       ) {
         expect(code, `Out-of-scope Mandarin term "量詞" found in ${file}`).not.toContain('量詞');
       }
       if (
         file.includes('mandarin-1a-lesson04-ask') ||
         file.includes('mandarin-1a-lesson05-slide') ||
-        file.includes('mandarin-1a-lesson06-swing')
+        file.includes('mandarin-1a-lesson06-swing') ||
+        file.includes('mandarin-1a-lesson07-echo')
       ) {
         expect(code, `Out-of-scope Mandarin term "疑問詞" found in ${file}`).not.toContain('疑問詞');
         expect(code, `Out-of-scope Mandarin term "設問" found in ${file}`).not.toContain('設問');
       }
       if (
         file.includes('mandarin-1a-lesson05-slide') ||
-        file.includes('mandarin-1a-lesson06-swing')
+        file.includes('mandarin-1a-lesson06-swing') ||
+        file.includes('mandarin-1a-lesson07-echo')
       ) {
         expect(code, `Out-of-scope Mandarin term "修辭" found in ${file}`).not.toContain('修辭');
       }
-      if (file.includes('mandarin-1a-lesson06-swing')) {
+      if (
+        file.includes('mandarin-1a-lesson06-swing') ||
+        file.includes('mandarin-1a-lesson07-echo')
+      ) {
         expect(code, `Out-of-scope Mandarin term "代詞" found in ${file}`).not.toContain('代詞');
         expect(code, `Out-of-scope Mandarin term "對偶" found in ${file}`).not.toContain('對偶');
+      }
+      if (file.includes('mandarin-1a-lesson07-echo')) {
+        expect(code, `Out-of-scope Mandarin term "語氣助詞" found in ${file}`).not.toContain('語氣助詞');
+        expect(code, `Out-of-scope Mandarin term "狀聲詞" found in ${file}`).not.toContain('狀聲詞');
+        expect(code, `Out-of-scope Mandarin term "回文" found in ${file}`).not.toContain('回文');
       }
       if (
         file.includes('mandarin-1a-lesson02-wind') ||
         file.includes('mandarin-1a-lesson03-train') ||
         file.includes('mandarin-1a-lesson04-ask') ||
         file.includes('mandarin-1a-lesson05-slide') ||
-        file.includes('mandarin-1a-lesson06-swing')
+        file.includes('mandarin-1a-lesson06-swing') ||
+        file.includes('mandarin-1a-lesson07-echo')
       ) {
         expect(code, `Forbidden PR #9 copy "亮著的" found in ${file}`).not.toContain('亮著的');
       }
     }
   });
 
-  it('enforces ZERO missing Hanzi across entire src/ against BpmfGenSenRounded-M-Subset.woff2 and verifies 和(ㄏㄢˋ), 個(˙ㄍㄜ), 了/少, 沒/好/看/露 & 子(˙ㄗ)/空/說/撇 IVS glyphs', () => {
+  it('enforces ZERO missing Hanzi across entire src/ against BpmfGenSenRounded-M-Subset.woff2 and verifies 和(ㄏㄢˋ), 個(˙ㄍㄜ), 了/少, 沒/好/看/露, 子(˙ㄗ)/空/說/撇 & 彈(ㄊㄢˊ)/哈/傳/谷/藏 IVS glyphs', () => {
     const buf = fs.readFileSync(FONT_WOFF2_PATH);
     const { cmapMap, uvsMap } = parseWoff2Cmap(buf);
     expect(cmapMap.size).toBeGreaterThan(4000);
@@ -377,8 +400,24 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     expect(shao4Gid).toBeDefined();
     expect(shao4Gid).not.toBe(baseShaoGid);
 
-    // Verify L5 & L6 polyphones: 沒, 好, 看, 露, 子(ㄗˇ/˙ㄗ), 空(ㄎㄨㄥ/ㄎㄨㄥˋ), 說, 撇, 聽 distinct UVS glyphs
-    for (const polyChar of ['沒', '好', '看', '露', '子', '空', '說', '撇', '聽'] as const) {
+    // Verify L5-L7 polyphones: 沒, 好, 看, 露, 子, 空, 說, 撇, 聽, 彈(ㄉㄢˋ/ㄊㄢˊ), 嗎, 哈, 傳, 谷, 藏 distinct UVS glyphs
+    for (const polyChar of [
+      '沒',
+      '好',
+      '看',
+      '露',
+      '子',
+      '空',
+      '說',
+      '撇',
+      '聽',
+      '彈',
+      '嗎',
+      '哈',
+      '傳',
+      '谷',
+      '藏',
+    ] as const) {
       const cp = polyChar.codePointAt(0)!;
       const baseGid = cmapMap.get(cp);
       const altGid = uvsMap.get(`${cp.toString(16)}_e01e1`);
@@ -421,7 +460,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('keeps all unit engines (Math U6-U9 + Mandarin L01-L06), visualAtlasEngine, and feynmanEngine 100% pure TypeScript with ZERO React imports', () => {
+  it('keeps all unit engines (Math U6-U9 + Mandarin L01-L07), visualAtlasEngine, and feynmanEngine 100% pure TypeScript with ZERO React imports', () => {
     const enginePaths = [
       path.join(SRC_ROOT, 'units/math-1a-unit06-addition/engine/additionEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit07-shapes/engine/shapesEngine.ts'),
@@ -433,6 +472,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       path.join(SRC_ROOT, 'units/mandarin-1a-lesson04-ask/engine/mandarinL04Engine.ts'),
       path.join(SRC_ROOT, 'units/mandarin-1a-lesson05-slide/engine/mandarinL05Engine.ts'),
       path.join(SRC_ROOT, 'units/mandarin-1a-lesson06-swing/engine/mandarinL06Engine.ts'),
+      path.join(SRC_ROOT, 'units/mandarin-1a-lesson07-echo/engine/mandarinL07Engine.ts'),
       path.join(SRC_ROOT, 'components/atlas/visualAtlasEngine.ts'),
       path.join(SRC_ROOT, 'components/feynman/feynmanEngine.ts'),
     ];
@@ -453,7 +493,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces <= 30 Chinese characters on all Unit 6-9 & Mandarin L01-L06 prompts/hints, Visual Atlas mnemonics, and Feynman Lab missions', () => {
+  it('enforces <= 30 Chinese characters on all Unit 6-9 & Mandarin L01-L07 prompts/hints, Visual Atlas mnemonics, and Feynman Lab missions', () => {
     for (const guide of [
       ...UNIT06_MISCONCEPTION_GUIDES,
       ...UNIT07_MISCONCEPTION_GUIDES,
@@ -465,6 +505,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       ...MANDARIN_L04_MISCONCEPTION_GUIDES,
       ...MANDARIN_L05_MISCONCEPTION_GUIDES,
       ...MANDARIN_L06_MISCONCEPTION_GUIDES,
+      ...MANDARIN_L07_MISCONCEPTION_GUIDES,
     ]) {
       expect(
         countChineseChars(guide.childHint),
@@ -641,6 +682,41 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       ]),
     ]) {
       expect(countChineseChars(text), `Mandarin L06 text > 30 Hanzi: ${text}`).toBeLessThanOrEqual(
+        30,
+      );
+    }
+    for (const text of [
+      ...L07_STAGE1_CHAR_BANK.flatMap((c) => [c.promptText, c.wrongHint, c.successNote]),
+      ...L07_STAGE2_VAULT_BANK.flatMap((q) => [
+        q.promptText,
+        q.wrongHint,
+        q.revealSuccessText,
+      ]),
+      ...L07_STAGE3_SCENE_BANK.flatMap((q) => [q.promptText, q.wrongHint, q.successNote]),
+      ...L07_STAGE4_PATTERN_FILL_POOL.flatMap((q) => [
+        q.promptText,
+        q.sentenceDisplay,
+        q.wrongHint,
+        q.successNote,
+      ]),
+      ...L07_STAGE4_SENTENCE_POOL.flatMap((q) => [
+        q.promptText,
+        q.orderedChunks.join(''),
+        q.wrongHint,
+        q.successNote,
+      ]),
+      ...L07_STAGE5_SILLY_POOL.flatMap((q) => [
+        q.sillyStatement,
+        q.correctStatement,
+        q.wrongHintWhenPickingCorrect,
+      ]),
+      ...L07_STAGE5_ORDER_SETS.flatMap((q) => [
+        q.promptText,
+        q.wrongHint,
+        ...q.steps.map((s) => s.label),
+      ]),
+    ]) {
+      expect(countChineseChars(text), `Mandarin L07 text > 30 Hanzi: ${text}`).toBeLessThanOrEqual(
         30,
       );
     }
@@ -904,6 +980,28 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       `坐上秋千，雙手抓緊繩子${String.fromCodePoint(0xe01e1)}。`,
     );
 
+    // Mandarin L07 verified IVS checks (彈回來=彈[ㄊㄢˊ U+E01E1]回來, 嗎=˙ㄇㄚ base, 哈=ㄏㄚ base, 躲著=˙ㄓㄜ base, conjunction 和=ㄏㄢˋ)
+    expect(convertToZhuyinIvs('聲音撞山壁彈回來')).toBe(
+      `聲音撞山壁彈${String.fromCodePoint(0xe01e1)}回來`,
+    );
+    expect(convertToZhuyinIvs('聲音飛到山壁，又彈回來。')).toBe(
+      `聲音飛到山壁，又彈${String.fromCodePoint(0xe01e1)}回來。`,
+    );
+    expect(convertToZhuyinIvs('反彈')).toBe(`反彈${String.fromCodePoint(0xe01e1)}`);
+    expect(convertToZhuyinIvs('你開心嗎')).toBe('你開心嗎');
+    expect(convertToZhuyinIvs('哈哈大笑')).toBe('哈哈大笑');
+    expect(convertToZhuyinIvs('傳聲筒')).toBe('傳聲筒');
+    expect(convertToZhuyinIvs('山谷')).toBe('山谷');
+    expect(convertToZhuyinIvs('對面有人躲著學我')).toBe('對面有人躲著學我');
+    expect(convertToZhuyinIvs('叫和哈')).toBe(`叫和${String.fromCodePoint(0xe01e1)}哈`);
+    expect(convertToZhuyinIvs('「叫」和「哈」')).toBe(
+      `「叫」和${String.fromCodePoint(0xe01e1)}「哈」`,
+    );
+    expect(convertToZhuyinIvs('我和好朋友一起爬上高山。')).toBe(
+      `我和${String.fromCodePoint(0xe01e1)}好朋友一起爬上高山。`,
+    );
+    expect(convertToZhuyinIvs('驚嘆號和問號')).toBe(`驚嘆號和${String.fromCodePoint(0xe01e1)}問號`);
+
     // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfGenSenRounded-M!)
     const sampleAll = [
       '能量精靈形狀道館',
@@ -955,12 +1053,20 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       '坐上秋千，雙手抓緊繩子。',
       '停下來微笑，和好朋友換人玩。',
       '雲朵秋千高低配',
+      '爬上高山，來到山谷。',
+      '我大叫：「你好！」有人回：「你好！」',
+      '我問：「你開心嗎？」他也問：「你開心嗎？」',
+      '我笑，他也笑，我們一起哈哈大笑。',
+      '聲音飛到山壁，又彈回來。',
+      '山谷回音傳聲筒',
+      '開始挑戰！',
       ...MANDARIN_L01_MISCONCEPTION_GUIDES.map((g) => g.childHint),
       ...MANDARIN_L02_MISCONCEPTION_GUIDES.map((g) => g.childHint),
       ...MANDARIN_L03_MISCONCEPTION_GUIDES.map((g) => g.childHint),
       ...MANDARIN_L04_MISCONCEPTION_GUIDES.map((g) => g.childHint),
       ...MANDARIN_L05_MISCONCEPTION_GUIDES.map((g) => g.childHint),
       ...MANDARIN_L06_MISCONCEPTION_GUIDES.map((g) => g.childHint),
+      ...MANDARIN_L07_MISCONCEPTION_GUIDES.map((g) => g.childHint),
       ...VISUAL_ATLAS_CATALOG.flatMap((a) => [
         a.title,
         ...a.slots.flatMap((s) => [s.stickerLabel, s.mnemonic, s.spatialHint]),
@@ -979,7 +1085,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces ZERO nested <button> across Home Math/Mandarin, U6-U9 & Mandarin L1-L6 Lobbies/Stages, Visual Atlas, Feynman Lab, and Dual-Subject Parent Notes DOM', async () => {
+  it('enforces ZERO nested <button> across Home Math/Mandarin, U6-U9 & Mandarin L1-L7 Lobbies/Stages, Visual Atlas, Feynman Lab, and Dual-Subject Parent Notes DOM', async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
 
@@ -993,7 +1099,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
 
     assertDomClean('HomePage 2x2');
 
-    // Open Parent Notes & switch all 4 Math tabs + Mandarin L1-L6 tabs
+    // Open Parent Notes & switch all 4 Math tabs + Mandarin L1-L7 tabs
     await user.click(screen.getByTestId('open-parent-notes-button'));
     assertDomClean('ParentNotesDrawer U6');
     await user.click(screen.getByTestId('parent-tab-math-1a-unit07-shapes'));
@@ -1014,6 +1120,8 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     assertDomClean('ParentNotesDrawer Mandarin L5');
     await user.click(screen.getByTestId('parent-tab-mandarin-1a-lesson06-swing'));
     assertDomClean('ParentNotesDrawer Mandarin L6');
+    await user.click(screen.getByTestId('parent-tab-mandarin-1a-lesson07-echo'));
+    assertDomClean('ParentNotesDrawer Mandarin L7');
     await user.click(screen.getByTestId('close-parent-notes-button'));
 
     // Visit Visual Atlas Hub + all 4 Atlases (Study & Puzzle modes)
@@ -1069,7 +1177,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       await user.click(screen.getByTestId('back-button'));
     }
 
-    // Switch to Mandarin Tab -> visit Mandarin L1–L6 Lobbies & all 30 Stages + verify anti-spoiler class
+    // Switch to Mandarin Tab -> visit Mandarin L1–L7 Lobbies & all 35 Stages + verify anti-spoiler class
     await user.click(screen.getByTestId('subject-tab-mandarin'));
     assertDomClean('HomePage Mandarin Tab');
     for (const lesson of [
@@ -1079,6 +1187,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       { testId: 'enter-mandarin-l04-button', name: 'Mandarin L4', stage2Id: 'm1l4-stage-2-view' },
       { testId: 'enter-mandarin-l05-button', name: 'Mandarin L5', stage2Id: 'm1l5-stage-2-view' },
       { testId: 'enter-mandarin-l06-button', name: 'Mandarin L6', stage2Id: 'm1l6-stage-2-view' },
+      { testId: 'enter-mandarin-l07-button', name: 'Mandarin L7', stage2Id: 'm1l7-stage-2-view' },
     ]) {
       await user.click(screen.getByTestId(lesson.testId));
       assertDomClean(`${lesson.name} Lobby`);
@@ -1100,5 +1209,5 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       }
       await user.click(screen.getByTestId('back-button'));
     }
-  }, 65_000);
+  }, 75_000);
 });

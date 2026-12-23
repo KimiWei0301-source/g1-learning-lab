@@ -618,6 +618,9 @@ async function main() {
         await page.getByTestId('parent-tab-mandarin-1a-lesson06-swing').click();
         await page.getByTestId('parent-mandarin-cheatsheet').waitFor({ state: 'visible' });
         await runCheck('05g-parent-notes-m1l6', { expectParentPlain: true });
+        await page.getByTestId('parent-tab-mandarin-1a-lesson07-echo').click();
+        await page.getByTestId('parent-mandarin-cheatsheet').waitFor({ state: 'visible' });
+        await runCheck('05h-parent-notes-m1l7', { expectParentPlain: true });
         await page.getByTestId('close-parent-notes-button').click();
 
         // ==================== UNIT 6 (9 views: 06..13) ====================
@@ -939,12 +942,13 @@ async function main() {
         await page.getByTestId('enter-mandarin-l04-button').waitFor({ state: 'visible' });
         await page.getByTestId('enter-mandarin-l05-button').waitFor({ state: 'visible' });
         await page.getByTestId('enter-mandarin-l06-button').waitFor({ state: 'visible' });
+        await page.getByTestId('enter-mandarin-l07-button').waitFor({ state: 'visible' });
         const mandarinBadgeText = await page.getByTestId('total-badge-count').textContent();
-        if (!mandarinBadgeText || !mandarinBadgeText.includes('0 ∕ 30')) {
+        if (!mandarinBadgeText || !mandarinBadgeText.includes('0 ∕ 35')) {
           failures.push({
             viewport: viewport.name,
             viewName: '56-home-mandarin-tab',
-            errors: [`Expected Mandarin badge count "0 ∕ 30", got "${mandarinBadgeText}"`],
+            errors: [`Expected Mandarin badge count "0 ∕ 35", got "${mandarinBadgeText}"`],
           });
         }
         await runCheck('56-home-mandarin-tab');
@@ -1383,6 +1387,85 @@ async function main() {
         // L6 Stage 5: Three Shared Thinking Games (PR #9 equal brightness verified) + Stage Clear view
         await page.getByTestId('lobby-stage-5').click();
         totalChecked += await auditThinkingStage5(page, viewport, '92-m1l6-stage5', failures, {
+          captureClear: true,
+        });
+
+        // ==================== MANDARIN 1A LESSON 7 《回音》 (13 views: 93..98) ====================
+        await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+        await page.getByTestId('subject-tab-mandarin').click();
+        await page.getByTestId('enter-mandarin-l07-button').click();
+        await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
+        await runCheck('93-m1l7-lobby');
+
+        // L7 Stage 1: Valley Reading Station (verify >=1 anti-spoiler plain Hanzi card + amber hint)
+        await page.getByTestId('lobby-stage-1').click();
+        await page.getByTestId('m1l7-stage-1-view').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('94-m1l7-stage1-reading', { expectAntiSpoilerMin: 1 });
+        await page.getByTestId('back-button').click();
+
+        // L7 Stage 2: Sound Radical Vault (capture mystery ? amber hint & golden echo reveal)
+        await page.getByTestId('lobby-stage-2').click();
+        await page.getByTestId('m1l7-stage-2-view').waitFor({ state: 'visible' });
+        await page.getByTestId('vault-mystery-box').waitFor({ state: 'visible' });
+        await page.locator('button[data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('95a-m1l7-stage2-vault-hint', { expectAntiSpoilerMin: 3 });
+        await page.locator('button[data-correct="true"]').first().click();
+        await page.getByTestId('vault-revealed-hanzi').waitFor({ state: 'visible' });
+        await runCheck('95b-m1l7-stage2-vault-reveal', { expectAntiSpoilerMin: 3 });
+        await page.getByTestId('back-button').click();
+
+        // L7 Stage 3: Canyon Echo Stage (capture amber hint & golden rebounding wave celebration)
+        await page.getByTestId('lobby-stage-3').click();
+        await page.getByTestId('m1l7-stage-3-view').waitFor({ state: 'visible' });
+        await page.locator('[data-testid="canyon-echo-stage"][data-solved="false"]').waitFor({
+          state: 'visible',
+        });
+        await page.locator('button[data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('96a-m1l7-stage3-echo-hint');
+        await page.locator('button[data-correct="true"]').first().click();
+        await page.locator('[data-testid="canyon-echo-stage"][data-solved="true"]').waitFor({
+          state: 'visible',
+        });
+        await runCheck('96b-m1l7-stage3-echo-solved');
+        await page.getByTestId('back-button').click();
+
+        // L7 Stage 4: Dual sub-types (pattern-fill + sentence-order)
+        await page.getByTestId('lobby-stage-4').click();
+        await page.getByTestId('m1l7-stage-4-view').waitFor({ state: 'visible' });
+        let capturedL7Fill = false;
+        let capturedL7Sent = false;
+        for (let step = 0; step < 4 && (!capturedL7Fill || !capturedL7Sent); step += 1) {
+          const qKind = await page.getByTestId('m1l7-stage-4-view').getAttribute('data-question-kind');
+          if (qKind === 'pattern-fill' && !capturedL7Fill) {
+            await page.locator('button[data-correct="false"]').first().click();
+            await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+            await runCheck('97a-m1l7-stage4-fill');
+            capturedL7Fill = true;
+            if (!capturedL7Sent) {
+              await page.locator('button[data-correct="true"]').first().click();
+              await page.getByTestId('next-question-button').click();
+            }
+          } else if (qKind === 'sentence-order' && !capturedL7Sent) {
+            await page.getByTestId('sent-card-0').click();
+            await runCheck('97b-m1l7-stage4-sentence');
+            capturedL7Sent = true;
+            if (!capturedL7Fill) {
+              await page.getByTestId('sent-card-1').click();
+              await page.getByTestId('sent-card-2').click();
+              await page.getByTestId('sentence-submit-button').click();
+              await page.getByTestId('next-question-button').click();
+            }
+          }
+        }
+        await page.getByTestId('back-button').click();
+
+        // L7 Stage 5: Three Shared Thinking Games (PR #9 equal brightness verified) + Stage Clear view
+        await page.getByTestId('lobby-stage-5').click();
+        totalChecked += await auditThinkingStage5(page, viewport, '98-m1l7-stage5', failures, {
           captureClear: true,
         });
 

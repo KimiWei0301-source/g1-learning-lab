@@ -26,6 +26,7 @@ import { TrainTunnelTrack } from '../units/mandarin-1a-lesson03-train/components
 import { StarryQuestionScene } from '../units/mandarin-1a-lesson04-ask/components/StarryQuestionScene';
 import { RainbowSlideAdventure } from '../units/mandarin-1a-lesson05-slide/components/RainbowSlideAdventure';
 import { CloudSwingStage } from '../units/mandarin-1a-lesson06-swing/components/CloudSwingStage';
+import { CanyonEchoStage } from '../units/mandarin-1a-lesson07-echo/components/CanyonEchoStage';
 
 export interface HomePageProps {
   progress: G1LearningProgress;
@@ -111,7 +112,7 @@ export function HomePage({
 
       {/* Main single-screen dashboard */}
       <main className="flex-1 min-h-0 overflow-hidden px-4 xl:px-8 py-1.5 xl:py-2.5 flex flex-col justify-between gap-1.5 xl:gap-2.5 max-w-[1360px] w-full mx-auto">
-        {/* Welcome banner + Per-Subject Badge Counter (Math X ∕ 20, Mandarin X ∕ 30) */}
+        {/* Welcome banner + Per-Subject Badge Counter (Math X ∕ 20, Mandarin X ∕ 35) */}
         <section className="shrink-0 rounded-2xl xl:rounded-3xl bg-white/90 border-2 border-amber-300 shadow-sm px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3">
           <p
             className="min-w-0 text-[30px] xl:text-[34px] font-extrabold text-[#0F172A] leading-[1.28]"
@@ -175,20 +176,32 @@ export function HomePage({
           {activeSubject === 'mandarin' && subjectUnits.length > 0 ? (
             <div
               className={`flex-1 min-h-0 grid ${
-                subjectUnits.length >= 5
-                  ? 'grid-cols-3 grid-rows-2 gap-2 xl:gap-3'
-                  : subjectUnits.length === 3
-                    ? 'grid-cols-3 gap-2.5 xl:gap-3.5'
-                    : subjectUnits.length === 4
-                      ? 'grid-cols-2 grid-rows-2 gap-2.5 xl:gap-3.5'
-                      : 'grid-cols-2 gap-2.5 xl:gap-3.5'
+                subjectUnits.length >= 7
+                  ? 'grid-cols-8 grid-rows-2 gap-2 xl:gap-3'
+                  : subjectUnits.length >= 5
+                    ? 'grid-cols-3 grid-rows-2 gap-2 xl:gap-3'
+                    : subjectUnits.length === 3
+                      ? 'grid-cols-3 gap-2.5 xl:gap-3.5'
+                      : subjectUnits.length === 4
+                        ? 'grid-cols-2 grid-rows-2 gap-2.5 xl:gap-3.5'
+                        : 'grid-cols-2 gap-2.5 xl:gap-3.5'
               } items-stretch`}
             >
-              {subjectUnits.map((unit) => {
+              {subjectUnits.map((unit, index) => {
                 const unitProgress = progress.units[unit.id];
                 const unlockedCount = unitProgress?.unlockedStages.length ?? 0;
                 const isFourGrid = subjectUnits.length === 4;
-                const isSixGrid = subjectUnits.length >= 5;
+                const isSixGrid = subjectUnits.length >= 5 && subjectUnits.length < 7;
+                const isSevenGrid = subjectUnits.length >= 7;
+                const sevenGridPosClass = isSevenGrid
+                  ? index < 4
+                    ? 'col-span-2'
+                    : index === 4
+                      ? 'row-start-2 col-start-2 col-span-2'
+                      : index === 5
+                        ? 'row-start-2 col-start-4 col-span-2'
+                        : 'row-start-2 col-start-6 col-span-2'
+                  : '';
                 const theme =
                   unit.id === 'mandarin-1a-lesson01-walk'
                     ? {
@@ -242,31 +255,44 @@ export function HomePage({
                               frameClass: 'border-indigo-200',
                               ctaClass: 'bg-indigo-600 border-indigo-700',
                             }
-                        : unit.id === 'mandarin-1a-lesson05-slide'
-                          ? {
-                              btnTestId: 'enter-mandarin-l05-button',
-                              cardId: 'home-card-mandarin-l05',
-                              progressTestId: 'mandarin-l05-card-progress',
-                              cardClass:
-                                'border-pink-400 bg-gradient-to-br from-pink-50/95 via-white to-amber-50/85 hover:border-pink-500',
-                              metaClass: 'border-pink-300 bg-pink-100 text-pink-950',
-                              pillClass: 'border-pink-300 text-pink-700',
-                              themeTextClass: 'text-pink-900',
-                              frameClass: 'border-pink-200',
-                              ctaClass: 'bg-pink-600 border-pink-700',
-                            }
-                          : {
-                              btnTestId: 'enter-mandarin-l06-button',
-                              cardId: 'home-card-mandarin-l06',
-                              progressTestId: 'mandarin-l06-card-progress',
-                              cardClass:
-                                'border-teal-400 bg-gradient-to-br from-teal-50/95 via-white to-amber-50/85 hover:border-teal-500',
-                              metaClass: 'border-teal-300 bg-teal-100 text-teal-950',
-                              pillClass: 'border-teal-300 text-teal-700',
-                              themeTextClass: 'text-teal-900',
-                              frameClass: 'border-teal-200',
-                              ctaClass: 'bg-teal-600 border-teal-700',
-                            };
+                          : unit.id === 'mandarin-1a-lesson05-slide'
+                            ? {
+                                btnTestId: 'enter-mandarin-l05-button',
+                                cardId: 'home-card-mandarin-l05',
+                                progressTestId: 'mandarin-l05-card-progress',
+                                cardClass:
+                                  'border-pink-400 bg-gradient-to-br from-pink-50/95 via-white to-amber-50/85 hover:border-pink-500',
+                                metaClass: 'border-pink-300 bg-pink-100 text-pink-950',
+                                pillClass: 'border-pink-300 text-pink-700',
+                                themeTextClass: 'text-pink-900',
+                                frameClass: 'border-pink-200',
+                                ctaClass: 'bg-pink-600 border-pink-700',
+                              }
+                            : unit.id === 'mandarin-1a-lesson06-swing'
+                              ? {
+                                  btnTestId: 'enter-mandarin-l06-button',
+                                  cardId: 'home-card-mandarin-l06',
+                                  progressTestId: 'mandarin-l06-card-progress',
+                                  cardClass:
+                                    'border-teal-400 bg-gradient-to-br from-teal-50/95 via-white to-amber-50/85 hover:border-teal-500',
+                                  metaClass: 'border-teal-300 bg-teal-100 text-teal-950',
+                                  pillClass: 'border-teal-300 text-teal-700',
+                                  themeTextClass: 'text-teal-900',
+                                  frameClass: 'border-teal-200',
+                                  ctaClass: 'bg-teal-600 border-teal-700',
+                                }
+                              : {
+                                  btnTestId: 'enter-mandarin-l07-button',
+                                  cardId: 'home-card-mandarin-l07',
+                                  progressTestId: 'mandarin-l07-card-progress',
+                                  cardClass:
+                                    'border-amber-400 bg-gradient-to-br from-amber-50/95 via-white to-emerald-50/85 hover:border-amber-500',
+                                  metaClass: 'border-amber-300 bg-amber-100 text-amber-950',
+                                  pillClass: 'border-amber-400 text-amber-800',
+                                  themeTextClass: 'text-amber-900',
+                                  frameClass: 'border-amber-200',
+                                  ctaClass: 'bg-amber-700 border-amber-800',
+                                };
 
                 const previewEl =
                   unit.id === 'mandarin-1a-lesson01-walk' ? (
@@ -279,8 +305,10 @@ export function HomePage({
                     <StarryQuestionScene compact />
                   ) : unit.id === 'mandarin-1a-lesson05-slide' ? (
                     <RainbowSlideAdventure compact />
-                  ) : (
+                  ) : unit.id === 'mandarin-1a-lesson06-swing' ? (
                     <CloudSwingStage compact />
+                  ) : (
+                    <CanyonEchoStage compact />
                   );
 
                 return (
@@ -290,28 +318,63 @@ export function HomePage({
                     onClick={() => onEnterUnit(unit.id)}
                     data-testid={theme.btnTestId}
                     data-card-id={theme.cardId}
-                    className={`w-full h-full min-w-[56px] min-h-[56px] rounded-2xl xl:rounded-3xl border-2 ${
-                      isSixGrid
-                        ? 'px-2.5 py-1.5 xl:px-3.5 xl:py-2 gap-1 xl:gap-1.5'
-                        : 'px-3 py-1.5 xl:px-4 xl:py-2.5 gap-1 xl:gap-2'
+                    className={`w-full h-full min-w-[56px] min-h-[56px] rounded-2xl xl:rounded-3xl border-2 ${sevenGridPosClass} ${
+                      isSevenGrid
+                        ? 'px-2 py-1.5 xl:px-3 xl:py-2 gap-1 xl:gap-1.5'
+                        : isSixGrid
+                          ? 'px-2.5 py-1.5 xl:px-3.5 xl:py-2 gap-1 xl:gap-1.5'
+                          : 'px-3 py-1.5 xl:px-4 xl:py-2.5 gap-1 xl:gap-2'
                     } flex flex-col justify-between text-left shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${theme.cardClass}`}
                   >
                     {/* Top meta row */}
-                    <div className="flex items-center justify-between gap-2 w-full">
+                    <div className="flex items-center justify-between gap-1.5 w-full">
                       <span
-                        className={`inline-flex items-center rounded-xl border px-2.5 py-0.5 text-[22px] font-bold leading-[1.2] whitespace-nowrap ${theme.metaClass}`}
+                        className={`inline-flex items-center rounded-xl border ${
+                          isSevenGrid ? 'px-2 py-0.5' : 'px-2.5 py-0.5'
+                        } text-[22px] font-bold leading-[1.2] whitespace-nowrap ${theme.metaClass}`}
                       >
                         <ZhuyinText text={unit.unitNumberLabel} className="leading-[1.2]" />
                       </span>
                       <span
-                        className={`shrink-0 rounded-xl bg-white border px-2.5 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none ${theme.pillClass}`}
+                        className={`shrink-0 rounded-xl bg-white border ${
+                          isSevenGrid ? 'px-2 py-0.5' : 'px-2.5 py-0.5'
+                        } text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none ${theme.pillClass}`}
                         data-testid={theme.progressTestId}
                       >
                         {unlockedCount} ∕ {unit.stages.length}
                       </span>
                     </div>
 
-                    {isFourGrid ? (
+                    {isSevenGrid ? (
+                      <>
+                        {/* Symmetrical 8-col (4 top + 3 centered bottom) title & hero badge */}
+                        <div className="flex items-center gap-1.5 xl:gap-2 min-w-0 w-full">
+                          <UnitBadgeIcon
+                            unitId={unit.id}
+                            badgeId={unit.heroBadgeId}
+                            unlocked
+                            sizeClass="w-8 h-8 xl:w-9 xl:h-9"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <h2 className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.2] whitespace-nowrap">
+                              <ZhuyinText text={unit.title} className="leading-[1.2]" />
+                            </h2>
+                            <p
+                              className={`hidden xl:block text-[22px] font-bold leading-[1.2] whitespace-nowrap ${theme.themeTextClass}`}
+                            >
+                              <ZhuyinText text={unit.themeTitle} className="leading-[1.2]" />
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Compact height-capped vector manipulative preview */}
+                        <div
+                          className={`w-full h-[56px] xl:h-[60px] rounded-xl bg-white/90 border px-1.5 py-0.5 flex items-center justify-center overflow-hidden [&_svg]:max-h-[48px] xl:[&_svg]:max-h-[52px] [&_svg]:w-auto ${theme.frameClass}`}
+                        >
+                          {previewEl}
+                        </div>
+                      </>
+                    ) : isFourGrid ? (
                       /* Symmetrical 2x2 middle row: Left title + hero badge, Right compact vector manipulative */
                       <div className="flex items-center justify-between gap-2 xl:gap-3 min-w-0 w-full">
                         <div className="flex items-center gap-2 xl:gap-3 min-w-0 flex-1">
@@ -394,7 +457,7 @@ export function HomePage({
 
                     {/* 5-badge preview strip */}
                     <div
-                      className={`w-full rounded-xl xl:rounded-2xl bg-white/95 border px-2 py-0.5 xl:py-1 flex items-center justify-around ${theme.frameClass}`}
+                      className={`w-full rounded-xl xl:rounded-2xl bg-white/95 border px-1.5 py-0.5 xl:py-1 flex items-center justify-around ${theme.frameClass}`}
                     >
                       {unit.stages.map((st) => (
                         <UnitBadgeIcon
@@ -402,7 +465,11 @@ export function HomePage({
                           unitId={unit.id}
                           badgeId={st.badgeId}
                           unlocked={unitProgress?.unlockedStages.includes(st.stageNumber) ?? false}
-                          sizeClass={isSixGrid ? 'w-7 h-7 xl:w-9 xl:h-9' : 'w-8 h-8 xl:w-10 xl:h-10'}
+                          sizeClass={
+                            isSevenGrid || isSixGrid
+                              ? 'w-7 h-7 xl:w-9 xl:h-9'
+                              : 'w-8 h-8 xl:w-10 xl:h-10'
+                          }
                         />
                       ))}
                     </div>
@@ -410,11 +477,19 @@ export function HomePage({
                     {/* Visual CTA strip (styled span, zero nested button) */}
                     <span
                       className={`w-full rounded-xl xl:rounded-2xl text-white border-2 px-2 py-0.5 xl:py-1 text-center ${
-                        isSixGrid ? 'text-[22px] xl:text-[24px]' : 'text-[22px] xl:text-[26px]'
+                        isSevenGrid || isSixGrid
+                          ? 'text-[22px] xl:text-[24px]'
+                          : 'text-[22px] xl:text-[26px]'
                       } font-extrabold leading-[1.2] shadow-sm whitespace-nowrap ${theme.ctaClass}`}
                     >
                       <ZhuyinText
-                        text={isSixGrid ? '進入挑戰出發！' : unit.enterButtonLabel}
+                        text={
+                          isSevenGrid
+                            ? '開始挑戰！'
+                            : isSixGrid
+                              ? '進入挑戰出發！'
+                              : unit.enterButtonLabel
+                        }
                         className="leading-[1.2]"
                       />
                     </span>
