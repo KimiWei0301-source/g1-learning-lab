@@ -25,6 +25,7 @@ import { SpriteWindField } from '../units/mandarin-1a-lesson02-wind/components/S
 import { TrainTunnelTrack } from '../units/mandarin-1a-lesson03-train/components/TrainTunnelTrack';
 import { StarryQuestionScene } from '../units/mandarin-1a-lesson04-ask/components/StarryQuestionScene';
 import { RainbowSlideAdventure } from '../units/mandarin-1a-lesson05-slide/components/RainbowSlideAdventure';
+import { CloudSwingStage } from '../units/mandarin-1a-lesson06-swing/components/CloudSwingStage';
 
 export interface HomePageProps {
   progress: G1LearningProgress;
@@ -110,7 +111,7 @@ export function HomePage({
 
       {/* Main single-screen dashboard */}
       <main className="flex-1 min-h-0 overflow-hidden px-4 xl:px-8 py-1.5 xl:py-2.5 flex flex-col justify-between gap-1.5 xl:gap-2.5 max-w-[1360px] w-full mx-auto">
-        {/* Welcome banner + Per-Subject Badge Counter (Math X ∕ 20, Mandarin X ∕ 25) */}
+        {/* Welcome banner + Per-Subject Badge Counter (Math X ∕ 20, Mandarin X ∕ 30) */}
         <section className="shrink-0 rounded-2xl xl:rounded-3xl bg-white/90 border-2 border-amber-300 shadow-sm px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3">
           <p
             className="min-w-0 text-[30px] xl:text-[34px] font-extrabold text-[#0F172A] leading-[1.28]"
@@ -241,7 +242,8 @@ export function HomePage({
                               frameClass: 'border-indigo-200',
                               ctaClass: 'bg-indigo-600 border-indigo-700',
                             }
-                          : {
+                        : unit.id === 'mandarin-1a-lesson05-slide'
+                          ? {
                               btnTestId: 'enter-mandarin-l05-button',
                               cardId: 'home-card-mandarin-l05',
                               progressTestId: 'mandarin-l05-card-progress',
@@ -252,6 +254,18 @@ export function HomePage({
                               themeTextClass: 'text-pink-900',
                               frameClass: 'border-pink-200',
                               ctaClass: 'bg-pink-600 border-pink-700',
+                            }
+                          : {
+                              btnTestId: 'enter-mandarin-l06-button',
+                              cardId: 'home-card-mandarin-l06',
+                              progressTestId: 'mandarin-l06-card-progress',
+                              cardClass:
+                                'border-teal-400 bg-gradient-to-br from-teal-50/95 via-white to-amber-50/85 hover:border-teal-500',
+                              metaClass: 'border-teal-300 bg-teal-100 text-teal-950',
+                              pillClass: 'border-teal-300 text-teal-700',
+                              themeTextClass: 'text-teal-900',
+                              frameClass: 'border-teal-200',
+                              ctaClass: 'bg-teal-600 border-teal-700',
                             };
 
                 const previewEl =
@@ -263,8 +277,10 @@ export function HomePage({
                     <TrainTunnelTrack compact />
                   ) : unit.id === 'mandarin-1a-lesson04-ask' ? (
                     <StarryQuestionScene compact />
-                  ) : (
+                  ) : unit.id === 'mandarin-1a-lesson05-slide' ? (
                     <RainbowSlideAdventure compact />
+                  ) : (
+                    <CloudSwingStage compact />
                   );
 
                 return (
