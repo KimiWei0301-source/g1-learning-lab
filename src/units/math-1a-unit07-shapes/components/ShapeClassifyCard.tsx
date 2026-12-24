@@ -132,6 +132,30 @@ export function SillyShapeEvidenceVisual({
           <PlaneShapeSvg shape="triangle" color="red" sizeClass="w-10 h-10" />
         </div>
       )}
+
+      {evidenceKind === 'circle-corners' && (
+        <div className="h-[104px] flex items-center justify-center">
+          <PlaneShapeSvg shape="circle" color="green" sizeClass="w-20 h-20" cuteFace />
+        </div>
+      )}
+
+      {evidenceKind === 'triangle-sides' && (
+        <div className="h-[104px] flex items-center justify-center">
+          <PlaneShapeSvg shape="triangle" color="red" sizeClass="w-20 h-20" cuteFace />
+        </div>
+      )}
+
+      {evidenceKind === 'square-equal-sides' && (
+        <div className="h-[104px] flex items-center justify-center">
+          <PlaneShapeSvg shape="square" color="purple" sizeClass="w-20 h-20" cuteFace />
+        </div>
+      )}
+
+      {evidenceKind === 'rectangle-equal-sides' && (
+        <div className="h-[104px] flex items-center justify-center">
+          <PlaneShapeSvg shape="rectangle" color="blue" sizeClass="w-24 h-20" cuteFace />
+        </div>
+      )}
     </div>
   );
 }
