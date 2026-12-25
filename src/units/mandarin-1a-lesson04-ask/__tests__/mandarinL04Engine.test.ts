@@ -18,6 +18,7 @@ import {
   type Lesson04Char,
 } from '../engine/mandarinL04Engine';
 import { countChineseChars } from '../../../components/zhuyin/polyphoneDict';
+import { clearRecentPool } from '../../../utils/recentQuestionPool';
 
 /** Deterministic linear congruential generator for reproducible 100-round stress tests */
 function makeSeededRng(seed = 20260404): () => number {
@@ -109,8 +110,8 @@ describe('mandarinL04Engine — Pure TS Engine, 100-Round Stress & 224/224 Quadr
     expect(seenIds.size).toBe(8);
   });
 
-  it('passes 100-round stress test for Stage 3 Starry Question Bubbles (all 6 scenes covered, 3 mutually exclusive choices)', () => {
-    expect(L04_STAGE3_SCENE_BANK).toHaveLength(6);
+  it('passes 100-round stress test for Stage 3 Starry Question Bubbles (all 6 scenes & 12 variants covered, 3 mutually exclusive choices)', () => {
+    expect(L04_STAGE3_SCENE_BANK).toHaveLength(12);
     for (const spec of L04_STAGE3_SCENE_BANK) {
       expect(countChineseChars(spec.promptText)).toBeLessThanOrEqual(30);
       expect(countChineseChars(spec.wrongHint)).toBeLessThanOrEqual(30);
@@ -120,23 +121,26 @@ describe('mandarinL04Engine — Pure TS Engine, 100-Round Stress & 224/224 Quadr
 
     const rng = makeSeededRng(4303);
     const seenScenes = new Set<string>();
+    const seenIds = new Set<string>();
     for (let round = 0; round < 100; round += 1) {
       const qs = generateL04Stage3Round(rng);
       expect(qs).toHaveLength(4);
       expect(new Set(qs.map((q) => q.sceneId)).size).toBe(4);
       for (const q of qs) {
         seenScenes.add(q.sceneId);
+        seenIds.add(q.id);
         expect(q.options).toHaveLength(3);
         expect(q.options.filter((o) => o.isCorrect)).toHaveLength(1);
         expect(new Set(q.options.map((o) => o.text)).size).toBe(3);
       }
     }
     expect(seenScenes.size).toBe(6);
+    expect(seenIds.size).toBe(12);
   });
 
   it('passes 100-round stress test for Stage 4 (interleaved 2 punct-fill + 2 strictly-deranged 3-card sentences)', () => {
-    expect(L04_STAGE4_PUNCT_FILL_POOL).toHaveLength(4);
-    expect(L04_STAGE4_SENTENCE_POOL).toHaveLength(4);
+    expect(L04_STAGE4_PUNCT_FILL_POOL).toHaveLength(8);
+    expect(L04_STAGE4_SENTENCE_POOL).toHaveLength(8);
 
     const rng = makeSeededRng(4404);
     const seenPunct = new Set<string>();
@@ -166,8 +170,8 @@ describe('mandarinL04Engine — Pure TS Engine, 100-Round Stress & 224/224 Quadr
         }
       }
     }
-    expect(seenPunct.size).toBe(4);
-    expect(seenSent.size).toBe(4);
+    expect(seenPunct.size).toBe(8);
+    expect(seenSent.size).toBe(8);
   });
 
   it('proves exhaustive 224/224 unique lock across all 56 four-quadrant combinations for Stage 5 Two-Question Guess', () => {
@@ -205,8 +209,8 @@ describe('mandarinL04Engine — Pure TS Engine, 100-Round Stress & 224/224 Quadr
   });
 
   it('passes 100-round stress test for Stage 5 (224-lock game, neutral-tag Silly Assistant with anti-spoiler, deranged 3-step order)', () => {
-    expect(L04_STAGE5_SILLY_POOL).toHaveLength(4);
-    expect(L04_STAGE5_ORDER_SETS).toHaveLength(3);
+    expect(L04_STAGE5_SILLY_POOL).toHaveLength(8);
+    expect(L04_STAGE5_ORDER_SETS).toHaveLength(6);
 
     const rng = makeSeededRng(4505);
     const seenSilly = new Set<string>();
@@ -238,14 +242,13 @@ describe('mandarinL04Engine — Pure TS Engine, 100-Round Stress & 224/224 Quadr
         expect(g2.cards.map((c) => c.neutralTag)).toEqual(['星空牌 A', '星空牌 B']);
         expect(g2.cards.filter((c) => c.isSilly)).toHaveLength(1);
         if (g2.id === 'l04-silly-neutral-le') {
-          for (const card of g2.cards) {
-            expect(card.plainTargetChars).toContain('了');
-          }
+          for (const card of g2.cards) expect(card.plainTargetChars).toContain('了');
         }
-        if (g2.id === 'l04-silly-da-tai') {
-          for (const card of g2.cards) {
-            expect(card.plainTargetChars).toContain('大');
-          }
+        if (g2.id === 'l04-silly-da-tai' || g2.id === 'l04-silly-da-dot-reading') {
+          for (const card of g2.cards) expect(card.plainTargetChars).toContain('大');
+        }
+        if (g2.id === 'l04-silly-shao-tone') {
+          for (const card of g2.cards) expect(card.plainTargetChars).toContain('少');
         }
       }
 
@@ -258,7 +261,78 @@ describe('mandarinL04Engine — Pure TS Engine, 100-Round Stress & 224/224 Quadr
       }
     }
 
-    expect(seenSilly.size).toBe(4);
-    expect(seenOrder.size).toBe(3);
+    expect(seenSilly.size).toBe(8);
+    expect(seenOrder.size).toBe(6);
+  });
+
+  it('enforces multi-round cooldown across Stages 1-5 including independent outer/inner Stage 3 variant switching', () => {
+    clearRecentPool();
+    const rng = makeSeededRng(4999);
+
+    // Stage 1: 4 consecutive rounds cover all 13 chars
+    const s1Seen = new Set<Lesson04Char>();
+    for (let r = 0; r < 4; r += 1) {
+      for (const q of generateL04Stage1Round(rng)) s1Seen.add(q.char);
+    }
+    expect(s1Seen.size).toBe(13);
+
+    // Stage 2: multi-item groups have zero back-to-back repeats
+    const s2r1 = new Map(generateL04Stage2Round(rng).map((q) => [q.group, q.id]));
+    const s2r2 = new Map(generateL04Stage2Round(rng).map((q) => [q.group, q.id]));
+    for (const grp of ['da-tai-tian', 'xiao-shao', 'top-bottom'] as const) {
+      expect(s2r2.get(grp)).not.toBe(s2r1.get(grp));
+    }
+
+    // Stage 3: two-level cooldown -> 2 rounds 0 overlapping specIds, and repeated scenes switch variants
+    const s3r1 = generateL04Stage3Round(rng);
+    const s3r2 = generateL04Stage3Round(rng);
+    expect(new Set([...s3r1.map((q) => q.id), ...s3r2.map((q) => q.id)]).size).toBe(8);
+    const r1ByScene = new Map(s3r1.map((q) => [q.sceneId, q.id]));
+    let repeatedSceneCount = 0;
+    for (const q of s3r2) {
+      if (r1ByScene.has(q.sceneId)) {
+        repeatedSceneCount += 1;
+        expect(q.id).not.toBe(r1ByScene.get(q.sceneId));
+      }
+    }
+    expect(repeatedSceneCount).toBe(2);
+
+    // Stage 4: 4 consecutive rounds cover all 8 punct-fill + all 8 sentences with 0 repeats
+    const s4Punct: string[] = [];
+    const s4Sent: string[] = [];
+    for (let r = 0; r < 4; r += 1) {
+      for (const q of generateL04Stage4Round(rng)) {
+        if (q.kind === 'punct-fill') s4Punct.push(q.id);
+        else s4Sent.push(q.id);
+      }
+    }
+    expect(new Set(s4Punct).size).toBe(8);
+    expect(new Set(s4Sent).size).toBe(8);
+
+    // Stage 5: Silly 8-in-8, Order 6-in-6, Two-Question non-consecutive target char
+    const sillyIds: string[] = [];
+    const orderIds: string[] = [];
+    let prevTarget = '';
+    for (let r = 0; r < 8; r += 1) {
+      const [g1, g2, g3] = generateL04Stage5Round(rng);
+      if (g1.kind === 'two-question-guess') {
+        const target = g1.candidates.find((c) => c.id === g1.targetId)!;
+        expect(target.char).not.toBe(prevTarget);
+        prevTarget = target.char;
+      }
+      if (g2.kind === 'silly-assistant') sillyIds.push(g2.id);
+      if (g3.kind === 'three-step-order' && r < 6) orderIds.push(g3.id);
+    }
+    expect(new Set(sillyIds).size).toBe(8);
+    expect(new Set(orderIds).size).toBe(6);
+
+    // Anti-spoiler check on reading/shape Silly items
+    for (const spec of L04_STAGE5_SILLY_POOL) {
+      if (spec.sillyPlainTargetChars) {
+        for (const ch of spec.sillyPlainTargetChars) {
+          expect(spec.evidenceCaption).not.toContain(ch);
+        }
+      }
+    }
   });
 });

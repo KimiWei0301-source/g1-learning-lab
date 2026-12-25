@@ -351,6 +351,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         expect(code, `Out-of-scope Mandarin term "回文" found in ${file}`).not.toContain('回文');
       }
       if (
+        file.includes('mandarin-1a-lesson01-walk') ||
         file.includes('mandarin-1a-lesson02-wind') ||
         file.includes('mandarin-1a-lesson03-train') ||
         file.includes('mandarin-1a-lesson04-ask') ||
@@ -1139,6 +1140,75 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       `0 加一個${String.fromCodePoint(0xe01e1)}數還是那個${String.fromCodePoint(0xe01e1)}數。`,
     );
 
+    // Mandarin L1–L7 Variety Expansion Pack (Part 2) verified IVS checks
+    expect(convertToZhuyinIvs('我和同學一起走')).toBe(
+      `我和${String.fromCodePoint(0xe01e1)}同學一起走`,
+    );
+    expect(convertToZhuyinIvs('樹葉和彩帶飛上天')).toBe(
+      `樹葉和${String.fromCodePoint(0xe01e1)}彩帶飛上天`,
+    );
+    expect(convertToZhuyinIvs('和白雲太陽打招呼')).toBe(
+      `和${String.fromCodePoint(0xe01e1)}白雲太陽打招呼`,
+    );
+    expect(convertToZhuyinIvs('和回音打招呼')).toBe(
+      `和${String.fromCodePoint(0xe01e1)}回音打招呼`,
+    );
+    expect(convertToZhuyinIvs('我和朋友爬高山')).toBe(
+      `我和${String.fromCodePoint(0xe01e1)}朋友爬高山`,
+    );
+    expect(convertToZhuyinIvs('我和家人爬上山')).toBe(
+      `我和${String.fromCodePoint(0xe01e1)}家人爬上山`,
+    );
+    expect(convertToZhuyinIvs('氣流和飄動')).toBe(`氣流和${String.fromCodePoint(0xe01e1)}飄動`);
+    expect(convertToZhuyinIvs('笑眼和跳動')).toBe(`笑眼和${String.fromCodePoint(0xe01e1)}跳動`);
+    expect(convertToZhuyinIvs('大叫和發問')).toBe(`大叫和${String.fromCodePoint(0xe01e1)}發問`);
+    expect(convertToZhuyinIvs('轉個彎')).toBe(`轉個${String.fromCodePoint(0xe01e1)}彎`);
+    expect(convertToZhuyinIvs('兩個方向相反')).toBe(
+      `兩個${String.fromCodePoint(0xe01e1)}方向相${String.fromCodePoint(0xe01e1)}反`,
+    );
+    expect(convertToZhuyinIvs('兩個字讀音不同')).toBe(
+      `兩個${String.fromCodePoint(0xe01e1)}字讀音不同`,
+    );
+    expect(convertToZhuyinIvs('哪個語詞最合適？')).toBe(
+      `哪個${String.fromCodePoint(0xe01e1)}語詞最合適？`,
+    );
+    expect(convertToZhuyinIvs('哪個標點最合適？')).toBe(
+      `哪個${String.fromCodePoint(0xe01e1)}標點最合適？`,
+    );
+    expect(convertToZhuyinIvs('鞋子、池子、句子')).toBe(
+      `鞋子${String.fromCodePoint(0xe01e1)}、池子${String.fromCodePoint(0xe01e1)}、句子${String.fromCodePoint(0xe01e1)}`,
+    );
+    expect(convertToZhuyinIvs('沿著梯子往上爬')).toBe(
+      `沿著梯子${String.fromCodePoint(0xe01e1)}往上爬`,
+    );
+    expect(convertToZhuyinIvs('順著梯子往下滑')).toBe(
+      `順著梯子${String.fromCodePoint(0xe01e1)}往下滑`,
+    );
+    expect(convertToZhuyinIvs('把彩帶吹得飄起來')).toBe(
+      `把彩帶吹得${String.fromCodePoint(0xe01e1)}飄起來`,
+    );
+    expect(convertToZhuyinIvs('大家玩得好開心')).toBe(
+      `大家玩得${String.fromCodePoint(0xe01e1)}好開心`,
+    );
+    expect(convertToZhuyinIvs('秋千盪得好高')).toBe(
+      `秋千盪得${String.fromCodePoint(0xe01e1)}好高`,
+    );
+    expect(convertToZhuyinIvs('開心得哈哈笑')).toBe(
+      `開心得${String.fromCodePoint(0xe01e1)}哈哈笑`,
+    );
+    expect(convertToZhuyinIvs('有禮貌地請教')).toBe(
+      `有禮貌地${String.fromCodePoint(0xe01e1)}請教`,
+    );
+    expect(convertToZhuyinIvs('聲音彈回山谷')).toBe(
+      `聲音彈${String.fromCodePoint(0xe01e1)}回山谷`,
+    );
+    expect(convertToZhuyinIvs('夜空數星星數不完')).toBe(
+      `夜空數${String.fromCodePoint(0xe01e1)}星星數${String.fromCodePoint(0xe01e1)}不完`,
+    );
+    expect(convertToZhuyinIvs('大家互相問好')).toBe(
+      `大家互相${String.fromCodePoint(0xe01e1)}問好`,
+    );
+
     // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfGenSenRounded-M!)
     const fixedRng = () => 0.25;
     const sampleAll = [
@@ -1227,6 +1297,155 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       ...MANDARIN_L05_MISCONCEPTION_GUIDES.map((g) => g.childHint),
       ...MANDARIN_L06_MISCONCEPTION_GUIDES.map((g) => g.childHint),
       ...MANDARIN_L07_MISCONCEPTION_GUIDES.map((g) => g.childHint),
+      ...STAGE3_DIRECTION_BANK.flatMap((q) => [q.promptText, q.wrongHint]),
+      ...STAGE4_SENTENCE_POOL.flatMap((q) => [q.fullSentence, q.wrongHint]),
+      ...STAGE4_PUNCT_POOL.flatMap((q) => [q.beforeBlank + q.afterBlank, q.wrongHint]),
+      ...STAGE5_SILLY_POOL.flatMap((q) => [
+        q.evidenceCaption,
+        q.sillyStatement,
+        q.truthfulStatement,
+        q.wrongHintOnTruthful,
+      ]),
+      ...STAGE5_ORDER_SETS.flatMap((q) => [
+        q.promptText,
+        q.wrongHint,
+        ...q.steps.map((s) => s.label),
+      ]),
+      ...L02_STAGE3_SCENE_BANK.flatMap((q) => [q.promptText, q.wrongHint, q.successNote]),
+      ...L02_STAGE4_SENTENCE_POOL.flatMap((q) => [q.fullSentence, q.wrongHint]),
+      ...L02_STAGE4_FILL_POOL.flatMap((q) => [
+        q.promptText,
+        q.beforeBlank + q.afterBlank,
+        q.wrongHint,
+        q.successNote,
+      ]),
+      ...L02_STAGE5_SILLY_POOL.flatMap((q) => [
+        q.evidenceCaption,
+        q.sillyStatement,
+        q.truthfulStatement,
+        q.wrongHintOnTruthful,
+      ]),
+      ...L02_STAGE5_ORDER_SETS.flatMap((q) => [
+        q.promptText,
+        q.wrongHint,
+        ...q.steps.map((s) => s.label),
+      ]),
+      ...L03_STAGE3_COUPLING_BANK.flatMap((q) => [
+        q.promptText,
+        q.fullPhrase,
+        q.wrongOrderHint,
+        q.wrongDistractorHint,
+        q.successNote,
+      ]),
+      ...L03_STAGE4_RHYTHM_POOL.flatMap((q) => [q.promptText, q.wrongHint, q.successNote]),
+      ...L03_STAGE4_SENTENCE_POOL.flatMap((q) => [q.fullSentence, q.wrongHint]),
+      ...L03_STAGE5_SILLY_POOL.flatMap((q) => [
+        q.evidenceCaption,
+        q.sillyStatement,
+        q.truthfulStatement,
+        q.wrongHintOnTruthful,
+      ]),
+      ...L03_STAGE5_ORDER_SETS.flatMap((q) => [
+        q.promptText,
+        q.wrongHint,
+        ...q.steps.map((s) => s.label),
+      ]),
+      ...L04_STAGE3_SCENE_BANK.flatMap((q) => [q.promptText, q.wrongHint, q.successNote]),
+      ...L04_STAGE4_PUNCT_FILL_POOL.flatMap((q) => [
+        q.promptText,
+        q.sentenceDisplay,
+        q.wrongHint,
+        q.successNote,
+      ]),
+      ...L04_STAGE4_SENTENCE_POOL.flatMap((q) => [
+        q.promptText,
+        q.orderedChunks.join(''),
+        q.wrongHint,
+        q.successNote,
+      ]),
+      ...L04_STAGE5_SILLY_POOL.flatMap((q) => [
+        q.evidenceCaption,
+        q.sillyStatement,
+        q.correctStatement,
+        q.wrongHintWhenPickingCorrect,
+      ]),
+      ...L04_STAGE5_ORDER_SETS.flatMap((q) => [
+        q.promptText,
+        q.wrongHint,
+        ...q.steps.map((s) => s.label),
+      ]),
+      ...L05_STAGE3_SCENE_BANK.flatMap((q) => [q.promptText, q.wrongHint, q.successNote]),
+      ...L05_STAGE4_PATTERN_FILL_POOL.flatMap((q) => [
+        q.promptText,
+        q.sentenceDisplay,
+        q.wrongHint,
+        q.successNote,
+      ]),
+      ...L05_STAGE4_SENTENCE_POOL.flatMap((q) => [
+        q.promptText,
+        q.orderedChunks.join(''),
+        q.wrongHint,
+        q.successNote,
+      ]),
+      ...L05_STAGE5_SILLY_POOL.flatMap((q) => [
+        q.evidenceCaption,
+        q.sillyStatement,
+        q.correctStatement,
+        q.wrongHintWhenPickingCorrect,
+      ]),
+      ...L05_STAGE5_ORDER_SETS.flatMap((q) => [
+        q.promptText,
+        q.wrongHint,
+        ...q.steps.map((s) => s.label),
+      ]),
+      ...L06_STAGE3_SCENE_BANK.flatMap((q) => [q.promptText, q.wrongHint, q.successNote]),
+      ...L06_STAGE4_PATTERN_FILL_POOL.flatMap((q) => [
+        q.promptText,
+        q.sentenceDisplay,
+        q.wrongHint,
+        q.successNote,
+      ]),
+      ...L06_STAGE4_SENTENCE_POOL.flatMap((q) => [
+        q.promptText,
+        q.orderedChunks.join(''),
+        q.wrongHint,
+        q.successNote,
+      ]),
+      ...L06_STAGE5_SILLY_POOL.flatMap((q) => [
+        q.evidenceCaption,
+        q.sillyStatement,
+        q.correctStatement,
+        q.wrongHintWhenPickingCorrect,
+      ]),
+      ...L06_STAGE5_ORDER_SETS.flatMap((q) => [
+        q.promptText,
+        q.wrongHint,
+        ...q.steps.map((s) => s.label),
+      ]),
+      ...L07_STAGE3_SCENE_BANK.flatMap((q) => [q.promptText, q.wrongHint, q.successNote]),
+      ...L07_STAGE4_PATTERN_FILL_POOL.flatMap((q) => [
+        q.promptText,
+        q.sentenceDisplay,
+        q.wrongHint,
+        q.successNote,
+      ]),
+      ...L07_STAGE4_SENTENCE_POOL.flatMap((q) => [
+        q.promptText,
+        q.orderedChunks.join(''),
+        q.wrongHint,
+        q.successNote,
+      ]),
+      ...L07_STAGE5_SILLY_POOL.flatMap((q) => [
+        q.evidenceCaption,
+        q.sillyStatement,
+        q.correctStatement,
+        q.wrongHintWhenPickingCorrect,
+      ]),
+      ...L07_STAGE5_ORDER_SETS.flatMap((q) => [
+        q.promptText,
+        q.wrongHint,
+        ...q.steps.map((s) => s.label),
+      ]),
       ...VISUAL_ATLAS_CATALOG.flatMap((a) => [
         a.title,
         ...a.slots.flatMap((s) => [s.stickerLabel, s.mnemonic, s.spatialHint]),

@@ -12,6 +12,7 @@
  */
 import type { MandarinL04MisconceptionCode } from '../../../types/learning';
 import type { SillyAssistantCard } from '../../../types/thinking';
+import { pickWithCooldown } from '../../../utils/recentQuestionPool';
 
 export type Lesson04Char =
   | '請'
@@ -249,10 +250,34 @@ export const L04_STAGE1_CHAR_BANK: readonly L04Stage1CharSpec[] = [
 ] as const;
 
 export function generateL04Stage1Round(rng: RngFn = Math.random): L04Stage1Question[] {
-  const g1 = pickOne(L04_STAGE1_CHAR_BANK.filter((s) => s.group === 1), rng);
-  const g2 = pickOne(L04_STAGE1_CHAR_BANK.filter((s) => s.group === 2), rng);
-  const g3 = pickOne(L04_STAGE1_CHAR_BANK.filter((s) => s.group === 3), rng);
-  const g4 = pickOne(L04_STAGE1_CHAR_BANK.filter((s) => s.group === 4), rng);
+  const g1 = pickWithCooldown(
+    'm1l04:s1:g1',
+    L04_STAGE1_CHAR_BANK.filter((s) => s.group === 1),
+    1,
+    (s) => s.char,
+    rng,
+  )[0];
+  const g2 = pickWithCooldown(
+    'm1l04:s1:g2',
+    L04_STAGE1_CHAR_BANK.filter((s) => s.group === 2),
+    1,
+    (s) => s.char,
+    rng,
+  )[0];
+  const g3 = pickWithCooldown(
+    'm1l04:s1:g3',
+    L04_STAGE1_CHAR_BANK.filter((s) => s.group === 3),
+    1,
+    (s) => s.char,
+    rng,
+  )[0];
+  const g4 = pickWithCooldown(
+    'm1l04:s1:g4',
+    L04_STAGE1_CHAR_BANK.filter((s) => s.group === 4),
+    1,
+    (s) => s.char,
+    rng,
+  )[0];
 
   const selected = shuffleWithRng([g1, g2, g3, g4], rng);
   return selected.map((spec) => {
@@ -425,13 +450,34 @@ export const L04_STAGE2_LOOKALIKE_BANK: readonly L04LookAlikeSpec[] = [
 ] as const;
 
 export function generateL04Stage2Round(rng: RngFn = Math.random): L04Stage2Question[] {
-  const gDa = pickOne(L04_STAGE2_LOOKALIKE_BANK.filter((s) => s.group === 'da-tai-tian'), rng);
-  const gXiao = pickOne(L04_STAGE2_LOOKALIKE_BANK.filter((s) => s.group === 'xiao-shao'), rng);
-  const gWen = pickOne(L04_STAGE2_LOOKALIKE_BANK.filter((s) => s.group === 'wen-men'), rng);
-  const gTopBottom = pickOne(
-    L04_STAGE2_LOOKALIKE_BANK.filter((s) => s.group === 'top-bottom'),
+  const gDa = pickWithCooldown(
+    'm1l04:s2:da-tai-tian',
+    L04_STAGE2_LOOKALIKE_BANK.filter((s) => s.group === 'da-tai-tian'),
+    1,
+    (s) => s.id,
     rng,
-  );
+  )[0];
+  const gXiao = pickWithCooldown(
+    'm1l04:s2:xiao-shao',
+    L04_STAGE2_LOOKALIKE_BANK.filter((s) => s.group === 'xiao-shao'),
+    1,
+    (s) => s.id,
+    rng,
+  )[0];
+  const gWen = pickWithCooldown(
+    'm1l04:s2:wen-men',
+    L04_STAGE2_LOOKALIKE_BANK.filter((s) => s.group === 'wen-men'),
+    1,
+    (s) => s.id,
+    rng,
+  )[0];
+  const gTopBottom = pickWithCooldown(
+    'm1l04:s2:top-bottom',
+    L04_STAGE2_LOOKALIKE_BANK.filter((s) => s.group === 'top-bottom'),
+    1,
+    (s) => s.id,
+    rng,
+  )[0];
 
   const selected = shuffleWithRng([gDa, gXiao, gWen, gTopBottom], rng);
   return selected.map((spec) => {
@@ -551,10 +597,83 @@ export const L04_STAGE3_SCENE_BANK: readonly L04Stage3SceneSpec[] = [
     wrongHint: '看到「多少」兩個字，是要數一數有幾個喔！',
     successNote: '答對了！「有多少」就是在問數一數有幾個！',
   },
+  {
+    id: 'l04-s3-big-sky-2',
+    sceneId: 'big_sky',
+    promptText: '想向小草打聽天空有多寬廣，怎麼問？',
+    correctBubble: '請問天有多大？',
+    distractors: ['請問山有多高？', '請問星星有多少？'],
+    wrongHint: '看看寬廣無邊的藍天，禮貌地問天空有多大喔！',
+    successNote: '泡泡填好了！望著寬廣藍天禮貌問「請問天有多大？」',
+  },
+  {
+    id: 'l04-s3-tall-mountain-2',
+    sceneId: 'tall_mountain',
+    promptText: '高山高得直衝雲端，想問高度要說什麼？',
+    correctBubble: '請問山有多高？',
+    distractors: ['請問天有多大？', '請問水珠去哪？'],
+    wrongHint: '圖裡高聳入雲的是大山，要問山的高度喔！',
+    successNote: '泡泡填好了！仰望高山禮貌問「請問山有多高？」',
+  },
+  {
+    id: 'l04-s3-many-stars-2',
+    sceneId: 'many_stars',
+    promptText: '夜空星星亮晶晶數不完，怎麼向小草問？',
+    correctBubble: '請問星星有多少？',
+    distractors: ['請問山有多高？', '請問天有多大？'],
+    wrongHint: '夜空裡閃閃發亮數不清的是星星，要問有多少喔！',
+    successNote: '泡泡填好了！仰望星空問「請問星星有多少？」',
+  },
+  {
+    id: 'l04-s3-sunrise-dew-2',
+    sceneId: 'sunrise_dew',
+    promptText: '太陽升起後草葉乾了，好奇怎麼問？',
+    correctBubble: '露珠跑哪去了？',
+    distractors: ['星星出來了嗎？', '大山有多高？'],
+    wrongHint: '早上太陽出來，草葉上亮晶晶的水珠不見囉！',
+    successNote: '泡泡填好了！好奇發問「露珠跑哪去了？」！',
+  },
+  {
+    id: 'l04-s3-ask-polite-2',
+    sceneId: 'ask_polite',
+    promptText: '向小草打聽問題前，怎麼開口最有禮貌？',
+    correctBubble: '小草，小草，請問你，',
+    distractors: ['快點告訴我！', '太陽出來了。'],
+    wrongHint: '發問前先親切叫小草，再說「請問你」最禮貌喔！',
+    successNote: '好有禮貌！先說「小草，小草，請問你，」再發問！',
+  },
+  {
+    id: 'l04-s3-high-sky-reply-2',
+    sceneId: 'high_sky_reply',
+    promptText: '「有多高」是在向小草打聽什麼呢？',
+    correctBubble: '從地面到山頂的高度',
+    distractors: ['星星有幾顆', '水珠跑到哪裡'],
+    wrongHint: '看到「多高」兩個字，是要比比看有多麼高喔！',
+    successNote: '答對了！「有多高」就是在問從地面到山頂的高度！',
+  },
+] as const;
+
+const L04_ALL_STAGE3_SCENES: readonly L04StarrySceneId[] = [
+  'big_sky',
+  'tall_mountain',
+  'many_stars',
+  'sunrise_dew',
+  'ask_polite',
+  'high_sky_reply',
 ] as const;
 
 export function generateL04Stage3Round(rng: RngFn = Math.random): L04Stage3Question[] {
-  const selected = shuffleWithRng(L04_STAGE3_SCENE_BANK, rng).slice(0, 4);
+  const pickedScenes = pickWithCooldown(
+    'm1l04:s3:scenes',
+    L04_ALL_STAGE3_SCENES,
+    4,
+    (sceneId) => sceneId,
+    rng,
+  );
+  const selected = pickedScenes.map((sceneId) => {
+    const variants = L04_STAGE3_SCENE_BANK.filter((spec) => spec.sceneId === sceneId);
+    return pickWithCooldown(`m1l04:s3:scene:${sceneId}`, variants, 1, (spec) => spec.id, rng)[0];
+  });
   return selected.map((spec) => {
     const rawOpts: L04Stage3Option[] = [
       { id: `${spec.id}-correct`, text: spec.correctBubble, isCorrect: true },
@@ -671,6 +790,42 @@ export const L04_STAGE4_PUNCT_FILL_POOL: readonly L04PunctFillSpec[] = [
     wrongHint: '高山往上伸向天空，是問山有多「高」喔！',
     successNote: '答對了！「山有多高？」念起來真有精神！',
   },
+  {
+    id: 'l04-s4-pf-comma',
+    promptText: '這句話還沒問完，空格要放哪個標點？',
+    sentenceDisplay: '小草，請問你（　）天有多大？',
+    correctChoice: '，',
+    distractors: ['。', '？'],
+    wrongHint: '這句還沒問完，中間停一下要放逗號喔！',
+    successNote: '答對了！話還沒說完，中間停一下用逗號「，」！',
+  },
+  {
+    id: 'l04-s4-pf-exclaim',
+    promptText: '看見閃亮星空好驚喜，尾端放什麼？',
+    sentenceDisplay: '哇，天上的星星真亮呀（　）',
+    correctChoice: '！',
+    distractors: ['？', '，'],
+    wrongHint: '語氣好驚喜又讚嘆，句尾要用驚嘆號喔！',
+    successNote: '答對了！開心的驚嘆句尾端要放「！」！',
+  },
+  {
+    id: 'l04-s4-pf-qu',
+    promptText: '念念看，空格裡要放哪個字？',
+    sentenceDisplay: '小水珠跑哪（　）？',
+    correctChoice: '去',
+    distractors: ['有', '太'],
+    wrongHint: '露珠不見了，課文問小水珠跑哪「去」喔！',
+    successNote: '答對了！「小水珠跑哪去？」問得真清楚！',
+  },
+  {
+    id: 'l04-s4-pf-qing',
+    promptText: '禮貌向小草發問，空格要放哪個字？',
+    sentenceDisplay: '小草，（　）問你，天有多大？',
+    correctChoice: '請',
+    distractors: ['草', '水'],
+    wrongHint: '禮貌打聽事情前，要加上「請」字喔！',
+    successNote: '答對了！「小草，請問你」最有禮貌！',
+  },
 ] as const;
 
 export const L04_STAGE4_SENTENCE_POOL: readonly L04SentenceSpec[] = [
@@ -702,11 +857,51 @@ export const L04_STAGE4_SENTENCE_POOL: readonly L04SentenceSpec[] = [
     wrongHint: '先放「這裡的」，再接「高山」，最後放問號喔！',
     successNote: '排得好棒：「這裡的高山有多高？」',
   },
+  {
+    id: 'l04-s4-sent-ask-mtn',
+    promptText: '把三張星空詞卡排成禮貌問句！',
+    orderedChunks: ['小草，', '請問你，', '山有多高？'],
+    wrongHint: '先叫「小草，」，再說「請問你，」，最後問山高喔！',
+    successNote: '排得好棒：「小草，請問你，山有多高？」',
+  },
+  {
+    id: 'l04-s4-sent-ask-stars',
+    promptText: '把三張星空詞卡排成禮貌問句！',
+    orderedChunks: ['小草，', '請問你，', '星星有多少？'],
+    wrongHint: '先叫「小草，」，再說「請問你，」，最後問星星喔！',
+    successNote: '排得好棒：「小草，請問你，星星有多少？」',
+  },
+  {
+    id: 'l04-s4-sent-morning-sun',
+    promptText: '把三張星空詞卡排成早晨句子！',
+    orderedChunks: ['早上來了，', '溫暖的太陽', '出來了。'],
+    wrongHint: '先說「早上來了，」，再放太陽，最後放句號喔！',
+    successNote: '排得好棒：「早上來了，溫暖的太陽出來了。」',
+  },
+  {
+    id: 'l04-s4-sent-night-sky',
+    promptText: '把三張星空詞卡排成夜晚句子！',
+    orderedChunks: ['夜晚的', '藍天上，', '星星亮晶晶。'],
+    wrongHint: '先放「夜晚的」，再接「藍天上，」，最後放句號喔！',
+    successNote: '排得好棒：「夜晚的藍天上，星星亮晶晶。」',
+  },
 ] as const;
 
 export function generateL04Stage4Round(rng: RngFn = Math.random): L04Stage4Question[] {
-  const pickedPunct = shuffleWithRng(L04_STAGE4_PUNCT_FILL_POOL, rng).slice(0, 2);
-  const pickedSent = shuffleWithRng(L04_STAGE4_SENTENCE_POOL, rng).slice(0, 2);
+  const pickedPunct = pickWithCooldown(
+    'm1l04:s4:punct',
+    L04_STAGE4_PUNCT_FILL_POOL,
+    2,
+    (spec) => spec.id,
+    rng,
+  );
+  const pickedSent = pickWithCooldown(
+    'm1l04:s4:sent',
+    L04_STAGE4_SENTENCE_POOL,
+    2,
+    (spec) => spec.id,
+    rng,
+  );
 
   const punctQuestions: L04Stage4PunctFillQuestion[] = pickedPunct.map((spec) => {
     const rawOpts: L04PunctFillOption[] = [
@@ -905,6 +1100,42 @@ export const L04_STAGE5_SILLY_POOL: readonly L04SillyPairSpec[] = [
     correctStatement: '問星星數量要說「星星有多少？」',
     wrongHintWhenPickingCorrect: '這張牌說得對喔！問數量要找說成「多高」的那張牌！',
   },
+  {
+    id: 'l04-silly-da-dot-reading',
+    evidenceKind: 'lookalike-da-dot',
+    evidenceCaption: '看看下面多一點的變化',
+    sillyStatement: '「大」下面多一點後，還是一樣念 ㄉㄚˋ',
+    sillyPlainTargetChars: ['大'],
+    correctStatement: '「大」下面多一點變成「太」，改念 ㄊㄞˋ',
+    correctPlainTargetChars: ['大', '太'],
+    wrongHintWhenPickingCorrect: '這張牌說得對喔！多一點後變成新字，讀音也改囉！',
+  },
+  {
+    id: 'l04-silly-dew-punct',
+    evidenceKind: 'punct-ask',
+    evidenceCaption: '發問句子用問號收尾',
+    sillyStatement: '「小水珠跑哪去」在發問，句尾要用句號「。」',
+    correctStatement: '「小水珠跑哪去」在發問，句尾要用問號「？」',
+    wrongHintWhenPickingCorrect: '這張牌說得對喔！請找出把發問句標點說錯的牌！',
+  },
+  {
+    id: 'l04-silly-sunrise-punct',
+    evidenceKind: 'sunrise-le',
+    evidenceCaption: '早上太陽慢慢升起來',
+    sillyStatement: '「太陽出來了」不是發問，句尾卻放問號「？」',
+    correctStatement: '「太陽出來了」說完事情，句尾要放句號「。」',
+    wrongHintWhenPickingCorrect: '這張牌說得對喔！這句不是發問，找出放錯問號的牌！',
+  },
+  {
+    id: 'l04-silly-shao-tone',
+    evidenceKind: 'stars-count',
+    evidenceCaption: '望著夜空數星星',
+    sillyStatement: '「有多少」的「少」念四聲 ㄕㄠˋ',
+    sillyPlainTargetChars: ['少'],
+    correctStatement: '「有多少」的「少」念三聲 ㄕㄠˇ',
+    correctPlainTargetChars: ['少'],
+    wrongHintWhenPickingCorrect: '這張牌念對了喔！請找出把聲調念錯的那張迷糊牌。',
+  },
 ] as const;
 
 export interface L04OrderSetSpec {
@@ -949,16 +1180,58 @@ export const L04_STAGE5_ORDER_SETS: readonly L04OrderSetSpec[] = [
       { label: '草上的小水珠慢慢不見了。', visualId: 'time-dew-gone' },
     ],
   },
+  {
+    id: 'l04-order-stargaze',
+    promptText: '夜晚觀星小散步，怎麼依序發生？',
+    wrongHint: '先在夜晚看到星星，再禮貌問小草，最後數星星！',
+    steps: [
+      { label: '夜晚天空出現亮晶晶的星星。', visualId: 'time-night' },
+      { label: '小偵探禮貌請問地上的小草。', visualId: 'upper-greet' },
+      { label: '大家一起抬頭數星星有多少。', visualId: 'upper-stars' },
+    ],
+  },
+  {
+    id: 'l04-order-morning-dew',
+    promptText: '早起看草地露珠，怎麼依序發生？',
+    wrongHint: '先向小草問早，太陽升起來，才發現小水珠不見！',
+    steps: [
+      { label: '清晨來到草地，禮貌向小草問早。', visualId: 'lower-greet' },
+      { label: '暖暖的太陽公公慢慢升起來。', visualId: 'time-morning' },
+      { label: '草葉上的小水珠不見，好奇跑哪去。', visualId: 'lower-dew' },
+    ],
+  },
+  {
+    id: 'l04-order-day-cycle',
+    promptText: '一整天的天空變化，先後順序是？',
+    wrongHint: '先黑夜看星星，再清晨太陽升空，最後水珠不見了！',
+    steps: [
+      { label: '黑夜裡滿天星星一閃一閃發亮。', visualId: 'upper-stars' },
+      { label: '清晨太陽升上天空照亮大地。', visualId: 'lower-sun' },
+      { label: '暖暖陽光下，草上的小水珠不見了。', visualId: 'time-dew-gone' },
+    ],
+  },
 ] as const;
 
 export function generateL04Stage5Round(rng: RngFn = Math.random): L04Stage5Challenge[] {
-  // Game 1: Two-Question Guess (strictly 1 char from each of the 4 disjoint quadrants)
+  // Game 1: Two-Question Guess (strictly 1 char from each of the 4 disjoint quadrants + cooldown)
   const pickedChars = shuffleWithRng(
     [
-      pickOne(L04_STAGE5_QUADRANTS.topBottomFirst, rng),
-      pickOne(L04_STAGE5_QUADRANTS.topBottomOther, rng),
-      pickOne(L04_STAGE5_QUADRANTS.nonTopBottomFirst, rng),
-      pickOne(L04_STAGE5_QUADRANTS.nonTopBottomOther, rng),
+      pickWithCooldown('m1l04:s5:q1', L04_STAGE5_QUADRANTS.topBottomFirst, 1, (ch) => ch, rng)[0],
+      pickWithCooldown('m1l04:s5:q2', L04_STAGE5_QUADRANTS.topBottomOther, 1, (ch) => ch, rng)[0],
+      pickWithCooldown(
+        'm1l04:s5:q3',
+        L04_STAGE5_QUADRANTS.nonTopBottomFirst,
+        1,
+        (ch) => ch,
+        rng,
+      )[0],
+      pickWithCooldown(
+        'm1l04:s5:q4',
+        L04_STAGE5_QUADRANTS.nonTopBottomOther,
+        1,
+        (ch) => ch,
+        rng,
+      )[0],
     ],
     rng,
   );
@@ -977,7 +1250,7 @@ export function generateL04Stage5Round(rng: RngFn = Math.random): L04Stage5Chall
     L04GuessCandidateData,
     L04GuessCandidateData,
   ];
-  const target = pickOne(candidates, rng);
+  const target = pickWithCooldown('m1l04:s5:twoq-target', candidates, 1, (c) => c.char, rng)[0];
 
   const game1: L04Stage5TwoQuestionChallenge = {
     kind: 'two-question-guess',
@@ -988,7 +1261,13 @@ export function generateL04Stage5Round(rng: RngFn = Math.random): L04Stage5Chall
   };
 
   // Game 2: Silly Assistant Court (2 neutral-tag cards, randomized order)
-  const sillySpec = pickOne(L04_STAGE5_SILLY_POOL, rng);
+  const sillySpec = pickWithCooldown(
+    'm1l04:s5:silly',
+    L04_STAGE5_SILLY_POOL,
+    1,
+    (spec) => spec.id,
+    rng,
+  )[0];
   const sillyFirst = rng() < 0.5;
   const sillyCard: SillyAssistantCard = {
     id: `${sillySpec.id}-silly`,
@@ -1018,7 +1297,13 @@ export function generateL04Stage5Round(rng: RngFn = Math.random): L04Stage5Chall
   };
 
   // Game 3: Three-Step Chronological Order (strictly deranged)
-  const orderSpec = pickOne(L04_STAGE5_ORDER_SETS, rng);
+  const orderSpec = pickWithCooldown(
+    'm1l04:s5:order',
+    L04_STAGE5_ORDER_SETS,
+    1,
+    (spec) => spec.id,
+    rng,
+  )[0];
   const orderedItems: readonly [L04Stage5OrderItem, L04Stage5OrderItem, L04Stage5OrderItem] = [
     {
       id: `${orderSpec.id}-0`,

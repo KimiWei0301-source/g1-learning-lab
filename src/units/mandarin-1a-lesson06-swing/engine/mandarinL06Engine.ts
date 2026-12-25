@@ -12,6 +12,7 @@
  */
 import type { MandarinL06MisconceptionCode } from '../../../types/learning';
 import type { SillyAssistantCard } from '../../../types/thinking';
+import { pickWithCooldown } from '../../../utils/recentQuestionPool';
 
 export type Lesson06Char =
   | '秋'
@@ -224,10 +225,34 @@ export const L06_STAGE1_CHAR_BANK: readonly L06Stage1CharSpec[] = [
 ] as const;
 
 export function generateL06Stage1Round(rng: RngFn = Math.random): L06Stage1Question[] {
-  const g1 = pickOne(L06_STAGE1_CHAR_BANK.filter((c) => c.group === 1), rng);
-  const g2 = pickOne(L06_STAGE1_CHAR_BANK.filter((c) => c.group === 2), rng);
-  const g3 = pickOne(L06_STAGE1_CHAR_BANK.filter((c) => c.group === 3), rng);
-  const g4 = pickOne(L06_STAGE1_CHAR_BANK.filter((c) => c.group === 4), rng);
+  const g1 = pickWithCooldown(
+    'm1l06:s1:g1',
+    L06_STAGE1_CHAR_BANK.filter((c) => c.group === 1),
+    1,
+    (c) => c.char,
+    rng,
+  )[0];
+  const g2 = pickWithCooldown(
+    'm1l06:s1:g2',
+    L06_STAGE1_CHAR_BANK.filter((c) => c.group === 2),
+    1,
+    (c) => c.char,
+    rng,
+  )[0];
+  const g3 = pickWithCooldown(
+    'm1l06:s1:g3',
+    L06_STAGE1_CHAR_BANK.filter((c) => c.group === 3),
+    1,
+    (c) => c.char,
+    rng,
+  )[0];
+  const g4 = pickWithCooldown(
+    'm1l06:s1:g4',
+    L06_STAGE1_CHAR_BANK.filter((c) => c.group === 4),
+    1,
+    (c) => c.char,
+    rng,
+  )[0];
 
   const picked = shuffleWithRng([g1, g2, g3, g4], rng);
 
@@ -394,10 +419,34 @@ export const L06_STAGE2_PUZZLE_BANK: readonly L06PuzzleSpec[] = [
 ] as const;
 
 export function generateL06Stage2Round(rng: RngFn = Math.random): L06Stage2Question[] {
-  const gIdeo = pickOne(L06_STAGE2_PUZZLE_BANK.filter((s) => s.group === 'ideograph'), rng);
-  const gYan = pickOne(L06_STAGE2_PUZZLE_BANK.filter((s) => s.group === 'yan-family'), rng);
-  const gPerson = pickOne(L06_STAGE2_PUZZLE_BANK.filter((s) => s.group === 'person-field'), rng);
-  const gTopBot = pickOne(L06_STAGE2_PUZZLE_BANK.filter((s) => s.group === 'top-bottom'), rng);
+  const gIdeo = pickWithCooldown(
+    'm1l06:s2:ideograph',
+    L06_STAGE2_PUZZLE_BANK.filter((s) => s.group === 'ideograph'),
+    1,
+    (s) => s.id,
+    rng,
+  )[0];
+  const gYan = pickWithCooldown(
+    'm1l06:s2:yan-family',
+    L06_STAGE2_PUZZLE_BANK.filter((s) => s.group === 'yan-family'),
+    1,
+    (s) => s.id,
+    rng,
+  )[0];
+  const gPerson = pickWithCooldown(
+    'm1l06:s2:person-field',
+    L06_STAGE2_PUZZLE_BANK.filter((s) => s.group === 'person-field'),
+    1,
+    (s) => s.id,
+    rng,
+  )[0];
+  const gTopBot = pickWithCooldown(
+    'm1l06:s2:top-bottom',
+    L06_STAGE2_PUZZLE_BANK.filter((s) => s.group === 'top-bottom'),
+    1,
+    (s) => s.id,
+    rng,
+  )[0];
 
   const picked = shuffleWithRng([gIdeo, gYan, gPerson, gTopBot], rng);
 
@@ -516,10 +565,83 @@ export const L06_STAGE3_SCENE_BANK: readonly L06Stage3SceneSpec[] = [
     wrongHint: '看秋千的擺盪弧線，有時盪高高、有時降低低喔！',
     successNote: '答對了！秋千一下子高，一下子低！',
   },
+  {
+    id: 'l06-s3-high-sky-2',
+    sceneId: 'high_sky',
+    promptText: '秋千盪得高高的，在跟哪裡打招呼？',
+    correctPhrase: '向高高天空說早',
+    distractors: ['向草地小蟲問好', '去河邊找小魚'],
+    wrongHint: '看看秋千飛得跟白雲一樣高，在向哪裡打招呼喔！',
+    successNote: '答對了！秋千飛高高，向高高天空說早！',
+  },
+  {
+    id: 'l06-s3-low-grass-2',
+    sceneId: 'low_grass',
+    promptText: '秋千輕輕降到草地旁，親切向誰問候？',
+    correctPhrase: '向綠綠小草問好',
+    distractors: ['和白雲太陽說早', '去星空數星星'],
+    wrongHint: '看看秋千降到低低草地旁，跟誰輕輕打招呼喔！',
+    successNote: '答對了！秋千降低低，向綠綠小草問好！',
+  },
+  {
+    id: 'l06-s3-flower-field-2',
+    sceneId: 'flower_field',
+    promptText: '看見滿地盛開彩色小花，秋千來做什麼？',
+    correctPhrase: '在花田打聽消息',
+    distractors: ['在空中睡午覺', '在山洞堆積木'],
+    wrongHint: '看看開滿彩色花朵的田地，秋千在問一問喔！',
+    successNote: '答對了！秋千來到花田問一問、打聽消息！',
+  },
+  {
+    id: 'l06-s3-sky-search-2',
+    sceneId: 'sky_search',
+    promptText: '想找出是誰陪秋千，還望向藍天做什麼？',
+    correctPhrase: '往天上仔細找一找',
+    distractors: ['在草地原地停下來', '低頭看鞋子'],
+    wrongHint: '看看小精靈仰頭望向高高藍天白雲喔！',
+    successNote: '答對了！秋千仰頭往天上仔細找一找！',
+  },
+  {
+    id: 'l06-s3-accompany-2',
+    sceneId: 'accompany',
+    promptText: '好朋友一直守在身旁一起盪，這是什麼？',
+    correctPhrase: '好朋友互相陪伴',
+    distractors: ['自己躲起來不玩', '把繩子放開'],
+    wrongHint: '看看兩位好朋友並肩一起搖擺的溫馨畫面喔！',
+    successNote: '答對了！好朋友一起玩就是互相陪伴！',
+  },
+  {
+    id: 'l06-s3-up-down-2',
+    sceneId: 'up_down',
+    promptText: '雙腳用力一踢一收，秋千會怎麼擺動？',
+    correctPhrase: '上上下下盪不停',
+    distractors: ['一動也不動', '貼在地上不飛'],
+    wrongHint: '看看秋千一下飛到高處、一下降回低處的弧線喔！',
+    successNote: '答對了！用力擺盪時秋千上上下下盪不停！',
+  },
+] as const;
+
+const L06_ALL_STAGE3_SCENES: readonly L06SwingSceneId[] = [
+  'high_sky',
+  'low_grass',
+  'flower_field',
+  'sky_search',
+  'accompany',
+  'up_down',
 ] as const;
 
 export function generateL06Stage3Round(rng: RngFn = Math.random): L06Stage3Question[] {
-  const picked = shuffleWithRng(L06_STAGE3_SCENE_BANK, rng).slice(0, 4);
+  const pickedScenes = pickWithCooldown(
+    'm1l06:s3:scenes',
+    L06_ALL_STAGE3_SCENES,
+    4,
+    (sceneId) => sceneId,
+    rng,
+  );
+  const picked = pickedScenes.map((sceneId) => {
+    const variants = L06_STAGE3_SCENE_BANK.filter((spec) => spec.sceneId === sceneId);
+    return pickWithCooldown(`m1l06:s3:scene:${sceneId}`, variants, 1, (spec) => spec.id, rng)[0];
+  });
   return picked.map((spec) => {
     const rawOpts: L06Stage3Option[] = [
       { id: `${spec.id}-correct`, text: spec.correctPhrase, isCorrect: true },
@@ -635,6 +757,42 @@ export const L06_STAGE4_PATTERN_FILL_POOL: readonly L06PatternFillSpec[] = [
     wrongHint: '句子裡有「是誰」在發問，句尾要放問號喔！',
     successNote: '答對了！發問的句子尾端要放「？」。',
   },
+  {
+    id: 'l06-s4-pf-sky',
+    promptText: '念念看，空格裡要放哪個詞？',
+    sentenceDisplay: '秋千盪高高，去（　）找一找。',
+    correctChoice: '天上',
+    distractors: ['草地', '水裡'],
+    wrongHint: '秋千盪到最高靠近白雲，是去哪裡找一找？',
+    successNote: '答對了！「秋千盪高高，去天上找一找。」',
+  },
+  {
+    id: 'l06-s4-pf-field',
+    promptText: '念念看，空格裡要放哪個詞？',
+    sentenceDisplay: '秋千去（　）問一問好朋友在哪。',
+    correctChoice: '花田',
+    distractors: ['山洞', '泡泡池'],
+    wrongHint: '開滿彩色花朵的田地，課文怎麼說呢？',
+    successNote: '答對了！「秋千去花田問一問好朋友在哪。」',
+  },
+  {
+    id: 'l06-s4-pf-updown',
+    promptText: '秋千擺來擺去，空格要放哪個詞？',
+    sentenceDisplay: '好朋友一直陪他（　）。',
+    correctChoice: '上上下下',
+    distractors: ['停在原地', '一動不動'],
+    wrongHint: '秋千一下高一下低，課文最後怎麼形容喔！',
+    successNote: '答對了！「好朋友一直陪他上上下下。」',
+  },
+  {
+    id: 'l06-s4-pf-period',
+    promptText: '這句話說完了，句尾要放哪個符號？',
+    sentenceDisplay: '秋千一下子高，和天空說早（　）',
+    correctChoice: '。',
+    distractors: ['？', '，'],
+    wrongHint: '這句話不是發問，已經完整說完了，放句號喔！',
+    successNote: '答對了！完整說完一句話，尾端要放句號「。」！',
+  },
 ] as const;
 
 export const L06_STAGE4_SENTENCE_POOL: readonly L06SentenceSpec[] = [
@@ -666,11 +824,51 @@ export const L06_STAGE4_SENTENCE_POOL: readonly L06SentenceSpec[] = [
     wrongHint: '先放「是誰」，再接「陪他」，最後放問號喔！',
     successNote: '排得好棒：「是誰陪他上上下下？」',
   },
+  {
+    id: 'l06-s4-sent-sky-find',
+    promptText: '把三張秋千詞卡排成完整句子！',
+    orderedChunks: ['秋千', '去天上', '找一找。'],
+    wrongHint: '先放「秋千」，再接「去天上」，最後放句號喔！',
+    successNote: '排得好棒：「秋千去天上找一找。」',
+  },
+  {
+    id: 'l06-s4-sent-friend-play',
+    promptText: '把三張秋千詞卡排成完整句子！',
+    orderedChunks: ['好朋友', '一直陪他', '上上下下。'],
+    wrongHint: '先放「好朋友」，再接一直陪他，最後放句號喔！',
+    successNote: '排得好棒：「好朋友一直陪他上上下下。」',
+  },
+  {
+    id: 'l06-s4-sent-morning-park',
+    promptText: '把三張秋千詞卡排成完整句子！',
+    orderedChunks: ['早上的公園，', '微風輕輕', '吹過花田。'],
+    wrongHint: '先放「早上的公園，」，再接微風輕輕，最後放句號！',
+    successNote: '排得好棒：「早上的公園，微風輕輕吹過花田。」',
+  },
+  {
+    id: 'l06-s4-sent-swing-highlow',
+    promptText: '把三張秋千詞卡排成完整句子！',
+    orderedChunks: ['我盪秋千，', '一下子高，', '一下子低。'],
+    wrongHint: '先說「我盪秋千，」，再一下子高，最後放句號喔！',
+    successNote: '排得好棒：「我盪秋千，一下子高，一下子低。」',
+  },
 ] as const;
 
 export function generateL06Stage4Round(rng: RngFn = Math.random): L06Stage4Question[] {
-  const pickedFill = shuffleWithRng(L06_STAGE4_PATTERN_FILL_POOL, rng).slice(0, 2);
-  const pickedSent = shuffleWithRng(L06_STAGE4_SENTENCE_POOL, rng).slice(0, 2);
+  const pickedFill = pickWithCooldown(
+    'm1l06:s4:fill',
+    L06_STAGE4_PATTERN_FILL_POOL,
+    2,
+    (spec) => spec.id,
+    rng,
+  );
+  const pickedSent = pickWithCooldown(
+    'm1l06:s4:sent',
+    L06_STAGE4_SENTENCE_POOL,
+    2,
+    (spec) => spec.id,
+    rng,
+  );
 
   const fillQuestions: L06Stage4PatternFillQuestion[] = pickedFill.map((spec) => {
     const rawOpts: L06PatternFillOption[] = [
@@ -869,6 +1067,44 @@ export const L06_STAGE5_SILLY_POOL: readonly L06SillyPairSpec[] = [
     correctStatement: '秋千盪到最高時，和天空說早',
     wrongHintWhenPickingCorrect: '這張牌說得對喔！盪到最高時不會靠近小草喔！',
   },
+  {
+    id: 'l06-silly-zi-consonant',
+    evidenceKind: 'zi-tone',
+    evidenceCaption: '念念看詞尾平舌音',
+    sillyStatement: '「一下子」的「子」念翹舌音 ㄓ˙',
+    sillyPlainTargetChars: ['子'],
+    correctStatement: '「一下子」的「子」念平舌音 ㄗ˙',
+    correctPlainTargetChars: ['子'],
+    wrongHintWhenPickingCorrect: '這張牌念對了喔！請找出念錯聲母的那張迷糊牌。',
+  },
+  {
+    id: 'l06-silly-kong-bottom',
+    evidenceKind: 'kong-tone',
+    evidenceCaption: '看清楚字卡上下形狀',
+    sillyStatement: '「天空」的「空」下面是「土」字',
+    sillyPlainTargetChars: ['空'],
+    correctStatement: '「天空」的「空」下面是「工」字',
+    correctPlainTargetChars: ['空'],
+    wrongHintWhenPickingCorrect: '這張牌說得對喔！再找出把下面部件說錯的迷糊牌。',
+  },
+  {
+    id: 'l06-silly-yan-initial',
+    evidenceKind: 'yan-radical',
+    evidenceCaption: '看清楚兩張字卡讀音',
+    sillyStatement: '「說」和「誰」都是平舌音 ㄙ 開頭',
+    sillyPlainTargetChars: ['說', '誰'],
+    correctStatement: '「說」和「誰」都是翹舌音 ㄕ 開頭',
+    correctPlainTargetChars: ['說', '誰'],
+    wrongHintWhenPickingCorrect: '這張牌念對了喔！再找出把翹舌音說錯的迷糊牌。',
+  },
+  {
+    id: 'l06-silly-low-greeting',
+    evidenceKind: 'high-greeting',
+    evidenceCaption: '比一比秋千高低的問候',
+    sillyStatement: '秋千降到最低時，抬頭和天空說早',
+    correctStatement: '秋千降到最低時，親切向小草問好',
+    wrongHintWhenPickingCorrect: '這張牌說得對喔！降到最低靠近小草，找出錯牌！',
+  },
 ] as const;
 
 export interface L06OrderSetSpec {
@@ -913,14 +1149,68 @@ export const L06_STAGE5_ORDER_SETS: readonly L06OrderSetSpec[] = [
       { label: '原來是好朋友，一直陪他上上下下。', visualId: 'find-friend' },
     ],
   },
+  {
+    id: 'l06-order-morning-swing',
+    promptText: '早晨公園盪秋千，動作先後順序是？',
+    wrongHint: '先坐穩抓緊繩子，再盪高和天空說早，最後換人玩！',
+    steps: [
+      { label: '先坐穩秋千板，雙手抓緊繩子。', visualId: 'park-hold' },
+      { label: '用力盪到高高空中，和天空說早。', visualId: 'text-high' },
+      { label: '停下來微笑起身，換好朋友玩。', visualId: 'park-turn' },
+    ],
+  },
+  {
+    id: 'l06-order-greet-search',
+    promptText: '秋千打招呼找夥伴，怎麼依序發生？',
+    wrongHint: '先飛高向天空說早，再降低向小草問好，最後去花田！',
+    steps: [
+      { label: '秋千先飛到高處，和天空說早。', visualId: 'text-high' },
+      { label: '接著降到草地旁，向小草問好。', visualId: 'text-low' },
+      { label: '最後飛去花田，問問誰在陪他。', visualId: 'find-field' },
+    ],
+  },
+  {
+    id: 'l06-order-share-turns',
+    promptText: '好朋友輪流盪秋千，順序怎麼排？',
+    wrongHint: '先抓緊繩子坐好，再踢腳高低擺盪，最後道謝換人！',
+    steps: [
+      { label: '坐好抓緊繩子，準備開始擺盪。', visualId: 'park-hold' },
+      { label: '雙腳輕快踢高，一下子高一下子低。', visualId: 'park-kick' },
+      { label: '停下向好友道謝，謝謝他一直陪我。', visualId: 'find-friend' },
+    ],
+  },
 ] as const;
 
 export function generateL06Stage5Round(rng: RngFn = Math.random): L06Stage5Challenge[] {
-  // Game 1: Two-Question Guess (strictly 1 char from each of the 4 disjoint quadrants)
-  const q1Char = pickOne(L06_STAGE5_QUADRANTS.leftRightFirst, rng);
-  const q2Char = pickOne(L06_STAGE5_QUADRANTS.leftRightOther, rng);
-  const q3Char = pickOne(L06_STAGE5_QUADRANTS.nonLeftRightFirst, rng);
-  const q4Char = pickOne(L06_STAGE5_QUADRANTS.nonLeftRightOther, rng);
+  // Game 1: Two-Question Guess (strictly 1 char from each of the 4 disjoint quadrants + cooldown)
+  const q1Char = pickWithCooldown(
+    'm1l06:s5:q1',
+    L06_STAGE5_QUADRANTS.leftRightFirst,
+    1,
+    (ch) => ch,
+    rng,
+  )[0];
+  const q2Char = pickWithCooldown(
+    'm1l06:s5:q2',
+    L06_STAGE5_QUADRANTS.leftRightOther,
+    1,
+    (ch) => ch,
+    rng,
+  )[0];
+  const q3Char = pickWithCooldown(
+    'm1l06:s5:q3',
+    L06_STAGE5_QUADRANTS.nonLeftRightFirst,
+    1,
+    (ch) => ch,
+    rng,
+  )[0];
+  const q4Char = pickWithCooldown(
+    'm1l06:s5:q4',
+    L06_STAGE5_QUADRANTS.nonLeftRightOther,
+    1,
+    (ch) => ch,
+    rng,
+  )[0];
 
   const chosenFour = shuffleWithRng([q1Char, q2Char, q3Char, q4Char], rng);
   const candidates = chosenFour.map((ch, idx) => {
@@ -933,7 +1223,7 @@ export function generateL06Stage5Round(rng: RngFn = Math.random): L06Stage5Chall
       isFirstTone: meta.isFirstTone,
     };
   });
-  const target = pickOne(candidates, rng);
+  const target = pickWithCooldown('m1l06:s5:twoq-target', candidates, 1, (c) => c.char, rng)[0];
 
   const game1: L06Stage5TwoQuestionChallenge = {
     kind: 'two-question-guess',
@@ -944,7 +1234,13 @@ export function generateL06Stage5Round(rng: RngFn = Math.random): L06Stage5Chall
   };
 
   // Game 2: Silly Assistant Court (neutral tags 秋千牌 A / B + anti-spoiler)
-  const pairSpec = pickOne(L06_STAGE5_SILLY_POOL, rng);
+  const pairSpec = pickWithCooldown(
+    'm1l06:s5:silly',
+    L06_STAGE5_SILLY_POOL,
+    1,
+    (spec) => spec.id,
+    rng,
+  )[0];
   const sillyFirst = rng() < 0.5;
   const sillyCardData: SillyAssistantCard = {
     id: `${pairSpec.id}-silly`,
@@ -978,7 +1274,13 @@ export function generateL06Stage5Round(rng: RngFn = Math.random): L06Stage5Chall
   };
 
   // Game 3: Three-Step Chronological Order (strictly deranged)
-  const orderSpec = pickOne(L06_STAGE5_ORDER_SETS, rng);
+  const orderSpec = pickWithCooldown(
+    'm1l06:s5:order',
+    L06_STAGE5_ORDER_SETS,
+    1,
+    (spec) => spec.id,
+    rng,
+  )[0];
   const rawSteps: readonly [L06Stage5OrderItem, L06Stage5OrderItem, L06Stage5OrderItem] = [
     {
       id: `${orderSpec.id}-0`,

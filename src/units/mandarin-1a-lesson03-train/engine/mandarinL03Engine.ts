@@ -8,6 +8,7 @@
  */
 
 import type { MandarinL03MisconceptionCode } from '../../../types/learning';
+import { pickWithCooldown } from '../../../utils/recentQuestionPool';
 
 export interface L03ChoiceOption {
   id: string;
@@ -222,7 +223,7 @@ export function generateL03Stage1Round(rng: () => number = Math.random): L03Stag
   ];
   const picked = groups.map((g) => {
     const pool = L03_STAGE1_CHAR_BANK.filter((item) => item.group === g);
-    return pickOne(pool, rng);
+    return pickWithCooldown(`m1l03:s1:${g}`, pool, 1, (item) => item.char, rng)[0];
   });
 
   const ordered = shuffleArray(picked, rng);
@@ -389,8 +390,8 @@ export function generateL03Stage2Round(rng: () => number = Math.random): L03Stag
   const corePool = L03_STAGE2_PICTOGRAPH_BANK.filter((q) => q.group === 'core-pictograph');
   const structPool = L03_STAGE2_PICTOGRAPH_BANK.filter((q) => q.group === 'structure-image');
 
-  const pickedCore = shuffleArray(corePool, rng).slice(0, 2);
-  const pickedStruct = shuffleArray(structPool, rng).slice(0, 2);
+  const pickedCore = pickWithCooldown('m1l03:s2:core-pictograph', corePool, 2, (q) => q.id, rng);
+  const pickedStruct = pickWithCooldown('m1l03:s2:structure-image', structPool, 2, (q) => q.id, rng);
   const selected = shuffleArray([...pickedCore, ...pickedStruct], rng);
 
   return selected.map((spec, idx) => {
@@ -520,6 +521,72 @@ export const L03_STAGE3_COUPLING_BANK: readonly L03Stage3CouplingSpec[] = [
     wrongDistractorHint: '一人拿一塊積木，拆下多餘車廂，掛上你和我的車廂吧！',
     successNote: 'ㄨㄨㄨ！掛對「你一個，我一個」，大家一起玩！',
   },
+  {
+    id: 'couple-come-play',
+    promptText: '招手邀大家來玩，掛上 2 節車廂！',
+    firstCar: '來來來，',
+    secondCar: '一起玩',
+    distractorCar: '大山洞',
+    fullPhrase: '來來來，一起玩',
+    wrongOrderHint: '順序反囉！先掛有逗號的「來來來，」，再接「一起玩」！',
+    wrongDistractorHint: '這題要熱情邀大家一起玩喔！拆下多餘車廂換掛吧！',
+    successNote: 'ㄨㄨㄨ！掛對「來來來，一起玩」，大家來囉！',
+  },
+  {
+    id: 'couple-small-train-go',
+    promptText: '小火車要出發了，掛上 2 節車廂！',
+    firstCar: '小火車',
+    secondCar: '開出來',
+    distractorCar: '山洞裡',
+    fullPhrase: '小火車開出來',
+    wrongOrderHint: '順序反囉！先放「小火車」，後面再接「開出來」喔！',
+    wrongDistractorHint: '這題要讓小火車開出來喔！把不合的車廂拆下換掛！',
+    successNote: 'ㄨㄨㄨ！掛對「小火車開出來」，鳴笛出發！',
+  },
+  {
+    id: 'couple-pile-high',
+    promptText: '積木疊得高高的，掛上 2 節車廂！',
+    firstCar: '小積木',
+    secondCar: '堆高高',
+    distractorCar: '過山洞',
+    fullPhrase: '小積木堆高高',
+    wrongOrderHint: '順序反囉！先掛「小積木」，再接「堆高高」喔！',
+    wrongDistractorHint: '這題要把積木疊高高喔！拆下多餘車廂換掛看看！',
+    successNote: 'ㄨㄨㄨ！掛對「小積木堆高高」，好壯觀！',
+  },
+  {
+    id: 'couple-open-heart',
+    promptText: '和好朋友玩得好歡喜，掛上 2 節車廂！',
+    firstCar: '大家',
+    secondCar: '真開心',
+    distractorCar: '大山洞',
+    fullPhrase: '大家真開心',
+    wrongOrderHint: '順序反囉！先掛「大家」，後面再接「真開心」喔！',
+    wrongDistractorHint: '這題要說大家玩得很歡喜喔！換掛對的兩節車廂吧！',
+    successNote: 'ㄨㄨㄨ！掛對「大家真開心」，笑聲滿山谷！',
+  },
+  {
+    id: 'couple-big-tunnel',
+    promptText: '火車慢慢開進洞裡，掛上 2 節車廂！',
+    firstCar: '開進',
+    secondCar: '大山洞',
+    distractorCar: '你一個',
+    fullPhrase: '開進大山洞',
+    wrongOrderHint: '順序反囉！先放「開進」，後面再接「大山洞」喔！',
+    wrongDistractorHint: '這題要讓火車開進山洞喔！拆下不合的車廂換掛吧！',
+    successNote: 'ㄨㄨㄨ！掛對「開進大山洞」，準備穿過去囉！',
+  },
+  {
+    id: 'couple-out-tunnel',
+    promptText: '火車穿過山洞見陽光，掛上 2 節車廂！',
+    firstCar: '衝出',
+    secondCar: '大山洞',
+    distractorCar: '堆出來',
+    fullPhrase: '衝出大山洞',
+    wrongOrderHint: '順序反囉！先掛「衝出」，後面再接「大山洞」喔！',
+    wrongDistractorHint: '火車要穿出山洞見陽光囉！拆下不合車廂再試試！',
+    successNote: 'ㄨㄨㄨ！掛對「衝出大山洞」，看見亮陽光囉！',
+  },
 ] as const;
 
 export interface L03Stage3Question {
@@ -534,7 +601,13 @@ export interface L03Stage3Question {
 }
 
 export function generateL03Stage3Round(rng: () => number = Math.random): L03Stage3Question[] {
-  const picked = shuffleArray(L03_STAGE3_COUPLING_BANK, rng).slice(0, 4);
+  const picked = pickWithCooldown(
+    'm1l03:s3:coupling',
+    L03_STAGE3_COUPLING_BANK,
+    4,
+    (spec) => spec.id,
+    rng,
+  );
   const colors: readonly ['sky', 'amber', 'emerald'] = ['sky', 'amber', 'emerald'];
 
   return picked.map((spec, idx) => {
@@ -614,6 +687,38 @@ export const L03_STAGE4_RHYTHM_POOL: readonly L03Stage4RhythmSpec[] = [
     wrongHint: '課文裡小火車鳴笛時，會發出長長的 ㄨㄨㄨ 喔！',
     successNote: '答對了！小火車鳴笛發出「ㄨㄨㄨ——」的聲音！',
   },
+  {
+    id: 'rhythm-huanxi',
+    promptText: '把「歡喜」變成更熱鬧的疊詞！',
+    correctLabel: '歡歡喜喜',
+    distractors: ['喜喜歡歡', '歡喜歡喜'],
+    wrongHint: '先把「歡」念兩次，再把「喜」念兩次喔！',
+    successNote: '答對了！「歡喜」變疊詞就是「歡歡喜喜」！',
+  },
+  {
+    id: 'rhythm-kuaile',
+    promptText: '把「快樂」變成更熱鬧的疊詞！',
+    correctLabel: '快快樂樂',
+    distractors: ['樂樂快快', '快快小小'],
+    wrongHint: '先把「快」念兩次，再把「樂」念兩次喔！',
+    successNote: '答對了！「快樂」變疊詞就是「快快樂樂」！',
+  },
+  {
+    id: 'rhythm-lailai',
+    promptText: '熱情邀朋友一起玩，課文開頭怎麼念？',
+    correctLabel: '來來來，一起玩',
+    distractors: ['走走走，不玩了', '停停停，站原地'],
+    wrongHint: '課文開頭招手喊三次「來」，請大家一起玩喔！',
+    successNote: '答對了！熱情招呼就是「來來來，一起玩」！',
+  },
+  {
+    id: 'rhythm-pingan',
+    promptText: '火車安全抵達，把「平安」變成疊詞！',
+    correctLabel: '平平安安',
+    distractors: ['安安平平', '平平開開'],
+    wrongHint: '先把「平」念兩次，再把「安」念兩次喔！',
+    successNote: '答對了！「平安」重疊起來就是「平平安安」！',
+  },
 ] as const;
 
 export interface L03SentenceToken {
@@ -654,6 +759,30 @@ export const L03_STAGE4_SENTENCE_POOL: readonly L03Stage4SentenceSpec[] = [
     fullSentence: '你一個，我一個，一起玩火車。',
     wrongHint: '先說「你一個，」再接「我一個，」，最後一起玩火車喔！',
   },
+  {
+    id: 'sent-come-play-blocks',
+    tokens: ['來來來，', '大家一起', '玩積木。'],
+    fullSentence: '來來來，大家一起玩積木。',
+    wrongHint: '先喊「來來來，」，再接「大家一起」，最後放句號喔！',
+  },
+  {
+    id: 'sent-train-whistle',
+    tokens: ['小火車', '鳴笛出發，', '開進山洞。'],
+    fullSentence: '小火車鳴笛出發，開進山洞。',
+    wrongHint: '先放「小火車」，再鳴笛出發，最後開進山洞喔！',
+  },
+  {
+    id: 'sent-out-sunshine',
+    tokens: ['火車衝出', '大山洞，', '看見陽光。'],
+    fullSentence: '火車衝出大山洞，看見陽光。',
+    wrongHint: '先放「火車衝出」，再接「大山洞，」，最後看見陽光喔！',
+  },
+  {
+    id: 'sent-happy-friends',
+    tokens: ['好朋友', '開開心心，', '做出小火車。'],
+    fullSentence: '好朋友開開心心，做出小火車。',
+    wrongHint: '先說「好朋友」，再放「開開心心，」，最後做出小火車！',
+  },
 ] as const;
 
 export interface L03Stage4RhythmQuestion {
@@ -679,8 +808,20 @@ export interface L03Stage4SentenceQuestion {
 export type L03Stage4Question = L03Stage4RhythmQuestion | L03Stage4SentenceQuestion;
 
 export function generateL03Stage4Round(rng: () => number = Math.random): L03Stage4Question[] {
-  const chosenRhythm = shuffleArray(L03_STAGE4_RHYTHM_POOL, rng).slice(0, 2);
-  const chosenSent = shuffleArray(L03_STAGE4_SENTENCE_POOL, rng).slice(0, 2);
+  const chosenRhythm = pickWithCooldown(
+    'm1l03:s4:rhythm',
+    L03_STAGE4_RHYTHM_POOL,
+    2,
+    (spec) => spec.id,
+    rng,
+  );
+  const chosenSent = pickWithCooldown(
+    'm1l03:s4:sent',
+    L03_STAGE4_SENTENCE_POOL,
+    2,
+    (spec) => spec.id,
+    rng,
+  );
 
   const rhythmQs: L03Stage4RhythmQuestion[] = chosenRhythm.map((spec, idx) => {
     const rawOpts: L03ChoiceOption[] = [
@@ -893,6 +1034,44 @@ export const L03_STAGE5_SILLY_POOL: readonly RawL03SillyPair[] = [
     wrongHintOnTruthful: '這張牌說得對喔！點出把疊詞說錯的那張迷糊牌。',
     misconception: 'l03_reduplication_order_mix',
   },
+  {
+    id: 'silly-dui-reading',
+    evidenceKind: 'char-dui',
+    evidenceCaption: '看清楚字卡怎麼念',
+    sillyStatement: '「堆出」的「堆」念三聲 ㄉㄨㄟˇ',
+    truthfulStatement: '「堆出」的「堆」念一聲 ㄉㄨㄟ',
+    wrongHintOnTruthful: '這張牌念對了喔！請找出念錯聲調的那張迷糊牌。',
+    misconception: 'l03_neutral_ge_tone_mix',
+    plainTargetChars: ['堆'],
+  },
+  {
+    id: 'silly-dong-reading',
+    evidenceKind: 'char-dong',
+    evidenceCaption: '看清楚字卡怎麼念',
+    sillyStatement: '「山洞」的「洞」念二聲 ㄉㄨㄥˊ',
+    truthfulStatement: '「山洞」的「洞」念四聲 ㄉㄨㄥˋ',
+    wrongHintOnTruthful: '這張牌念對了喔！請找出念錯聲調的那張迷糊牌。',
+    misconception: 'l03_neutral_ge_tone_mix',
+    plainTargetChars: ['洞'],
+  },
+  {
+    id: 'silly-ge-chain',
+    evidenceKind: 'blocks-ge',
+    evidenceCaption: '積木一個接一個排好',
+    sillyStatement: '「一個又一個」表示桌上只有一塊積木',
+    truthfulStatement: '「一個又一個」表示好多塊積木接在一起',
+    wrongHintOnTruthful: '這張牌說得對喔！點出把意思說反的那張迷糊牌。',
+    misconception: 'l03_reduplication_order_mix',
+  },
+  {
+    id: 'silly-lailai-invite',
+    evidenceKind: 'happy-smiles',
+    evidenceCaption: '好朋友一起開心笑',
+    sillyStatement: '「來來來」是叫大家快點走開不要玩',
+    truthfulStatement: '「來來來」是熱情邀大家一起來玩',
+    wrongHintOnTruthful: '這張牌說得對喔！點出把意思說錯的那張迷糊牌。',
+    misconception: 'l03_reduplication_order_mix',
+  },
 ] as const;
 
 interface RawL03OrderSet {
@@ -937,15 +1116,57 @@ export const L03_STAGE5_ORDER_SETS: readonly RawL03OrderSet[] = [
     ],
     wrongHint: '先鳴笛準備出發，再慢慢開進山洞，最後衝出見陽光！',
   },
+  {
+    id: 'order-sibling-track',
+    promptText: '兄妹合作搭積木，先做哪一件事？',
+    steps: [
+      { label: '先打開積木盒，把積木排出來。', visualId: 'blocks-pile' },
+      { label: '你一個我一個，接成小火車。', visualId: 'blocks-train' },
+      { label: '最後堆出大山洞讓火車開過。', visualId: 'blocks-cave' },
+    ],
+    wrongHint: '先拿出積木排出來，再接成小火車，最後堆出大山洞！',
+  },
+  {
+    id: 'order-sunny-train',
+    promptText: '搭火車出門去旅行，怎麼發生？',
+    steps: [
+      { label: '火車在車站鳴笛準備出發。', visualId: 'trip-whistle' },
+      { label: '接著開進黑漆漆的山洞裡。', visualId: 'trip-dark' },
+      { label: '穿過山洞又看見暖暖的陽光。', visualId: 'trip-sun' },
+    ],
+    wrongHint: '先在車站鳴笛出發，再開進山洞裡，最後穿出見陽光！',
+  },
+  {
+    id: 'order-class-share',
+    promptText: '下課在教室分享積木，怎麼排？',
+    steps: [
+      { label: '熱情喊「來來來，大家一起玩！」', visualId: 'text-gather' },
+      { label: '一起合作做出火車和山洞。', visualId: 'text-build' },
+      { label: '火車穿過山洞，大家開開心心。', visualId: 'text-tunnel' },
+    ],
+    wrongHint: '先邀大家一起玩，再合作做火車山洞，最後開心過山洞！',
+  },
 ] as const;
 
 export function generateL03Stage5Round(rng: () => number = Math.random): L03Stage5Challenge[] {
   // 1. TwoQuestionGuessGame (4 disjoint quadrants -> 30 x 4 = 120/120 unique lock)
   const drawnChars: Lesson03Char[] = [
-    pickOne(L03_STAGE5_FOUR_QUADRANTS.leftRightAndFirstTone, rng),
-    pickOne(L03_STAGE5_FOUR_QUADRANTS.leftRightOnly, rng),
-    pickOne(L03_STAGE5_FOUR_QUADRANTS.firstToneOnly, rng),
-    pickOne(L03_STAGE5_FOUR_QUADRANTS.neither, rng),
+    L03_STAGE5_FOUR_QUADRANTS.leftRightAndFirstTone[0],
+    pickWithCooldown(
+      'm1l03:s5:q2',
+      L03_STAGE5_FOUR_QUADRANTS.leftRightOnly,
+      1,
+      (ch) => ch,
+      rng,
+    )[0],
+    pickWithCooldown(
+      'm1l03:s5:q3',
+      L03_STAGE5_FOUR_QUADRANTS.firstToneOnly,
+      1,
+      (ch) => ch,
+      rng,
+    )[0],
+    pickWithCooldown('m1l03:s5:q4', L03_STAGE5_FOUR_QUADRANTS.neither, 1, (ch) => ch, rng)[0],
   ];
   const shuffledChars = shuffleArray(drawnChars, rng);
   const candidates = shuffledChars.map((ch, idx): L03WordCardCandidate => ({
@@ -960,7 +1181,13 @@ export function generateL03Stage5Round(rng: () => number = Math.random): L03Stag
     L03WordCardCandidate,
     L03WordCardCandidate,
   ];
-  const targetCandidate = pickOne(candidates, rng);
+  const targetCandidate = pickWithCooldown(
+    'm1l03:s5:twoq-target',
+    candidates,
+    1,
+    (c) => c.char,
+    rng,
+  )[0];
 
   const twoQ: L03Stage5TwoQuestionChallenge = {
     id: `l03-s5-twoq-${targetCandidate.char}`,
@@ -971,7 +1198,7 @@ export function generateL03Stage5Round(rng: () => number = Math.random): L03Stag
   };
 
   // 2. SillyAssistantCourtGame
-  const pair = pickOne(L03_STAGE5_SILLY_POOL, rng);
+  const pair = pickWithCooldown('m1l03:s5:silly', L03_STAGE5_SILLY_POOL, 1, (p) => p.id, rng)[0];
   const sillyFirst = rng() < 0.5;
   const sillyObj: L03SillyCardSpec = {
     id: `${pair.id}-silly`,
@@ -1001,7 +1228,7 @@ export function generateL03Stage5Round(rng: () => number = Math.random): L03Stag
   };
 
   // 3. ThreeStepOrderGame (guaranteed derangement)
-  const orderSet = pickOne(L03_STAGE5_ORDER_SETS, rng);
+  const orderSet = pickWithCooldown('m1l03:s5:order', L03_STAGE5_ORDER_SETS, 1, (s) => s.id, rng)[0];
   const rawSteps: [L03OrderStepSpec, L03OrderStepSpec, L03OrderStepSpec] = [
     {
       id: `${orderSet.id}-0`,
