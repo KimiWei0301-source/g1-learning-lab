@@ -22,6 +22,7 @@ import {
 } from '../engine/mandarinL02Engine';
 import { MANDARIN_L02_MISCONCEPTION_GUIDES } from '../data/mandarinL02Data';
 import { countChineseChars } from '../../../components/zhuyin/polyphoneDict';
+import { clearRecentPool } from '../../../utils/recentQuestionPool';
 
 const FORBIDDEN_MANDARIN_TERMS = [
   '動詞',
@@ -54,11 +55,11 @@ describe('Mandarin 1A Lesson 2 《大風吹》 Pure Engine (100-round stress & 9
     expect(LESSON02_TEXT_LINES).toHaveLength(3);
     expect(L02_STAGE1_CHAR_BANK).toHaveLength(10);
     expect(L02_STAGE2_RADICAL_BANK).toHaveLength(8);
-    expect(L02_STAGE3_SCENE_BANK).toHaveLength(8);
-    expect(L02_STAGE4_SENTENCE_POOL).toHaveLength(4);
-    expect(L02_STAGE4_FILL_POOL).toHaveLength(4);
-    expect(L02_STAGE5_SILLY_POOL).toHaveLength(4);
-    expect(L02_STAGE5_ORDER_SETS).toHaveLength(3);
+    expect(L02_STAGE3_SCENE_BANK).toHaveLength(12);
+    expect(L02_STAGE4_SENTENCE_POOL).toHaveLength(8);
+    expect(L02_STAGE4_FILL_POOL).toHaveLength(8);
+    expect(L02_STAGE5_SILLY_POOL).toHaveLength(8);
+    expect(L02_STAGE5_ORDER_SETS).toHaveLength(6);
 
     const allChildStrings: string[] = [
       ...L02_STAGE1_CHAR_BANK.flatMap((c) => [c.promptText, c.wrongHint, c.successNote]),
@@ -204,13 +205,13 @@ describe('Mandarin 1A Lesson 2 《大風吹》 Pure Engine (100-round stress & 9
       }
     }
 
-    expect(seenSpecs.size).toBe(8);
+    expect(seenSpecs.size).toBe(12);
   });
 
   it('passes 100-round Stage 4 stress test: 2 deranged sentence-ordering + 1 phrase fill + 1 punctuation fill', () => {
     const rng = createSeededRng(20260204);
-    const allowedPhrases = new Set(['不停的', '一起來']);
-    const allowedMarks = new Set(['，', '。']);
+    const allowedPhrases = new Set(['不停的', '一起來', '停下來']);
+    const allowedMarks = new Set(['，', '。', '？', '！']);
 
     for (let round = 0; round < 100; round += 1) {
       const qs = generateL02Stage4Round(rng);
@@ -322,9 +323,16 @@ describe('Mandarin 1A Lesson 2 《大風吹》 Pure Engine (100-round stress & 9
           new Set(['操場牌 A', '操場牌 B']),
         );
         if (silly.id.includes('silly-men-neutral')) {
-          for (const card of silly.cards) {
-            expect(card.plainTargetChars).toEqual(['們']);
-          }
+          for (const card of silly.cards) expect(card.plainTargetChars).toEqual(['們']);
+        }
+        if (silly.id.includes('silly-de-neutral')) {
+          for (const card of silly.cards) expect(card.plainTargetChars).toEqual(['的']);
+        }
+        if (silly.id.includes('silly-pao-')) {
+          for (const card of silly.cards) expect(card.plainTargetChars).toEqual(['跑']);
+        }
+        if (silly.id.includes('silly-chui-')) {
+          for (const card of silly.cards) expect(card.plainTargetChars).toEqual(['吹']);
         }
       }
 
@@ -347,6 +355,79 @@ describe('Mandarin 1A Lesson 2 《大風吹》 Pure Engine (100-round stress & 9
         rng,
       );
       expect(out.map((x) => x.orderIndex)).not.toEqual([0, 1, 2]);
+    }
+  });
+
+  it('enforces multi-round anti-repetition cooldown across Stages 1-5 and anti-spoiler isolation on Stage 5 Silly reading cards', () => {
+    clearRecentPool();
+    const rng = createSeededRng(20260299);
+
+    // Stage 1: 3 consecutive rounds cover all 10 chars with zero per-group consecutive repeats
+    const s1Seen = new Set<Lesson02Char>();
+    let prevByGroup: Record<string, Lesson02Char> = {};
+    for (let r = 0; r < 3; r += 1) {
+      const qs = generateL02Stage1Round(rng);
+      const currByGroup: Record<string, Lesson02Char> = {};
+      for (const q of qs) {
+        s1Seen.add(q.targetChar);
+        currByGroup[q.group] = q.targetChar;
+        if (r > 0) expect(q.targetChar).not.toBe(prevByGroup[q.group]);
+      }
+      prevByGroup = currByGroup;
+    }
+    expect(s1Seen.size).toBe(10);
+
+    // Stage 2: 2 consecutive rounds cover all 8 specs with 0 overlap
+    const s2r1 = generateL02Stage2Round(rng).map((q) => q.specId);
+    const s2r2 = generateL02Stage2Round(rng).map((q) => q.specId);
+    expect(new Set([...s2r1, ...s2r2]).size).toBe(8);
+
+    // Stage 3: 3 consecutive rounds cover all 12 scene specs with 0 repeats
+    const s3Ids = [
+      ...generateL02Stage3Round(rng).map((q) => q.specId),
+      ...generateL02Stage3Round(rng).map((q) => q.specId),
+      ...generateL02Stage3Round(rng).map((q) => q.specId),
+    ];
+    expect(new Set(s3Ids).size).toBe(12);
+
+    // Stage 4: 4 consecutive rounds cover all 8 sentences and all 8 fills with 0 repeats
+    const s4SentIds: string[] = [];
+    const s4FillIds: string[] = [];
+    for (let r = 0; r < 4; r += 1) {
+      for (const q of generateL02Stage4Round(rng)) {
+        if (q.kind === 'sentence-order') s4SentIds.push(q.specId);
+        else s4FillIds.push(q.specId);
+      }
+    }
+    expect(new Set(s4SentIds).size).toBe(8);
+    expect(new Set(s4FillIds).size).toBe(8);
+
+    // Stage 5: Silly 8-in-8 zero repeats, Order 6-in-6 zero repeats, Two-Question never consecutive repeat
+    const sillyIds: string[] = [];
+    const orderIds: string[] = [];
+    let prevTargetChar = '';
+    for (let r = 0; r < 8; r += 1) {
+      const [twoQ, silly, order] = generateL02Stage5Round(rng);
+      if (twoQ.kind === 'two-question-guess') {
+        const target = twoQ.candidates.find((c) => c.id === twoQ.targetId)!;
+        expect(target.char).not.toBe(prevTargetChar);
+        prevTargetChar = target.char;
+      }
+      if (silly.kind === 'silly-assistant') sillyIds.push(silly.id);
+      if (order.kind === 'three-step-order' && r < 6) orderIds.push(order.id);
+    }
+    expect(new Set(sillyIds).size).toBe(8);
+    expect(new Set(orderIds).size).toBe(6);
+
+    // Anti-spoiler check: reading/neutral-tone Silly captions never leak tested target char
+    const readingSilly = L02_STAGE5_SILLY_POOL.filter(
+      (p) => p.id.includes('reading') || p.id.includes('neutral'),
+    );
+    for (const pair of readingSilly) {
+      expect(pair.plainTargetChars?.length).toBeGreaterThan(0);
+      for (const ch of pair.plainTargetChars ?? []) {
+        expect(pair.evidenceCaption).not.toContain(ch);
+      }
     }
   });
 });

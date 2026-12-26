@@ -7,6 +7,7 @@
  */
 
 import type { MandarinL01MisconceptionCode } from '../../../types/learning';
+import { pickWithCooldown } from '../../../utils/recentQuestionPool';
 
 export type TrailHighlightMode = 'left' | 'right' | 'forward' | 'together' | 'neutral';
 
@@ -202,7 +203,7 @@ export function generateL01Stage1Round(rng: () => number = Math.random): L01Stag
   const groups: readonly Stage1GroupKey[] = ['left-right', 'qi-zou', 'xiang-qian', 'core-four'];
   const picked = groups.map((g) => {
     const pool = STAGE1_CHAR_BANK.filter((item) => item.group === g);
-    return pickOne(pool, rng);
+    return pickWithCooldown(`m1l01:s1:${g}`, pool, 1, (item) => item.char, rng)[0];
   });
 
   const ordered = shuffleArray(picked, rng);
@@ -369,9 +370,9 @@ export function generateL01Stage2Round(rng: () => number = Math.random): L01Stag
   const qzPool = STAGE2_RADICAL_BANK.filter((q) => q.group === 'qi-zou');
   const otherPool = STAGE2_RADICAL_BANK.filter((q) => q.group === 'other');
 
-  const pickedLr = pickOne(lrPool, rng);
-  const pickedQz = pickOne(qzPool, rng);
-  const pickedOthers = shuffleArray(otherPool, rng).slice(0, 2);
+  const pickedLr = pickWithCooldown('m1l01:s2:left-right', lrPool, 1, (q) => q.id, rng)[0];
+  const pickedQz = pickWithCooldown('m1l01:s2:qi-zou', qzPool, 1, (q) => q.id, rng)[0];
+  const pickedOthers = pickWithCooldown('m1l01:s2:other', otherPool, 2, (q) => q.id, rng);
 
   const selected = shuffleArray([pickedLr, pickedQz, ...pickedOthers], rng);
 
@@ -508,6 +509,46 @@ export const STAGE3_DIRECTION_BANK: readonly Stage3DirectionSpec[] = [
     wrongHint: '課文最後一句說：「誰」一起向前走呢？',
     successNote: '答對了！就是「你和我，一起向前走」！',
   },
+  {
+    id: 'dir-dino-left-side',
+    category: 'left',
+    highlight: 'left',
+    promptText: '戴探險帽的小恐龍在隊伍的哪邊？',
+    correctLabel: '左邊',
+    distractors: ['右邊', '後面'],
+    wrongHint: '找找腳下石板發光的綠恐龍，站在哪一邊喔！',
+    successNote: '答對了！戴探險帽的綠恐龍站在隊伍的左邊！',
+  },
+  {
+    id: 'dir-dino-right-side',
+    category: 'right',
+    highlight: 'right',
+    promptText: '戴藍色領巾的小恐龍在隊伍哪邊？',
+    correctLabel: '右邊',
+    distractors: ['左邊', '前面'],
+    wrongHint: '找找腳下石板發光的橘恐龍，站在哪一邊喔！',
+    successNote: '答對了！戴領巾的橘恐龍站在隊伍的右邊！',
+  },
+  {
+    id: 'dir-step-forward',
+    category: 'forward',
+    highlight: 'forward',
+    promptText: '踏步喊「一二一」，小隊要往哪邊邁步？',
+    correctLabel: '往前走',
+    distractors: ['往後退', '站在原地'],
+    wrongHint: '看發光的路標箭頭指著前面，勇敢邁步吧！',
+    successNote: '答對了！喊著一二一，一起往前走真有精神！',
+  },
+  {
+    id: 'dir-friends-together',
+    category: 'together',
+    highlight: 'together',
+    promptText: '好朋友牽手並肩出發，課文裡怎麼說？',
+    correctLabel: '一起向前走',
+    distractors: ['自己慢慢走', '向左轉個彎'],
+    wrongHint: '兩隻小恐龍都發光並肩看前面，課文最後一句是？',
+    successNote: '答對了！好朋友手牽手「一起向前走」！',
+  },
 ] as const;
 
 export interface L01Stage3Question {
@@ -525,7 +566,7 @@ export function generateL01Stage3Round(rng: () => number = Math.random): L01Stag
   const categories: readonly Stage3SpatialCategory[] = ['left', 'right', 'forward', 'together'];
   const picked = categories.map((cat) => {
     const pool = STAGE3_DIRECTION_BANK.filter((q) => q.category === cat);
-    return pickOne(pool, rng);
+    return pickWithCooldown(`m1l01:s3:${cat}`, pool, 1, (q) => q.id, rng)[0];
   });
 
   const ordered = shuffleArray(picked, rng);
@@ -615,6 +656,30 @@ export const STAGE4_SENTENCE_POOL: readonly Stage4SentenceSpec[] = [
     fullSentence: '我和你，在這裡一起走。',
     wrongHint: '先放「我和你，」，再放地點「在這裡」，最後有句號喔！',
   },
+  {
+    id: 'sent-school-walk',
+    tokens: ['我和你，', '排好隊', '去上學。'],
+    fullSentence: '我和你，排好隊去上學。',
+    wrongHint: '先放「我和你，」，再排好隊，最後去上學喔！',
+  },
+  {
+    id: 'sent-left-right-look',
+    tokens: ['過馬路，', '先看左，', '再看右。'],
+    fullSentence: '過馬路，先看左，再看右。',
+    wrongHint: '先說「過馬路，」，再先看左，最後有句號喔！',
+  },
+  {
+    id: 'sent-park-step',
+    tokens: ['好朋友', '手牽手', '向前走。'],
+    fullSentence: '好朋友手牽手向前走。',
+    wrongHint: '先說誰，再說手牽手，最後有句號的向前走喔！',
+  },
+  {
+    id: 'sent-stand-up',
+    tokens: ['大家', '站起來，', '一起向前走。'],
+    fullSentence: '大家站起來，一起向前走。',
+    wrongHint: '先放「大家」，再站起來，最後一起向前走喔！',
+  },
 ] as const;
 
 export interface Stage4PunctSpec {
@@ -664,6 +729,42 @@ export const STAGE4_PUNCT_POOL: readonly Stage4PunctSpec[] = [
     wrongHint: '聽起來超開心很有力氣喔！表達驚喜要用哪個標點？',
     successNote: '答對了！開心地大喊要用驚嘆號「！」喔！',
   },
+  {
+    id: 'punct-comma-2',
+    beforeBlank: '你和我',
+    afterBlank: '一起向前走。',
+    correctMark: '，',
+    distractors: ['。', '！'],
+    wrongHint: '句子才念到一半，中間停頓一下要用逗號喔！',
+    successNote: '答對了！中間停一下用逗號「，」唸起來最穩！',
+  },
+  {
+    id: 'punct-period-2',
+    beforeBlank: '一二一，我在右',
+    afterBlank: '',
+    correctMark: '。',
+    distractors: ['，', '？'],
+    wrongHint: '這句話已經說完了，最後面要放句號喔！',
+    successNote: '答對了！完整說完一句話要用句號「。」！',
+  },
+  {
+    id: 'punct-question-2',
+    beforeBlank: '綠恐龍站在左邊嗎',
+    afterBlank: '',
+    correctMark: '？',
+    distractors: ['。', '！'],
+    wrongHint: '看到「嗎」就知道正在發問，尾端放問號喔！',
+    successNote: '答對了！問問題的句子尾端要放問號「？」！',
+  },
+  {
+    id: 'punct-exclaim-2',
+    beforeBlank: '哇，我們一起走到了',
+    afterBlank: '',
+    correctMark: '！',
+    distractors: ['，', '？'],
+    wrongHint: '開心的歡呼語氣很有精神，尾端要用驚嘆號喔！',
+    successNote: '答對了！開心的歡呼要用驚嘆號「！」！',
+  },
 ] as const;
 
 export interface L01Stage4SentenceQuestion {
@@ -697,8 +798,20 @@ export interface L01Stage4PunctQuestion {
 export type L01Stage4Question = L01Stage4SentenceQuestion | L01Stage4PunctQuestion;
 
 export function generateL01Stage4Round(rng: () => number = Math.random): L01Stage4Question[] {
-  const chosenSentences = shuffleArray(STAGE4_SENTENCE_POOL, rng).slice(0, 2);
-  const chosenPuncts = shuffleArray(STAGE4_PUNCT_POOL, rng).slice(0, 2);
+  const chosenSentences = pickWithCooldown(
+    'm1l01:s4:sent',
+    STAGE4_SENTENCE_POOL,
+    2,
+    (spec) => spec.id,
+    rng,
+  );
+  const chosenPuncts = pickWithCooldown(
+    'm1l01:s4:punct',
+    STAGE4_PUNCT_POOL,
+    2,
+    (spec) => spec.id,
+    rng,
+  );
 
   const sentenceQuestions: L01Stage4SentenceQuestion[] = chosenSentences.map((spec, idx) => {
     const orderedTokens: [SentenceCardToken, SentenceCardToken, SentenceCardToken] = [
@@ -883,6 +996,7 @@ export const STAGE5_SILLY_POOL: readonly RawSillyPair[] = [
     truthfulStatement: '「左」字下面是「工」',
     wrongHintOnTruthful: '這張牌說得對喔！再找出把「左」的下面說錯的那張牌。',
     misconception: 'left_right_radical_swap',
+    plainTargetChars: ['左'],
   },
   {
     id: 'silly-he-reading',
@@ -910,6 +1024,43 @@ export const STAGE5_SILLY_POOL: readonly RawSillyPair[] = [
     sillyStatement: '綠恐龍在左邊卻說「在右邊」',
     truthfulStatement: '綠恐龍在左邊要說「在左邊」',
     wrongHintOnTruthful: '綠恐龍真的在左邊喔！點出方向說反的那張迷糊牌。',
+    misconception: 'direction_word_swap',
+  },
+  {
+    id: 'silly-left-reading',
+    evidenceKind: 'char-left',
+    evidenceCaption: '看清楚字卡怎麼念',
+    sillyStatement: '「左邊」的「左」念翹舌音 ㄓㄨㄛˇ',
+    truthfulStatement: '「左邊」的「左」念平舌音 ㄗㄨㄛˇ',
+    wrongHintOnTruthful: '這張牌念對了喔！請找出念錯聲母的那張迷糊牌。',
+    misconception: 'tone_or_reading_mix',
+    plainTargetChars: ['左'],
+  },
+  {
+    id: 'silly-together-walk',
+    evidenceKind: 'trail-together',
+    evidenceCaption: '看看兩隻恐龍怎麼走',
+    sillyStatement: '「一起走」是指自己一個人分開走',
+    truthfulStatement: '「一起走」是指你和我並肩向前走',
+    wrongHintOnTruthful: '這張牌說得對喔！點出把「一起」說錯的那張牌。',
+    misconception: 'direction_word_swap',
+  },
+  {
+    id: 'silly-comma-pause',
+    evidenceKind: 'sentence-board',
+    evidenceCaption: '一二一，我在右。',
+    sillyStatement: '話還沒說完，中間停一下要用句號「。」',
+    truthfulStatement: '話還沒說完，中間停一下要用逗號「，」',
+    wrongHintOnTruthful: '中間停一下確實要用逗號喔！請找出說錯的牌。',
+    misconception: 'sentence_or_punct_mix',
+  },
+  {
+    id: 'silly-lr-opposite',
+    evidenceKind: 'trail-left',
+    evidenceCaption: '比一比兩隻恐龍的位置',
+    sillyStatement: '「左」和「右」指的是同一個方向',
+    truthfulStatement: '「左」和「右」是相反的兩個方向',
+    wrongHintOnTruthful: '左和右確實是相反方向喔！請找出說錯的那張牌。',
     misconception: 'direction_word_swap',
   },
 ] as const;
@@ -956,15 +1107,51 @@ export const STAGE5_ORDER_SETS: readonly RawOrderSet[] = [
     ],
     wrongHint: '過橋要先看左邊和右邊，再排好隊伍，最後一步一步走！',
   },
+  {
+    id: 'order-school-line',
+    promptText: '上學排路隊，先做哪一件事？',
+    steps: [
+      { label: '拿好書包穿好鞋子。', visualId: 'go-shoes' },
+      { label: '同學在走廊排好隊伍。', visualId: 'bridge-line' },
+      { label: '你和我一起向前走出門。', visualId: 'go-hands' },
+    ],
+    wrongHint: '要先穿好鞋子，在走廊排好隊，最後才一起走出門！',
+  },
+  {
+    id: 'order-forest-trail',
+    promptText: '兩隻恐龍逛森林，先發生什麼事？',
+    steps: [
+      { label: '綠恐龍先站到左邊石板。', visualId: 'text-left' },
+      { label: '橘恐龍再站到右邊石板。', visualId: 'text-right' },
+      { label: '兩隻恐龍一起向前探險。', visualId: 'text-forward' },
+    ],
+    wrongHint: '先左邊石板，再右邊石板，最後一起向前探險喔！',
+  },
+  {
+    id: 'order-sports-march',
+    promptText: '運動會進場踏步，怎麼排才對？',
+    steps: [
+      { label: '先看左邊和右邊對齊。', visualId: 'bridge-look' },
+      { label: '喊一二一，你在左我在右。', visualId: 'go-lr' },
+      { label: '整齊踏步一起向前走。', visualId: 'bridge-step' },
+    ],
+    wrongHint: '先看左右對齊，再喊口令排好，最後整齊踏步向前走！',
+  },
 ] as const;
 
 export function generateL01Stage5Round(rng: () => number = Math.random): L01Stage5Challenge[] {
-  // 1. TwoQuestionGuessGame (4 disjoint quadrants)
+  // 1. TwoQuestionGuessGame (4 disjoint quadrants + cooldown rotation)
   const drawnChars: Lesson01Char[] = [
-    pickOne(STAGE5_FOUR_QUADRANTS.mouthAndDirection, rng),
-    pickOne(STAGE5_FOUR_QUADRANTS.mouthOnly, rng),
-    pickOne(STAGE5_FOUR_QUADRANTS.directionOnly, rng),
-    pickOne(STAGE5_FOUR_QUADRANTS.neither, rng),
+    pickWithCooldown(
+      'm1l01:s5:q1',
+      STAGE5_FOUR_QUADRANTS.mouthAndDirection,
+      1,
+      (ch) => ch,
+      rng,
+    )[0],
+    STAGE5_FOUR_QUADRANTS.mouthOnly[0],
+    pickWithCooldown('m1l01:s5:q3', STAGE5_FOUR_QUADRANTS.directionOnly, 1, (ch) => ch, rng)[0],
+    pickWithCooldown('m1l01:s5:q4', STAGE5_FOUR_QUADRANTS.neither, 1, (ch) => ch, rng)[0],
   ];
   const shuffledChars = shuffleArray(drawnChars, rng);
   const candidates = shuffledChars.map((ch, idx): L01WordCardCandidate => ({
@@ -980,7 +1167,13 @@ export function generateL01Stage5Round(rng: () => number = Math.random): L01Stag
     L01WordCardCandidate,
     L01WordCardCandidate,
   ];
-  const targetCandidate = pickOne(candidates, rng);
+  const targetCandidate = pickWithCooldown(
+    'm1l01:s5:twoq-target',
+    candidates,
+    1,
+    (c) => c.char,
+    rng,
+  )[0];
 
   const twoQ: L01Stage5TwoQuestionChallenge = {
     id: `l01-s5-twoq-${targetCandidate.char}`,
@@ -991,7 +1184,7 @@ export function generateL01Stage5Round(rng: () => number = Math.random): L01Stag
   };
 
   // 2. SillyAssistantCourtGame
-  const pair = pickOne(STAGE5_SILLY_POOL, rng);
+  const pair = pickWithCooldown('m1l01:s5:silly', STAGE5_SILLY_POOL, 1, (p) => p.id, rng)[0];
   const sillyFirst = rng() < 0.5;
   const sillyObj: L01SillyCardSpec = {
     id: `${pair.id}-silly`,
@@ -1021,7 +1214,7 @@ export function generateL01Stage5Round(rng: () => number = Math.random): L01Stag
   };
 
   // 3. ThreeStepOrderGame (guaranteed derangement)
-  const orderSet = pickOne(STAGE5_ORDER_SETS, rng);
+  const orderSet = pickWithCooldown('m1l01:s5:order', STAGE5_ORDER_SETS, 1, (s) => s.id, rng)[0];
   const rawSteps: [L01OrderStepSpec, L01OrderStepSpec, L01OrderStepSpec] = [
     {
       id: `${orderSet.id}-0`,

@@ -16,6 +16,7 @@ import {
   LESSON07_OFFICIAL_CHARS,
   type Lesson07Char,
 } from '../engine/mandarinL07Engine';
+import { clearRecentPool } from '../../../utils/recentQuestionPool';
 
 function createSeededRng(seed: number): () => number {
   let s = seed >>> 0;
@@ -23,6 +24,10 @@ function createSeededRng(seed: number): () => number {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 0x100000000;
   };
+}
+
+function stripRoundIndexSuffix(id: string): string {
+  return id.replace(/-\d+$/, '');
 }
 
 describe('Mandarin 1A Lesson 7 《回音》 Pure Engine (mandarinL07Engine)', () => {
@@ -76,15 +81,15 @@ describe('Mandarin 1A Lesson 7 《回音》 Pure Engine (mandarinL07Engine)', ()
     });
   });
 
-  it('contains 6 mutually exclusive Stage 3 canyon echo scenes, 4+4 Stage 4 pools, and 4+3 Stage 5 pools', () => {
-    expect(L07_STAGE3_SCENE_BANK).toHaveLength(6);
+  it('contains 12 mutually exclusive Stage 3 canyon echo scenes, 8+8 Stage 4 pools, and 8+6 Stage 5 pools', () => {
+    expect(L07_STAGE3_SCENE_BANK).toHaveLength(12);
     for (const scene of L07_STAGE3_SCENE_BANK) {
       expect(new Set([scene.correctOption, ...scene.distractors]).size).toBe(3);
     }
-    expect(L07_STAGE4_PATTERN_FILL_POOL).toHaveLength(4);
-    expect(L07_STAGE4_SENTENCE_POOL).toHaveLength(4);
-    expect(L07_STAGE5_SILLY_POOL).toHaveLength(4);
-    expect(L07_STAGE5_ORDER_SETS).toHaveLength(3);
+    expect(L07_STAGE4_PATTERN_FILL_POOL).toHaveLength(8);
+    expect(L07_STAGE4_SENTENCE_POOL).toHaveLength(8);
+    expect(L07_STAGE5_SILLY_POOL).toHaveLength(8);
+    expect(L07_STAGE5_ORDER_SETS).toHaveLength(6);
   });
 
   it('mathematically proves 80 / 80 (20 quartets x 4 targets) Stage 5 Game 1 4-quadrant combinations uniquely lock the target with 2 questions', () => {
@@ -131,6 +136,9 @@ describe('Mandarin 1A Lesson 7 《回音》 Pure Engine (mandarinL07Engine)', ()
     const seenS1Chars = new Set<Lesson07Char>();
     const seenS2Chars = new Set<Lesson07Char>();
     const seenS3Scenes = new Set<string>();
+    const seenS3Specs = new Set<string>();
+    const seenS4Fills = new Set<string>();
+    const seenS4Sents = new Set<string>();
     const seenS5Silly = new Set<string>();
     const seenS5Order = new Set<string>();
 
@@ -165,6 +173,7 @@ describe('Mandarin 1A Lesson 7 《回音》 Pure Engine (mandarinL07Engine)', ()
       expect(new Set(s3.map((q) => q.sceneId)).size).toBe(4);
       for (const q of s3) {
         seenS3Scenes.add(q.sceneId);
+        seenS3Specs.add(stripRoundIndexSuffix(q.id));
         expect(q.options.filter((o) => o.isCorrect)).toHaveLength(1);
         expect(new Set(q.options.map((o) => o.text)).size).toBe(3);
       }
@@ -180,9 +189,11 @@ describe('Mandarin 1A Lesson 7 《回音》 Pure Engine (mandarinL07Engine)', ()
       ]);
       for (const q of s4) {
         if (q.kind === 'pattern-fill') {
+          seenS4Fills.add(stripRoundIndexSuffix(q.id));
           expect(q.options.filter((o) => o.isCorrect)).toHaveLength(1);
           expect(new Set(q.options.map((o) => o.label)).size).toBe(3);
         } else {
+          seenS4Sents.add(stripRoundIndexSuffix(q.id));
           const indices = q.cards.map((c) => c.orderIndex);
           expect(indices).not.toEqual([0, 1, 2]);
           expect([...indices].sort()).toEqual([0, 1, 2]);
@@ -219,6 +230,15 @@ describe('Mandarin 1A Lesson 7 《回音》 Pure Engine (mandarinL07Engine)', ()
           expect(card.misconceptionOnWrong).toBe('l07_thinking_logic_mix');
           expect(card.wrongHint).not.toContain('亮著的');
         }
+        if (g2.id === 'l07-silly-ma' || g2.id === 'l07-silly-ma-right') {
+          for (const card of g2.cards) expect(card.plainTargetChars).toContain('嗎');
+        }
+        if (g2.id === 'l07-silly-mouth' || g2.id === 'l07-silly-jiao-ha-tone') {
+          for (const card of g2.cards) {
+            expect(card.plainTargetChars).toContain('叫');
+            expect(card.plainTargetChars).toContain('哈');
+          }
+        }
       }
 
       const g3 = s5[2];
@@ -234,7 +254,83 @@ describe('Mandarin 1A Lesson 7 《回音》 Pure Engine (mandarinL07Engine)', ()
     expect(seenS1Chars.size).toBe(10);
     expect(seenS2Chars.size).toBe(8);
     expect(seenS3Scenes.size).toBe(6);
-    expect(seenS5Silly.size).toBe(4);
-    expect(seenS5Order.size).toBe(3);
+    expect(seenS3Specs.size).toBe(12);
+    expect(seenS4Fills.size).toBe(8);
+    expect(seenS4Sents.size).toBe(8);
+    expect(seenS5Silly.size).toBe(8);
+    expect(seenS5Order.size).toBe(6);
+  });
+
+  it('enforces multi-round cooldown across Stages 1-5 including independent outer/inner Stage 3 variant switching', () => {
+    clearRecentPool();
+    const rng = createSeededRng(7999);
+
+    // Stage 1: 3 consecutive rounds cover all 10 chars with zero per-group consecutive repeats
+    const s1Seen = new Set<Lesson07Char>();
+    let prevByGroup: Record<string, Lesson07Char> = {};
+    for (let r = 0; r < 3; r += 1) {
+      const qs = generateL07Stage1Round(rng);
+      const currByGroup: Record<string, Lesson07Char> = {};
+      for (const q of qs) {
+        s1Seen.add(q.char);
+        currByGroup[q.group] = q.char;
+        if (r > 0) expect(q.char).not.toBe(prevByGroup[q.group]);
+      }
+      prevByGroup = currByGroup;
+    }
+    expect(s1Seen.size).toBe(10);
+
+    // Stage 2: 2 consecutive rounds cover all 8 specs with 0 overlap
+    const s2r1 = generateL07Stage2Round(rng).map((q) => stripRoundIndexSuffix(q.id));
+    const s2r2 = generateL07Stage2Round(rng).map((q) => stripRoundIndexSuffix(q.id));
+    expect(new Set([...s2r1, ...s2r2]).size).toBe(8);
+
+    // Stage 3: two-level cooldown -> 2 rounds 0 overlapping specIds, and repeated scenes switch variants
+    const s3r1 = generateL07Stage3Round(rng);
+    const s3r2 = generateL07Stage3Round(rng);
+    expect(
+      new Set([
+        ...s3r1.map((q) => stripRoundIndexSuffix(q.id)),
+        ...s3r2.map((q) => stripRoundIndexSuffix(q.id)),
+      ]).size,
+    ).toBe(8);
+    const r1ByScene = new Map(s3r1.map((q) => [q.sceneId, stripRoundIndexSuffix(q.id)]));
+    let repeatedSceneCount = 0;
+    for (const q of s3r2) {
+      if (r1ByScene.has(q.sceneId)) {
+        repeatedSceneCount += 1;
+        expect(stripRoundIndexSuffix(q.id)).not.toBe(r1ByScene.get(q.sceneId));
+      }
+    }
+    expect(repeatedSceneCount).toBe(2);
+
+    // Stage 4: 4 consecutive rounds cover all 8 pattern-fills + all 8 sentences with 0 repeats
+    const s4Fill: string[] = [];
+    const s4Sent: string[] = [];
+    for (let r = 0; r < 4; r += 1) {
+      for (const q of generateL07Stage4Round(rng)) {
+        if (q.kind === 'pattern-fill') s4Fill.push(stripRoundIndexSuffix(q.id));
+        else s4Sent.push(stripRoundIndexSuffix(q.id));
+      }
+    }
+    expect(new Set(s4Fill).size).toBe(8);
+    expect(new Set(s4Sent).size).toBe(8);
+
+    // Stage 5: Silly 8-in-8, Order 6-in-6, Two-Question non-consecutive target char
+    const sillyIds: string[] = [];
+    const orderIds: string[] = [];
+    let prevTarget = '';
+    for (let r = 0; r < 8; r += 1) {
+      const [g1, g2, g3] = generateL07Stage5Round(rng);
+      if (g1.kind === 'two-question-guess') {
+        const target = g1.candidates.find((c) => c.id === g1.targetId)!;
+        expect(target.char).not.toBe(prevTarget);
+        prevTarget = target.char;
+      }
+      if (g2.kind === 'silly-assistant') sillyIds.push(g2.id);
+      if (g3.kind === 'three-step-order' && r < 6) orderIds.push(g3.id);
+    }
+    expect(new Set(sillyIds).size).toBe(8);
+    expect(new Set(orderIds).size).toBe(6);
   });
 });

@@ -12,6 +12,7 @@
  */
 import type { MandarinL05MisconceptionCode } from '../../../types/learning';
 import type { SillyAssistantCard } from '../../../types/thinking';
+import { pickWithCooldown } from '../../../utils/recentQuestionPool';
 
 export type Lesson05Char =
   | '彩'
@@ -237,10 +238,34 @@ export const L05_STAGE1_CHAR_BANK: readonly L05Stage1CharSpec[] = [
 ] as const;
 
 export function generateL05Stage1Round(rng: RngFn = Math.random): L05Stage1Question[] {
-  const g1 = pickOne(L05_STAGE1_CHAR_BANK.filter((s) => s.group === 1), rng);
-  const g2 = pickOne(L05_STAGE1_CHAR_BANK.filter((s) => s.group === 2), rng);
-  const g3 = pickOne(L05_STAGE1_CHAR_BANK.filter((s) => s.group === 3), rng);
-  const g4 = pickOne(L05_STAGE1_CHAR_BANK.filter((s) => s.group === 4), rng);
+  const g1 = pickWithCooldown(
+    'm1l05:s1:g1',
+    L05_STAGE1_CHAR_BANK.filter((s) => s.group === 1),
+    1,
+    (s) => s.char,
+    rng,
+  )[0];
+  const g2 = pickWithCooldown(
+    'm1l05:s1:g2',
+    L05_STAGE1_CHAR_BANK.filter((s) => s.group === 2),
+    1,
+    (s) => s.char,
+    rng,
+  )[0];
+  const g3 = pickWithCooldown(
+    'm1l05:s1:g3',
+    L05_STAGE1_CHAR_BANK.filter((s) => s.group === 3),
+    1,
+    (s) => s.char,
+    rng,
+  )[0];
+  const g4 = pickWithCooldown(
+    'm1l05:s1:g4',
+    L05_STAGE1_CHAR_BANK.filter((s) => s.group === 4),
+    1,
+    (s) => s.char,
+    rng,
+  )[0];
 
   const selected = shuffleWithRng([g1, g2, g3, g4], rng);
   return selected.map((spec) => {
@@ -405,10 +430,34 @@ export const L05_STAGE2_PALETTE_BANK: readonly L05PaletteSpec[] = [
 ] as const;
 
 export function generateL05Stage2Round(rng: RngFn = Math.random): L05Stage2Question[] {
-  const gWater = pickOne(L05_STAGE2_PALETTE_BANK.filter((s) => s.group === 'water'), rng);
-  const gPlant = pickOne(L05_STAGE2_PALETTE_BANK.filter((s) => s.group === 'plant'), rng);
-  const gUpDown = pickOne(L05_STAGE2_PALETTE_BANK.filter((s) => s.group === 'updown'), rng);
-  const gMeaning = pickOne(L05_STAGE2_PALETTE_BANK.filter((s) => s.group === 'meaning'), rng);
+  const gWater = pickWithCooldown(
+    'm1l05:s2:water',
+    L05_STAGE2_PALETTE_BANK.filter((s) => s.group === 'water'),
+    1,
+    (s) => s.id,
+    rng,
+  )[0];
+  const gPlant = pickWithCooldown(
+    'm1l05:s2:plant',
+    L05_STAGE2_PALETTE_BANK.filter((s) => s.group === 'plant'),
+    1,
+    (s) => s.id,
+    rng,
+  )[0];
+  const gUpDown = pickWithCooldown(
+    'm1l05:s2:updown',
+    L05_STAGE2_PALETTE_BANK.filter((s) => s.group === 'updown'),
+    1,
+    (s) => s.id,
+    rng,
+  )[0];
+  const gMeaning = pickWithCooldown(
+    'm1l05:s2:meaning',
+    L05_STAGE2_PALETTE_BANK.filter((s) => s.group === 'meaning'),
+    1,
+    (s) => s.id,
+    rng,
+  )[0];
 
   const selected = shuffleWithRng([gWater, gPlant, gUpDown, gMeaning], rng);
   return selected.map((spec) => {
@@ -527,10 +576,83 @@ export const L05_STAGE3_SCENE_BANK: readonly L05Stage3SceneSpec[] = [
     wrongHint: '心裡滿是期待、想要用眼睛瞧一瞧喔！',
     successNote: '答對了！心裡好期待「好想看一看」！',
   },
+  {
+    id: 'l05-s3-rainbow-sky-2',
+    sceneId: 'rainbow_sky',
+    promptText: '雨過天晴掛在空中的彩虹，像什麼遊樂設施？',
+    correctPhrase: '七彩的滑梯',
+    distractors: ['白白的雲朵', '圓圓的氣泡'],
+    wrongHint: '看看天空七種顏色彎彎的拱橋，課文把它比成什麼？',
+    successNote: '答對了！掛在天上的彩虹像「七彩的滑梯」！',
+  },
+  {
+    id: 'l05-s3-climb-up-2',
+    sceneId: 'climb_up',
+    promptText: '小精靈抓著扶手一步步往雲端前進，是？',
+    correctPhrase: '往上爬',
+    distractors: ['往下滑', '跳下來'],
+    wrongHint: '看看箭頭指著天空高處，是一步步往哪裡走喔！',
+    successNote: '答對了！沿著梯子往雲朵「往上爬」！',
+  },
+  {
+    id: 'l05-s3-slide-down-2',
+    sceneId: 'slide_down',
+    promptText: '坐穩在彩虹頂端準備往下溜，是哪個詞？',
+    correctPhrase: '溜下去',
+    distractors: ['爬上去', '飛上天'],
+    wrongHint: '看滑道光點從高處往低處溜下去喔！',
+    successNote: '答對了！從彩虹頂端咻一聲「溜下去」！',
+  },
+  {
+    id: 'l05-s3-cotton-candy-2',
+    sceneId: 'cotton_candy',
+    promptText: '小精靈爬上白雲高處，最想找什麼？',
+    correctPhrase: '有沒有棉花糖',
+    distractors: ['有沒有泡泡池', '有沒有小火車'],
+    wrongHint: '看看白雲旁蓬鬆軟軟的粉紅點心喔！',
+    successNote: '答對了！爬上雲朵想看看「有沒有棉花糖」！',
+  },
+  {
+    id: 'l05-s3-bubble-pool-2',
+    sceneId: 'bubble_pool',
+    promptText: '滑到彩虹最底部，想看看有沒有什麼？',
+    correctPhrase: '有沒有泡泡池',
+    distractors: ['有沒有棉花糖', '有沒有小草地'],
+    wrongHint: '看滑梯最底下滿滿彩色閃亮的水泡池子喔！',
+    successNote: '答對了！滑下去最想看看「有沒有泡泡池」！',
+  },
+  {
+    id: 'l05-s3-wish-think-2',
+    sceneId: 'wish_think',
+    promptText: '看著天空彩虹，心裡滿滿期待怎麼說？',
+    correctPhrase: '好想爬上去',
+    distractors: ['不要去玩', '快點回家'],
+    wrongHint: '心裡很期待、想要上去瞧一瞧，課文怎麼說呢？',
+    successNote: '答對了！看著高高彩虹「好想爬上去」！',
+  },
+] as const;
+
+const L05_ALL_STAGE3_SCENES: readonly L05SlideSceneId[] = [
+  'rainbow_sky',
+  'climb_up',
+  'slide_down',
+  'cotton_candy',
+  'bubble_pool',
+  'wish_think',
 ] as const;
 
 export function generateL05Stage3Round(rng: RngFn = Math.random): L05Stage3Question[] {
-  const selected = shuffleWithRng(L05_STAGE3_SCENE_BANK, rng).slice(0, 4);
+  const pickedScenes = pickWithCooldown(
+    'm1l05:s3:scenes',
+    L05_ALL_STAGE3_SCENES,
+    4,
+    (sceneId) => sceneId,
+    rng,
+  );
+  const selected = pickedScenes.map((sceneId) => {
+    const variants = L05_STAGE3_SCENE_BANK.filter((spec) => spec.sceneId === sceneId);
+    return pickWithCooldown(`m1l05:s3:scene:${sceneId}`, variants, 1, (spec) => spec.id, rng)[0];
+  });
   return selected.map((spec) => {
     const rawOpts: L05Stage3Option[] = [
       { id: `${spec.id}-correct`, text: spec.correctPhrase, isCorrect: true },
@@ -647,6 +769,42 @@ export const L05_STAGE4_PATTERN_FILL_POOL: readonly L05PatternFillSpec[] = [
     wrongHint: '從高處咻一聲往低處溜，是哪個方向喔！',
     successNote: '答對了！從高處溜下來就是「滑下去」！',
   },
+  {
+    id: 'l05-s4-pf-climb',
+    promptText: '順著梯子往雲朵高處走，要說哪個詞？',
+    sentenceDisplay: '我好想（　），摸摸白雲。',
+    correctChoice: '爬上去',
+    distractors: ['滑下去', '停下來'],
+    wrongHint: '白雲在天上高處，要一步步往上爬喔！',
+    successNote: '答對了！往高處雲朵走就是「爬上去」！',
+  },
+  {
+    id: 'l05-s4-pf-look',
+    promptText: '用眼睛仔細瞧一瞧，空格放哪個詞？',
+    sentenceDisplay: '好想爬上去，（　）有沒有棉花糖？',
+    correctChoice: '看一看',
+    distractors: ['走一走', '吹一吹'],
+    wrongHint: '想知道雲朵裡有沒有糖果，用眼睛瞧一瞧喔！',
+    successNote: '答對了！「好想爬上去，看一看有沒有棉花糖？」',
+  },
+  {
+    id: 'l05-s4-pf-cotton',
+    promptText: '白白蓬蓬像糖果的雲朵，空格放什麼？',
+    sentenceDisplay: '白雲軟綿綿，好像甜甜的（　）。',
+    correctChoice: '棉花糖',
+    distractors: ['泡泡池', '小火車'],
+    wrongHint: '白白蓬蓬又甜甜的點心，課文裡怎麼說呢？',
+    successNote: '答對了！軟綿綿的白雲像甜甜的「棉花糖」！',
+  },
+  {
+    id: 'l05-s4-pf-qmark',
+    promptText: '這句話在好奇發問，句尾放哪個符號？',
+    sentenceDisplay: '看一看有沒有泡泡池（　）',
+    correctChoice: '？',
+    distractors: ['。', '，'],
+    wrongHint: '句子裡有「有沒有」在好奇發問，用問號喔！',
+    successNote: '答對了！好奇發問的句子尾端要用問號「？」！',
+  },
 ] as const;
 
 export const L05_STAGE4_SENTENCE_POOL: readonly L05SentenceSpec[] = [
@@ -678,11 +836,51 @@ export const L05_STAGE4_SENTENCE_POOL: readonly L05SentenceSpec[] = [
     wrongHint: '先放「天上的」，再接「白雲，」，最後放句號喔！',
     successNote: '排得好棒：「天上的白雲，像棉花糖。」',
   },
+  {
+    id: 'l05-s4-sent-rain-arch',
+    promptText: '把三張彩虹詞卡排成完整句子！',
+    orderedChunks: ['大雨停了，', '天空出現', '七彩的彩虹。'],
+    wrongHint: '先說「大雨停了，」，再接天空出現，最後放句號！',
+    successNote: '排得好棒：「大雨停了，天空出現七彩的彩虹。」',
+  },
+  {
+    id: 'l05-s4-sent-wish-see',
+    promptText: '把三張彩虹詞卡排成完整句子！',
+    orderedChunks: ['我好想', '爬上彩虹，', '看一看白雲。'],
+    wrongHint: '先說「我好想」，再爬上彩虹，最後放句號喔！',
+    successNote: '排得好棒：「我好想爬上彩虹，看一看白雲。」',
+  },
+  {
+    id: 'l05-s4-sent-bubble-fun',
+    promptText: '把三張彩虹詞卡排成完整句子！',
+    orderedChunks: ['滑梯底下，', '藏著滿滿', '彩色泡泡池。'],
+    wrongHint: '先說「滑梯底下，」，再接藏著滿滿，最後放句號！',
+    successNote: '排得好棒：「滑梯底下，藏著滿滿彩色泡泡池。」',
+  },
+  {
+    id: 'l05-s4-sent-park-slide',
+    promptText: '把三張彩虹詞卡排成完整句子！',
+    orderedChunks: ['我和同學', '排好隊，', '開開心心溜滑梯。'],
+    wrongHint: '先放「我和同學」，再排好隊，最後溜滑梯喔！',
+    successNote: '排得好棒：「我和同學排好隊，開開心心溜滑梯。」',
+  },
 ] as const;
 
 export function generateL05Stage4Round(rng: RngFn = Math.random): L05Stage4Question[] {
-  const pickedFill = shuffleWithRng(L05_STAGE4_PATTERN_FILL_POOL, rng).slice(0, 2);
-  const pickedSent = shuffleWithRng(L05_STAGE4_SENTENCE_POOL, rng).slice(0, 2);
+  const pickedFill = pickWithCooldown(
+    'm1l05:s4:fill',
+    L05_STAGE4_PATTERN_FILL_POOL,
+    2,
+    (spec) => spec.id,
+    rng,
+  );
+  const pickedSent = pickWithCooldown(
+    'm1l05:s4:sent',
+    L05_STAGE4_SENTENCE_POOL,
+    2,
+    (spec) => spec.id,
+    rng,
+  );
 
   const fillQuestions: L05Stage4PatternFillQuestion[] = pickedFill.map((spec) => {
     const rawOpts: L05PatternFillOption[] = [
@@ -880,6 +1078,42 @@ export const L05_STAGE5_SILLY_POOL: readonly L05SillyPairSpec[] = [
     correctStatement: '往高處雲朵要「爬上去」才能到',
     wrongHintWhenPickingCorrect: '這張牌說得對喔！往高處雲朵不是滑下去喔！',
   },
+  {
+    id: 'l05-silly-mei-radical',
+    evidenceKind: 'mei-tone',
+    evidenceCaption: '看看字卡左邊的形狀',
+    sillyStatement: '「沒有」的「沒」左邊是木字旁',
+    sillyPlainTargetChars: ['沒'],
+    correctStatement: '「沒有」的「沒」左邊是三點水',
+    correctPlainTargetChars: ['沒'],
+    wrongHintWhenPickingCorrect: '這張牌說得對喔！再找出把部首說錯的那張迷糊牌。',
+  },
+  {
+    id: 'l05-silly-chi-reading',
+    evidenceKind: 'chi-water-radical',
+    evidenceCaption: '看清楚字卡怎麼念',
+    sillyStatement: '「泡泡池」的「池」念平舌音 ㄘˊ',
+    sillyPlainTargetChars: ['池'],
+    correctStatement: '「泡泡池」的「池」念翹舌音 ㄔˊ',
+    correctPlainTargetChars: ['池'],
+    wrongHintWhenPickingCorrect: '這張牌念對了喔！請找出念錯聲母的那張迷糊牌。',
+  },
+  {
+    id: 'l05-silly-slide-dir',
+    evidenceKind: 'up-down-dir',
+    evidenceCaption: '看看滑梯上下的方向',
+    sillyStatement: '從彩虹高處往下溜，應該說「爬上去」',
+    correctStatement: '從彩虹高處往下溜，應該說「滑下去」',
+    wrongHintWhenPickingCorrect: '這張牌說得對喔！往下溜不是爬上去，找出錯牌！',
+  },
+  {
+    id: 'l05-silly-cloud-snack',
+    evidenceKind: 'climb-cloud',
+    evidenceCaption: '爬上高處看白白雲朵',
+    sillyStatement: '爬上白雲想看一看有沒有「泡泡池」',
+    correctStatement: '爬上白雲想看一看有沒有「棉花糖」',
+    wrongHintWhenPickingCorrect: '這張牌說得對喔！天上蓬鬆白雲像棉花糖，找錯牌！',
+  },
 ] as const;
 
 export interface L05OrderSetSpec {
@@ -924,16 +1158,58 @@ export const L05_STAGE5_ORDER_SETS: readonly L05OrderSetSpec[] = [
       { label: '大家抬頭看一看，好想爬上去玩。', visualId: 'rain-wish' },
     ],
   },
+  {
+    id: 'l05-order-rainbow-dream',
+    promptText: '彩虹雲端點心夢，先後順序是？',
+    wrongHint: '先看見高掛彩虹，再爬上去找棉花糖，最後進泡泡池！',
+    steps: [
+      { label: '抬頭看見七彩彩虹高高掛天上。', visualId: 'text-rainbow' },
+      { label: '爬上雲朵看看有沒有甜甜棉花糖。', visualId: 'text-cotton' },
+      { label: '滑到底下看看有沒有彩色泡泡池。', visualId: 'text-pool' },
+    ],
+  },
+  {
+    id: 'l05-order-safe-slide',
+    promptText: '操場安全溜滑梯，動作先後順序是？',
+    wrongHint: '先排隊往上爬，再坐頂端看下面安全，最後滑落地！',
+    steps: [
+      { label: '排好隊抓緊扶手，一步步往上爬。', visualId: 'park-climb' },
+      { label: '坐好在滑梯頂端，看一看下面安全。', visualId: 'park-look' },
+      { label: '咻一聲滑下來，穩穩落地真開心。', visualId: 'park-land' },
+    ],
+  },
+  {
+    id: 'l05-order-after-rain',
+    promptText: '雨停後看見大彩虹，怎麼依序發生？',
+    wrongHint: '先雨停太陽露臉，天空才掛出彩虹，大家再抬頭看！',
+    steps: [
+      { label: '午後大雨停了，暖暖太陽露臉了。', visualId: 'rain-sun' },
+      { label: '藍天上掛起一座七彩大彩虹。', visualId: 'rain-arch' },
+      { label: '大家抬頭望著彩虹，好想爬上去玩。', visualId: 'rain-wish' },
+    ],
+  },
 ] as const;
 
 export function generateL05Stage5Round(rng: RngFn = Math.random): L05Stage5Challenge[] {
-  // Game 1: Two-Question Guess (strictly 1 char from each of the 4 disjoint quadrants)
+  // Game 1: Two-Question Guess (strictly 1 char from each of the 4 disjoint quadrants + cooldown)
   const pickedChars = shuffleWithRng(
     [
-      pickOne(L05_STAGE5_QUADRANTS.leftRightFourth, rng),
-      pickOne(L05_STAGE5_QUADRANTS.leftRightOther, rng),
-      pickOne(L05_STAGE5_QUADRANTS.nonLeftRightFourth, rng),
-      pickOne(L05_STAGE5_QUADRANTS.nonLeftRightOther, rng),
+      L05_STAGE5_QUADRANTS.leftRightFourth[0],
+      pickWithCooldown('m1l05:s5:q2', L05_STAGE5_QUADRANTS.leftRightOther, 1, (ch) => ch, rng)[0],
+      pickWithCooldown(
+        'm1l05:s5:q3',
+        L05_STAGE5_QUADRANTS.nonLeftRightFourth,
+        1,
+        (ch) => ch,
+        rng,
+      )[0],
+      pickWithCooldown(
+        'm1l05:s5:q4',
+        L05_STAGE5_QUADRANTS.nonLeftRightOther,
+        1,
+        (ch) => ch,
+        rng,
+      )[0],
     ],
     rng,
   );
@@ -952,7 +1228,7 @@ export function generateL05Stage5Round(rng: RngFn = Math.random): L05Stage5Chall
     L05GuessCandidateData,
     L05GuessCandidateData,
   ];
-  const target = pickOne(candidates, rng);
+  const target = pickWithCooldown('m1l05:s5:twoq-target', candidates, 1, (c) => c.char, rng)[0];
 
   const game1: L05Stage5TwoQuestionChallenge = {
     kind: 'two-question-guess',
@@ -963,7 +1239,13 @@ export function generateL05Stage5Round(rng: RngFn = Math.random): L05Stage5Chall
   };
 
   // Game 2: Silly Assistant Court (2 neutral-tag cards, randomized order)
-  const sillySpec = pickOne(L05_STAGE5_SILLY_POOL, rng);
+  const sillySpec = pickWithCooldown(
+    'm1l05:s5:silly',
+    L05_STAGE5_SILLY_POOL,
+    1,
+    (spec) => spec.id,
+    rng,
+  )[0];
   const sillyFirst = rng() < 0.5;
   const sillyCard: SillyAssistantCard = {
     id: `${sillySpec.id}-silly`,
@@ -993,7 +1275,13 @@ export function generateL05Stage5Round(rng: RngFn = Math.random): L05Stage5Chall
   };
 
   // Game 3: Three-Step Chronological Order (strictly deranged)
-  const orderSpec = pickOne(L05_STAGE5_ORDER_SETS, rng);
+  const orderSpec = pickWithCooldown(
+    'm1l05:s5:order',
+    L05_STAGE5_ORDER_SETS,
+    1,
+    (spec) => spec.id,
+    rng,
+  )[0];
   const orderedItems: readonly [L05Stage5OrderItem, L05Stage5OrderItem, L05Stage5OrderItem] = [
     {
       id: `${orderSpec.id}-0`,

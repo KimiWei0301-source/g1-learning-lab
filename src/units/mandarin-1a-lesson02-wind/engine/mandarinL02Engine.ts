@@ -7,6 +7,7 @@
  */
 
 import type { MandarinL02MisconceptionCode } from '../../../types/learning';
+import { pickWithCooldown } from '../../../utils/recentQuestionPool';
 
 export type WindFieldScene = 'blowing' | 'running' | 'stopped' | 'playing';
 
@@ -209,7 +210,7 @@ export function generateL02Stage1Round(rng: () => number = Math.random): L02Stag
   ];
   const picked = groups.map((g) => {
     const pool = L02_STAGE1_CHAR_BANK.filter((item) => item.group === g);
-    return pickOne(pool, rng);
+    return pickWithCooldown(`m1l02:s1:${g}`, pool, 1, (item) => item.char, rng)[0];
   });
 
   const ordered = shuffleArray(picked, rng);
@@ -377,9 +378,9 @@ export function generateL02Stage2Round(rng: () => number = Math.random): L02Stag
   const prPool = L02_STAGE2_RADICAL_BANK.filter((q) => q.group === 'person-radical');
   const otherPool = L02_STAGE2_RADICAL_BANK.filter((q) => q.group === 'other');
 
-  const pickedMf = pickOne(mfPool, rng);
-  const pickedPr = pickOne(prPool, rng);
-  const pickedOthers = shuffleArray(otherPool, rng).slice(0, 2);
+  const pickedMf = pickWithCooldown('m1l02:s2:mouth-foot', mfPool, 1, (q) => q.id, rng)[0];
+  const pickedPr = pickWithCooldown('m1l02:s2:person-radical', prPool, 1, (q) => q.id, rng)[0];
+  const pickedOthers = pickWithCooldown('m1l02:s2:other', otherPool, 2, (q) => q.id, rng);
 
   const selected = shuffleArray([pickedMf, pickedPr, ...pickedOthers], rng);
 
@@ -505,6 +506,42 @@ export const L02_STAGE3_SCENE_BANK: readonly L02Stage3SceneSpec[] = [
     wrongHint: '把自己和好朋友一起算進去，要怎麼稱呼大家？',
     successNote: '答對了！你和我合在一起就是「我們」！',
   },
+  {
+    id: 'scene-blow-3',
+    scene: 'blowing',
+    promptText: '操場上吹起陣陣強風，葉子飛起來了，是？',
+    correctLabel: '風吹起來了',
+    distractors: ['精靈停下來', '大家圍圓圈'],
+    wrongHint: '看看操場上藍色氣流和飄動的葉子，發生什麼事？',
+    successNote: '答對了！操場上呼呼響，就是「風吹起來了」！',
+  },
+  {
+    id: 'scene-run-3',
+    scene: 'running',
+    promptText: '聽到起跑哨音，精靈大步向前衝，是？',
+    correctLabel: '用力跑',
+    distractors: ['停原地', '吹大風'],
+    wrongHint: '看看精靈邁開雙腳往前衝刺的模樣喔！',
+    successNote: '答對了！聽到哨音就邁開雙腳「用力跑」！',
+  },
+  {
+    id: 'scene-stop-3',
+    scene: 'stopped',
+    promptText: '跑完步要擦擦汗休息，精靈現在怎麼了？',
+    correctLabel: '站好不動',
+    distractors: ['不停的跑', '大風呼呼吹'],
+    wrongHint: '看看終點線前立定休息的精靈，還在奔跑嗎？',
+    successNote: '答對了！跑到終點後要「站好不動」喘口氣！',
+  },
+  {
+    id: 'scene-play-3',
+    scene: 'playing',
+    promptText: '下課鐘響了，大家笑著招手邀你做什麼？',
+    correctLabel: '一起來玩',
+    distractors: ['自己回家', '大風停了'],
+    wrongHint: '看看操場中央圍成大圓圈開心的精靈們喔！',
+    successNote: '答對了！下課和好朋友「一起來玩」最開心！',
+  },
 ] as const;
 
 export interface L02Stage3Question {
@@ -521,7 +558,7 @@ export function generateL02Stage3Round(rng: () => number = Math.random): L02Stag
   const scenes: readonly WindFieldScene[] = ['blowing', 'running', 'stopped', 'playing'];
   const picked = scenes.map((sc) => {
     const pool = L02_STAGE3_SCENE_BANK.filter((q) => q.scene === sc);
-    return pickOne(pool, rng);
+    return pickWithCooldown(`m1l02:s3:${sc}`, pool, 1, (q) => q.id, rng)[0];
   });
 
   const ordered = shuffleArray(picked, rng);
@@ -601,6 +638,30 @@ export const L02_STAGE4_SENTENCE_POOL: readonly L02Stage4SentenceSpec[] = [
     fullSentence: '大家一起來玩遊戲。',
     wrongHint: '先放「大家」，再放「一起來」，最後接「玩遊戲。」喔！',
   },
+  {
+    id: 'sent-field-play',
+    tokens: ['下課了，', '我們一起', '去操場玩。'],
+    fullSentence: '下課了，我們一起去操場玩。',
+    wrongHint: '先放「下課了，」，再放「我們一起」，最後有句號喔！',
+  },
+  {
+    id: 'sent-wind-leaves',
+    tokens: ['一陣大風', '把樹葉', '吹起來了。'],
+    fullSentence: '一陣大風把樹葉吹起來了。',
+    wrongHint: '先放「一陣大風」，再放「把樹葉」，最後有句號喔！',
+  },
+  {
+    id: 'sent-stop-rest',
+    tokens: ['跑到終點，', '大家就', '停下來。'],
+    fullSentence: '跑到終點，大家就停下來。',
+    wrongHint: '先說「跑到終點，」，再接「大家就」，最後停下來喔！',
+  },
+  {
+    id: 'sent-friends-run',
+    tokens: ['我和同學', '在草地上', '不停的跑。'],
+    fullSentence: '我和同學在草地上不停的跑。',
+    wrongHint: '先放「我和同學」，再放地點，最後接「不停的跑。」！',
+  },
 ] as const;
 
 export type L02FillSubtype = 'phrase' | 'punct';
@@ -644,6 +705,30 @@ export const L02_STAGE4_FILL_POOL: readonly L02Stage4FillSpec[] = [
     successNote: '答對了！「下課了，大家一起來玩大風吹。」！',
   },
   {
+    id: 'fill-wind-blowing',
+    subtype: 'phrase',
+    promptText: '哪一個語詞放進格子裡最通順？',
+    beforeBlank: '樹枝搖呀搖，大風',
+    afterBlank: '吹。',
+    correctFill: '不停的',
+    correctOptionLabel: '不停的',
+    distractorLabels: ['停下來', '大圓圈'],
+    wrongHint: '風一直沒有停，把樹枝吹得搖來搖去喔！',
+    successNote: '答對了！「樹枝搖呀搖，大風不停的吹。」！',
+  },
+  {
+    id: 'fill-stop-rest',
+    subtype: 'phrase',
+    promptText: '哪一個語詞放進格子裡最通順？',
+    beforeBlank: '跑到終點線，大家就',
+    afterBlank: '休息。',
+    correctFill: '停下來',
+    correctOptionLabel: '停下來',
+    distractorLabels: ['不停的', '大風吹'],
+    wrongHint: '到了終點要站好喘口氣，應該放哪個語詞？',
+    successNote: '答對了！「跑到終點線，大家就停下來休息。」！',
+  },
+  {
     id: 'punct-wind-comma',
     subtype: 'punct',
     promptText: '哪一個小標點要回到格子裡？',
@@ -666,6 +751,30 @@ export const L02_STAGE4_FILL_POOL: readonly L02Stage4FillSpec[] = [
     distractorLabels: ['， 逗號', '？ 問號'],
     wrongHint: '這句話已經完整說完了，結尾要用句號喔！',
     successNote: '答對了！說完一句話用句號「。」畫下結尾！',
+  },
+  {
+    id: 'punct-wind-question',
+    subtype: 'punct',
+    promptText: '哪一個小標點要回到格子裡？',
+    beforeBlank: '你要一起玩大風吹嗎',
+    afterBlank: '',
+    correctFill: '？',
+    correctOptionLabel: '？ 問號',
+    distractorLabels: ['。 句號', '， 逗號'],
+    wrongHint: '句尾有「嗎」正在問朋友，要放問號喔！',
+    successNote: '答對了！發問的時候要在最後放問號「？」！',
+  },
+  {
+    id: 'punct-wind-exclaim',
+    subtype: 'punct',
+    promptText: '哪一個小標點要回到格子裡？',
+    beforeBlank: '哇，這陣大風好涼快呀',
+    afterBlank: '',
+    correctFill: '！',
+    correctOptionLabel: '！ 驚嘆號',
+    distractorLabels: ['， 逗號', '？ 問號'],
+    wrongHint: '感覺好涼快好驚喜，最後要放驚嘆號喔！',
+    successNote: '答對了！開心驚嘆的句子尾端要用驚嘆號「！」！',
   },
 ] as const;
 
@@ -696,15 +805,27 @@ export interface L02Stage4FillQuestion {
 export type L02Stage4Question = L02Stage4SentenceQuestion | L02Stage4FillQuestion;
 
 export function generateL02Stage4Round(rng: () => number = Math.random): L02Stage4Question[] {
-  const chosenSentences = shuffleArray(L02_STAGE4_SENTENCE_POOL, rng).slice(0, 2);
-  const chosenPhrase = pickOne(
+  const chosenSentences = pickWithCooldown(
+    'm1l02:s4:sent',
+    L02_STAGE4_SENTENCE_POOL,
+    2,
+    (spec) => spec.id,
+    rng,
+  );
+  const chosenPhrase = pickWithCooldown(
+    'm1l02:s4:phrase',
     L02_STAGE4_FILL_POOL.filter((q) => q.subtype === 'phrase'),
+    1,
+    (spec) => spec.id,
     rng,
-  );
-  const chosenPunct = pickOne(
+  )[0];
+  const chosenPunct = pickWithCooldown(
+    'm1l02:s4:punct',
     L02_STAGE4_FILL_POOL.filter((q) => q.subtype === 'punct'),
+    1,
+    (spec) => spec.id,
     rng,
-  );
+  )[0];
   const chosenFills = shuffleArray([chosenPhrase, chosenPunct], rng);
 
   const sentenceQs: L02Stage4SentenceQuestion[] = chosenSentences.map((spec, idx) => {
@@ -894,6 +1015,7 @@ export const L02_STAGE5_SILLY_POOL: readonly RawL02SillyPair[] = [
     truthfulStatement: '「跑」是用腳，左邊是「足」字旁',
     wrongHintOnTruthful: '這張牌說得對喔！再找出把部首說錯的那張迷糊牌。',
     misconception: 'l02_action_radical_swap',
+    plainTargetChars: ['跑'],
   },
   {
     id: 'silly-chui-radical',
@@ -903,6 +1025,7 @@ export const L02_STAGE5_SILLY_POOL: readonly RawL02SillyPair[] = [
     truthfulStatement: '「吹」是用嘴巴，左邊是「口」字旁',
     wrongHintOnTruthful: '這張牌說得對喔！再找出把部首說錯的那張迷糊牌。',
     misconception: 'l02_action_radical_swap',
+    plainTargetChars: ['吹'],
   },
   {
     id: 'silly-stopped-run',
@@ -911,6 +1034,45 @@ export const L02_STAGE5_SILLY_POOL: readonly RawL02SillyPair[] = [
     sillyStatement: '精靈站著不動，卻說「不停的跑」',
     truthfulStatement: '精靈一直衝刺，才叫「不停的跑」',
     wrongHintOnTruthful: '這張牌說得對喔！點出把操場畫面說錯的那張迷糊牌。',
+    misconception: 'l02_wind_scene_vocab_mix',
+  },
+  {
+    id: 'silly-de-neutral',
+    evidenceKind: 'field-playing',
+    evidenceCaption: '精靈圍圈玩大風吹',
+    sillyStatement: '「不停的」的「的」念四聲 ㄉㄜˋ',
+    truthfulStatement: '「不停的」的「的」念輕聲 ㄉㄜ˙',
+    wrongHintOnTruthful: '這張牌念對了喔！請找出把輕聲念錯的那張迷糊牌。',
+    misconception: 'l02_neutral_tone_mix',
+    plainTargetChars: ['的'],
+  },
+  {
+    id: 'silly-pao-reading',
+    evidenceKind: 'char-pao',
+    evidenceCaption: '看清楚字卡怎麼念',
+    sillyStatement: '「跑步」的「跑」念不送氣 ㄅㄠˇ',
+    truthfulStatement: '「跑步」的「跑」念送氣音 ㄆㄠˇ',
+    wrongHintOnTruthful: '這張牌念對了喔！請找出念錯聲母的那張迷糊牌。',
+    misconception: 'l02_neutral_tone_mix',
+    plainTargetChars: ['跑'],
+  },
+  {
+    id: 'silly-chui-reading',
+    evidenceKind: 'char-chui',
+    evidenceCaption: '看清楚字卡怎麼念',
+    sillyStatement: '「大風吹」的「吹」念平舌音 ㄘㄨㄟ',
+    truthfulStatement: '「大風吹」的「吹」念翹舌音 ㄔㄨㄟ',
+    wrongHintOnTruthful: '這張牌念對了喔！請找出把翹舌音念錯的迷糊牌。',
+    misconception: 'l02_neutral_tone_mix',
+    plainTargetChars: ['吹'],
+  },
+  {
+    id: 'silly-ting-meaning',
+    evidenceKind: 'field-stopped',
+    evidenceCaption: '看操場上休息的精靈',
+    sillyStatement: '「停下來」是指要越跑越快不休息',
+    truthfulStatement: '「停下來」是指不再繼續跑，站好休息',
+    wrongHintOnTruthful: '這張牌說得對喔！點出把「停下來」說反的迷糊牌。',
     misconception: 'l02_wind_scene_vocab_mix',
   },
 ] as const;
@@ -957,15 +1119,57 @@ export const L02_STAGE5_ORDER_SETS: readonly RawL02OrderSet[] = [
     ],
     wrongHint: '先吹起大風，落葉跟著飛舞，大家開心的在草地上跑！',
   },
+  {
+    id: 'order-recess-race',
+    promptText: '下課操場玩賽跑，先做哪一件事？',
+    steps: [
+      { label: '大家到操場圍圈做暖身。', visualId: 'game-circle' },
+      { label: '聽到起跑哨音，大家不停的跑。', visualId: 'game-run' },
+      { label: '衝過終點線，大家停下來休息。', visualId: 'game-stop' },
+    ],
+    wrongHint: '先圍圈暖身，聽到哨音不停的跑，最後衝線停下來！',
+  },
+  {
+    id: 'order-kite-wind',
+    promptText: '草地放風箏起風了，怎麼發生？',
+    steps: [
+      { label: '草地上吹起一陣涼涼的大風。', visualId: 'wind-breeze' },
+      { label: '樹葉和彩帶在空中不停飛舞。', visualId: 'wind-leaves' },
+      { label: '大家在草地上開心的奔跑。', visualId: 'wind-grass' },
+    ],
+    wrongHint: '先吹起涼涼大風，樹葉彩帶飛舞，大家才在草地奔跑！',
+  },
+  {
+    id: 'order-freeze-game',
+    promptText: '操場玩一二三木頭人，怎麼排？',
+    steps: [
+      { label: '好朋友手牽手圍成圈一起玩。', visualId: 'text-play' },
+      { label: '背對時大家不停的往前跑。', visualId: 'text-run-blow' },
+      { label: '喊停時立刻站好不動。', visualId: 'game-stop' },
+    ],
+    wrongHint: '先圍圈開始玩，接著不停往前跑，最後喊停站好不動！',
+  },
 ] as const;
 
 export function generateL02Stage5Round(rng: () => number = Math.random): L02Stage5Challenge[] {
-  // 1. TwoQuestionGuessGame (4 disjoint quadrants)
+  // 1. TwoQuestionGuessGame (4 disjoint quadrants + cooldown rotation)
   const drawnChars: Lesson02Char[] = [
-    pickOne(L02_STAGE5_FOUR_QUADRANTS.leftRightAndSecondTone, rng),
-    pickOne(L02_STAGE5_FOUR_QUADRANTS.leftRightOnly, rng),
-    pickOne(L02_STAGE5_FOUR_QUADRANTS.secondToneOnly, rng),
-    pickOne(L02_STAGE5_FOUR_QUADRANTS.neither, rng),
+    pickWithCooldown(
+      'm1l02:s5:q1',
+      L02_STAGE5_FOUR_QUADRANTS.leftRightAndSecondTone,
+      1,
+      (ch) => ch,
+      rng,
+    )[0],
+    pickWithCooldown(
+      'm1l02:s5:q2',
+      L02_STAGE5_FOUR_QUADRANTS.leftRightOnly,
+      1,
+      (ch) => ch,
+      rng,
+    )[0],
+    L02_STAGE5_FOUR_QUADRANTS.secondToneOnly[0],
+    pickWithCooldown('m1l02:s5:q4', L02_STAGE5_FOUR_QUADRANTS.neither, 1, (ch) => ch, rng)[0],
   ];
   const shuffledChars = shuffleArray(drawnChars, rng);
   const candidates = shuffledChars.map((ch, idx): L02WordCardCandidate => ({
@@ -980,7 +1184,13 @@ export function generateL02Stage5Round(rng: () => number = Math.random): L02Stag
     L02WordCardCandidate,
     L02WordCardCandidate,
   ];
-  const targetCandidate = pickOne(candidates, rng);
+  const targetCandidate = pickWithCooldown(
+    'm1l02:s5:twoq-target',
+    candidates,
+    1,
+    (c) => c.char,
+    rng,
+  )[0];
 
   const twoQ: L02Stage5TwoQuestionChallenge = {
     id: `l02-s5-twoq-${targetCandidate.char}`,
@@ -991,7 +1201,7 @@ export function generateL02Stage5Round(rng: () => number = Math.random): L02Stag
   };
 
   // 2. SillyAssistantCourtGame
-  const pair = pickOne(L02_STAGE5_SILLY_POOL, rng);
+  const pair = pickWithCooldown('m1l02:s5:silly', L02_STAGE5_SILLY_POOL, 1, (p) => p.id, rng)[0];
   const sillyFirst = rng() < 0.5;
   const sillyObj: L02SillyCardSpec = {
     id: `${pair.id}-silly`,
@@ -1021,7 +1231,7 @@ export function generateL02Stage5Round(rng: () => number = Math.random): L02Stag
   };
 
   // 3. ThreeStepOrderGame (guaranteed derangement)
-  const orderSet = pickOne(L02_STAGE5_ORDER_SETS, rng);
+  const orderSet = pickWithCooldown('m1l02:s5:order', L02_STAGE5_ORDER_SETS, 1, (s) => s.id, rng)[0];
   const rawSteps: [L02OrderStepSpec, L02OrderStepSpec, L02OrderStepSpec] = [
     {
       id: `${orderSet.id}-0`,

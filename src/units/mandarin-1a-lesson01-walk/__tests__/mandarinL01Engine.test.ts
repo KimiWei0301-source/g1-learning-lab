@@ -22,6 +22,7 @@ import {
 } from '../engine/mandarinL01Engine';
 import { MANDARIN_L01_MISCONCEPTION_GUIDES } from '../data/mandarinL01Data';
 import { countChineseChars } from '../../../components/zhuyin/polyphoneDict';
+import { clearRecentPool } from '../../../utils/recentQuestionPool';
 
 const FORBIDDEN_MANDARIN_TERMS = [
   '動詞',
@@ -33,6 +34,7 @@ const FORBIDDEN_MANDARIN_TERMS = [
   '倒敘',
   '複句',
   '多音字',
+  '亮著的',
 ];
 
 const FORBIDDEN_RARE_RADICALS = ['\u{20087}', '\u4EBB'];
@@ -51,11 +53,11 @@ describe('Mandarin 1A Lesson 1 《一起走》 Pure Engine (100-round stress & 8
     expect(LESSON01_TEXT_LINES).toHaveLength(4);
     expect(STAGE1_CHAR_BANK).toHaveLength(10);
     expect(STAGE2_RADICAL_BANK).toHaveLength(8);
-    expect(STAGE3_DIRECTION_BANK).toHaveLength(8);
-    expect(STAGE4_SENTENCE_POOL).toHaveLength(4);
-    expect(STAGE4_PUNCT_POOL).toHaveLength(4);
-    expect(STAGE5_SILLY_POOL).toHaveLength(4);
-    expect(STAGE5_ORDER_SETS).toHaveLength(3);
+    expect(STAGE3_DIRECTION_BANK).toHaveLength(12);
+    expect(STAGE4_SENTENCE_POOL).toHaveLength(8);
+    expect(STAGE4_PUNCT_POOL).toHaveLength(8);
+    expect(STAGE5_SILLY_POOL).toHaveLength(8);
+    expect(STAGE5_ORDER_SETS).toHaveLength(6);
 
     const allChildStrings: string[] = [
       ...STAGE1_CHAR_BANK.flatMap((c) => [c.promptText, c.wrongHint, c.successNote]),
@@ -178,7 +180,7 @@ describe('Mandarin 1A Lesson 1 《一起走》 Pure Engine (100-round stress & 8
       }
     }
 
-    expect(seenSpecs.size).toBe(8);
+    expect(seenSpecs.size).toBe(12);
   });
 
   it('passes 100-round Stage 4 stress test: 2 deranged sentence-ordering + 2 Stage-I punctuation questions', () => {
@@ -283,6 +285,11 @@ describe('Mandarin 1A Lesson 1 《一起走》 Pure Engine (100-round stress & 8
             expect(card.plainTargetChars).toEqual(['和']);
           }
         }
+        if (silly.id.includes('silly-left-reading') || silly.id.includes('silly-left-bottom')) {
+          for (const card of silly.cards) {
+            expect(card.plainTargetChars).toEqual(['左']);
+          }
+        }
       }
 
       const order = challenges[2];
@@ -304,6 +311,77 @@ describe('Mandarin 1A Lesson 1 《一起走》 Pure Engine (100-round stress & 8
         rng,
       );
       expect(out.map((x) => x.orderIndex)).not.toEqual([0, 1, 2]);
+    }
+  });
+
+  it('enforces multi-round anti-repetition cooldown across Stages 1-5 and anti-spoiler isolation on Stage 5 Silly reading cards', () => {
+    clearRecentPool();
+    const rng = createSeededRng(20260199);
+
+    // Stage 1: 4 consecutive rounds rotate all 10 chars with zero per-group consecutive repeats
+    const s1Seen = new Set<Lesson01Char>();
+    let prevByGroup: Record<string, Lesson01Char> = {};
+    for (let r = 0; r < 4; r += 1) {
+      const qs = generateL01Stage1Round(rng);
+      const currByGroup: Record<string, Lesson01Char> = {};
+      for (const q of qs) {
+        s1Seen.add(q.targetChar);
+        currByGroup[q.group] = q.targetChar;
+        if (r > 0) expect(q.targetChar).not.toBe(prevByGroup[q.group]);
+      }
+      prevByGroup = currByGroup;
+    }
+    expect(s1Seen.size).toBe(10);
+
+    // Stage 2: 2 consecutive rounds cover all 8 specs with 0 overlap
+    const s2r1 = generateL01Stage2Round(rng).map((q) => q.specId);
+    const s2r2 = generateL01Stage2Round(rng).map((q) => q.specId);
+    expect(new Set([...s2r1, ...s2r2]).size).toBe(8);
+
+    // Stage 3: 3 consecutive rounds cover all 12 specs with 0 repeats
+    const s3Ids = [
+      ...generateL01Stage3Round(rng).map((q) => q.specId),
+      ...generateL01Stage3Round(rng).map((q) => q.specId),
+      ...generateL01Stage3Round(rng).map((q) => q.specId),
+    ];
+    expect(new Set(s3Ids).size).toBe(12);
+
+    // Stage 4: 4 consecutive rounds cover all 8 sentences and all 8 punctuations with 0 repeats
+    const s4SentIds: string[] = [];
+    const s4PunctIds: string[] = [];
+    for (let r = 0; r < 4; r += 1) {
+      for (const q of generateL01Stage4Round(rng)) {
+        if (q.kind === 'sentence-order') s4SentIds.push(q.specId);
+        else s4PunctIds.push(q.specId);
+      }
+    }
+    expect(new Set(s4SentIds).size).toBe(8);
+    expect(new Set(s4PunctIds).size).toBe(8);
+
+    // Stage 5: Silly 8-in-8 zero repeats, Order 6-in-6 zero repeats, Two-Question never consecutive repeat
+    const sillyIds: string[] = [];
+    const orderIds: string[] = [];
+    let prevTargetChar = '';
+    for (let r = 0; r < 8; r += 1) {
+      const [twoQ, silly, order] = generateL01Stage5Round(rng);
+      if (twoQ.kind === 'two-question-guess') {
+        const target = twoQ.candidates.find((c) => c.id === twoQ.targetId)!;
+        expect(target.char).not.toBe(prevTargetChar);
+        prevTargetChar = target.char;
+      }
+      if (silly.kind === 'silly-assistant') sillyIds.push(silly.id);
+      if (order.kind === 'three-step-order' && r < 6) orderIds.push(order.id);
+    }
+    expect(new Set(sillyIds).size).toBe(8);
+    expect(new Set(orderIds).size).toBe(6);
+
+    // Anti-spoiler check: reading Silly captions never leak tested target char
+    const readingSilly = STAGE5_SILLY_POOL.filter((p) => p.id.includes('reading'));
+    for (const pair of readingSilly) {
+      expect(pair.plainTargetChars?.length).toBeGreaterThan(0);
+      for (const ch of pair.plainTargetChars ?? []) {
+        expect(pair.evidenceCaption).not.toContain(ch);
+      }
     }
   });
 });
