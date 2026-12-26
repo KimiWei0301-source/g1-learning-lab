@@ -133,7 +133,7 @@ describe('Mandarin Visual Memory Atlas (Hanlin 1A L1-L7): Pure Engine, SVG Anti-
     await user.click(screen.getByTestId('subject-tab-mandarin'));
     expect(screen.getByTestId('mandarin-extensions-row')).toBeInTheDocument();
     expect(screen.getByTestId('home-mandarin-atlas-progress')).toHaveTextContent('0 ∕ 4');
-    expect(screen.getByTestId('extension-slot-mandarin-feynman-lab')).toHaveTextContent('即將開放');
+    expect(screen.getByTestId('extension-slot-mandarin-feynman-lab')).toHaveTextContent('0 ∕ 8');
 
     // Enter Mandarin Visual Atlas Hub
     await user.click(screen.getByTestId('enter-mandarin-atlas-button'));
