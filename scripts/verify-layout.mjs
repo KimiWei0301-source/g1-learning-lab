@@ -601,6 +601,7 @@ async function main() {
         await page.getByTestId('parent-tab-math-1a-unit09-clock').click();
         await runCheck('05-parent-notes-u9', { expectParentPlain: true });
         await page.getByTestId('parent-subject-mandarin').click();
+        await page.getByTestId('parent-mandarin-atlas-summary').waitFor({ state: 'visible' });
         await page.getByTestId('parent-mandarin-cheatsheet').waitFor({ state: 'visible' });
         await runCheck('05b-parent-notes-m1l1', { expectParentPlain: true });
         await page.getByTestId('parent-tab-mandarin-1a-lesson02-wind').click();
@@ -949,6 +950,20 @@ async function main() {
             viewport: viewport.name,
             viewName: '56-home-mandarin-tab',
             errors: [`Expected Mandarin badge count "0 ∕ 35", got "${mandarinBadgeText}"`],
+          });
+        }
+        await page.getByTestId('mandarin-extensions-row').waitFor({ state: 'visible' });
+        await page.getByTestId('extension-slot-mandarin-feynman-lab').waitFor({ state: 'visible' });
+        const mandarinAtlasHomeProg = await page
+          .getByTestId('home-mandarin-atlas-progress')
+          .textContent();
+        if (!mandarinAtlasHomeProg || !mandarinAtlasHomeProg.includes('0 ∕ 4')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '56-home-mandarin-tab',
+            errors: [
+              `Expected Mandarin Atlas home progress "0 ∕ 4", got "${mandarinAtlasHomeProg}"`,
+            ],
           });
         }
         await runCheck('56-home-mandarin-tab');
@@ -1468,6 +1483,113 @@ async function main() {
         totalChecked += await auditThinkingStage5(page, viewport, '98-m1l7-stage5', failures, {
           captureClear: true,
         });
+
+        // ==================== MANDARIN VISUAL MEMORY ATLAS (10 views: 99..108) ====================
+        await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+        await page.getByTestId('subject-tab-mandarin').click();
+        await page.getByTestId('enter-mandarin-atlas-button').waitFor({ state: 'visible' });
+        await page.getByTestId('enter-mandarin-atlas-button').click();
+        await page.getByTestId('mandarin-visual-atlas-hub').waitFor({ state: 'visible' });
+        await runCheck('99-mandarin-atlas-hub-2x2');
+
+        const MANDARIN_ATLAS_AUDIT_LIST = [
+          {
+            id: 'mandarin-atlas-lookalikes',
+            tag: 'lookalikes',
+            numStudy: '100',
+            numPuzzle: '101',
+            slots: [
+              'm-look-left-right',
+              'm-look-da-tai-tian',
+              'm-look-xiao-shao',
+              'm-look-ye-ta-chi',
+            ],
+          },
+          {
+            id: 'mandarin-atlas-radicals',
+            tag: 'radicals',
+            numStudy: '102',
+            numPuzzle: '103',
+            slots: ['m-rad-water', 'm-rad-mouth', 'm-rad-speech', 'm-rad-grass'],
+          },
+          {
+            id: 'mandarin-atlas-tones',
+            tag: 'tones',
+            numStudy: '104',
+            numPuzzle: '105',
+            slots: [
+              'm-tone-he-han',
+              'm-tone-end-neutral',
+              'm-tone-ge-zi',
+              'm-tone-retroflex',
+            ],
+          },
+          {
+            id: 'mandarin-atlas-sentences',
+            tag: 'sentences',
+            numStudy: '106',
+            numPuzzle: '107',
+            slots: ['m-sent-period', 'm-sent-question', 'm-sent-exclaim', 'm-sent-a-yi-a'],
+          },
+        ];
+
+        for (const item of MANDARIN_ATLAS_AUDIT_LIST) {
+          await page.getByTestId(`mandarin-atlas-card-${item.id}`).click();
+          await page.getByTestId('mandarin-visual-atlas-stage').waitFor({ state: 'visible' });
+          // Tap 2nd quadrant hotspot in Study mode to show glowing focus + mnemonic
+          await page.getByTestId(`mandarin-atlas-slot-${item.slots[1]}`).click();
+          await runCheck(`${item.numStudy}-mandarin-atlas-${item.tag}-study`);
+
+          // Switch to Puzzle mode -> verify STRICT ZERO SVG <text> anti-spoiler before any solve
+          await page.getByTestId('mandarin-atlas-mode-puzzle').click();
+          await page.getByTestId('mandarin-atlas-sticker-tray').waitFor({ state: 'visible' });
+          const leakedSvgTexts = await page
+            .locator(`[data-testid="mandarin-atlas-svg-${item.id}"] text`)
+            .count();
+          const leakedReveals = await page
+            .locator('[data-testid^="mandarin-atlas-reveal-"]')
+            .count();
+          if (leakedSvgTexts > 0 || leakedReveals > 0) {
+            failures.push({
+              viewport: viewport.name,
+              viewName: `${item.numPuzzle}-mandarin-atlas-${item.tag}-puzzle`,
+              errors: [
+                `Anti-spoiler leak: ${leakedSvgTexts} SVG <text> nodes and ${leakedReveals} reveal chips visible before solving`,
+              ],
+            });
+          }
+
+          // Solve slot[0], then trigger wrong placement (sticker[2] -> slot[1]) so amber spatial hint renders
+          await page.getByTestId(`mandarin-atlas-sticker-${item.slots[0]}`).click();
+          await page.getByTestId(`mandarin-atlas-slot-${item.slots[0]}`).click();
+          await page.getByTestId(`mandarin-atlas-sticker-${item.slots[2]}`).click();
+          await page.getByTestId(`mandarin-atlas-slot-${item.slots[1]}`).click();
+          await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+          await runCheck(`${item.numPuzzle}-mandarin-atlas-${item.tag}-puzzle`);
+
+          // Complete all 4 slots on 4th atlas (Sentences) to capture 4/4 celebration & verify persistence
+          if (item.id === 'mandarin-atlas-sentences') {
+            for (const slotId of item.slots.slice(1)) {
+              await page.getByTestId(`mandarin-atlas-sticker-${slotId}`).click();
+              await page.getByTestId(`mandarin-atlas-slot-${slotId}`).click();
+            }
+            await page.getByTestId('mandarin-atlas-puzzle-complete').waitFor({ state: 'visible' });
+            await runCheck('108-mandarin-atlas-sentences-clear');
+          }
+
+          await page.getByTestId('back-button').click();
+          await page.getByTestId('mandarin-visual-atlas-hub').waitFor({ state: 'visible' });
+          if (item.id === 'mandarin-atlas-sentences') {
+            const hubProg = await page.getByTestId('mandarin-atlas-hub-progress').textContent();
+            if (!hubProg || !hubProg.includes('1 ∕ 4')) {
+              failures.push({
+                viewport: viewport.name,
+                viewName: '108-mandarin-atlas-sentences-clear',
+                errors: [`Expected updated Mandarin Atlas Hub progress "1 ∕ 4", got "${hubProg}"`],
+              });
+            }
+          }
+        }
 
         await context.close();
       }
