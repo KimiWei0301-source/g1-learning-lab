@@ -12,12 +12,13 @@
  * - All interactive touch targets >= 56x56px, zero clipping, zero overlap
  * - Zero nested <button>, zero <ruby>/<rt>, zero SVG <title>, zero console/HTTP errors
  *
- * Full-Site Coverage: 57 unique views x 2 resolutions = 114 screenshots
- * (Home 2x2 + Visual Atlas & StarFox Feynman Lab entries, 4 ParentNotes tabs w/ Atlas & Feynman
- *  summaries + 15-sec listening checkpoints, all 4 Lobbies, all 20 Stages across U6-U9 including
- *  dual modes, all 3 Thinking Games per unit, Stage Clear view, Visual Atlas 2x2 Hub, all 4 Atlases
- *  in Study & Puzzle modes, 4/4 Atlas Clear, StarFox Feynman Lab 4x2 Hub & single-unit filter,
- *  representative mission Step 1 -> Step 2 -> Step 3 & gold star earned).
+ * Full-Site Coverage: 173 unique views x 2 resolutions = 346 screenshots
+ * (Home Math 2x2 + Visual Atlas & StarFox Feynman Lab entries, Home Mandarin L1-L7 + Dual Extensions
+ *  0 ∕ 4 & 0 ∕ 8, Dual-Subject ParentNotes Math U6-U9 + Mandarin L1-L7 w/ Atlas & Feynman summaries
+ *  + 15-sec listening checkpoints, all Math U6-U9 Lobbies/20 Stages/Visual Atlas/Feynman Lab, all
+ *  Mandarin L1-L7 Lobbies/35 Stages/Mandarin Visual Atlas 2x2 + 4 Cards, and Mandarin StarFox Feynman
+ *  Lab 4x2 Hub, single-category filter, representative Mission #5 Step 1-3 w/ anti-spoiler plain 和,
+ *  updated 1 ∕ 8 Hub, and ParentNotes Mandarin Feynman checkpoints).
  */
 
 import { spawn } from 'node:child_process';
@@ -602,6 +603,7 @@ async function main() {
         await runCheck('05-parent-notes-u9', { expectParentPlain: true });
         await page.getByTestId('parent-subject-mandarin').click();
         await page.getByTestId('parent-mandarin-atlas-summary').waitFor({ state: 'visible' });
+        await page.getByTestId('parent-mandarin-feynman-summary').waitFor({ state: 'visible' });
         await page.getByTestId('parent-mandarin-cheatsheet').waitFor({ state: 'visible' });
         await runCheck('05b-parent-notes-m1l1', { expectParentPlain: true });
         await page.getByTestId('parent-tab-mandarin-1a-lesson02-wind').click();
@@ -954,6 +956,7 @@ async function main() {
         }
         await page.getByTestId('mandarin-extensions-row').waitFor({ state: 'visible' });
         await page.getByTestId('extension-slot-mandarin-feynman-lab').waitFor({ state: 'visible' });
+        await page.getByTestId('enter-mandarin-feynman-button').waitFor({ state: 'visible' });
         const mandarinAtlasHomeProg = await page
           .getByTestId('home-mandarin-atlas-progress')
           .textContent();
@@ -963,6 +966,18 @@ async function main() {
             viewName: '56-home-mandarin-tab',
             errors: [
               `Expected Mandarin Atlas home progress "0 ∕ 4", got "${mandarinAtlasHomeProg}"`,
+            ],
+          });
+        }
+        const mandarinFeynmanHomeProg = await page
+          .getByTestId('home-mandarin-feynman-progress')
+          .textContent();
+        if (!mandarinFeynmanHomeProg || !mandarinFeynmanHomeProg.includes('0 ∕ 8')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '56-home-mandarin-tab',
+            errors: [
+              `Expected Mandarin Feynman home progress "0 ∕ 8", got "${mandarinFeynmanHomeProg}"`,
             ],
           });
         }
@@ -1590,6 +1605,108 @@ async function main() {
             }
           }
         }
+
+        // ==================== MANDARIN STARFOX FEYNMAN LAB (8 views: 109..116) ====================
+        // Return from Mandarin Visual Atlas Hub -> Home Mandarin tab (keeps 1 ∕ 4 atlas & 0 ∕ 8 feynman)
+        await page.getByTestId('back-button').click();
+        await page.getByTestId('enter-mandarin-feynman-button').waitFor({ state: 'visible' });
+        const homeMandarinFeynmanBefore = await page
+          .getByTestId('home-mandarin-feynman-progress')
+          .textContent();
+        if (!homeMandarinFeynmanBefore || !homeMandarinFeynmanBefore.includes('0 ∕ 8')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '109-mandarin-feynman-hub-all-4x2',
+            errors: [
+              `Expected Mandarin Feynman home progress "0 ∕ 8", got "${homeMandarinFeynmanBefore}"`,
+            ],
+          });
+        }
+
+        // 109. Hub 4x2 (all 8 missions)
+        await page.getByTestId('enter-mandarin-feynman-button').click();
+        await page.getByTestId('mandarin-feynman-hub').waitFor({ state: 'visible' });
+        await runCheck('109-mandarin-feynman-hub-all-4x2', { expectAntiSpoilerMin: 6 });
+
+        // 110. Single-category filter: 讀音輕聲 2 (2 spacious cards w/ plain 和 & 嗎)
+        await page.getByTestId('mandarin-feynman-filter-tones').click();
+        await runCheck('110-mandarin-feynman-hub-filter-tones', { expectAntiSpoilerMin: 2 });
+
+        // 111. Mission #5 (你和我怎麼念) Step 1 wrong tap -> warm amber hint + anti-spoiler plain 「和」
+        await page.getByTestId('mandarin-feynman-card-mandarin-feynman-he-sound').click();
+        await page.getByTestId('mandarin-feynman-stage').waitFor({ state: 'visible' });
+        await page
+          .locator('[data-testid="mandarin-feynman-options-grid"] button[data-correct="false"]')
+          .click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('111-mandarin-feynman-m5-step1-hint', { expectAntiSpoilerMin: 3 });
+
+        // 112. Step 1 correct -> Step 2 wrong tap -> warm amber hint + anti-spoiler plain 「和」
+        await page
+          .locator('[data-testid="mandarin-feynman-options-grid"] button[data-correct="true"]')
+          .click();
+        await page
+          .locator('[data-testid="mandarin-feynman-stage"][data-step="2"]')
+          .waitFor({ state: 'visible' });
+        await page
+          .locator('[data-testid="mandarin-feynman-options-grid"] button[data-correct="false"]')
+          .click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('112-mandarin-feynman-m5-step2-hint', { expectAntiSpoilerMin: 2 });
+
+        // 113. Step 2 correct -> Step 3 15-sec speaking task + anti-spoiler plain 「和」
+        await page
+          .locator('[data-testid="mandarin-feynman-options-grid"] button[data-correct="true"]')
+          .click();
+        await page.getByTestId('mandarin-feynman-step3-card').waitFor({ state: 'visible' });
+        await runCheck('113-mandarin-feynman-m5-step3-speak', { expectAntiSpoilerMin: 2 });
+
+        // 114. Claim gold star -> celebration controls
+        await page.getByTestId('mandarin-feynman-complete-button').click();
+        await page.getByTestId('mandarin-feynman-star-earned').waitFor({ state: 'visible' });
+        await runCheck('114-mandarin-feynman-m5-star-earned', { expectAntiSpoilerMin: 2 });
+
+        // 115. Return to Mandarin Feynman Hub -> verify 1 ∕ 8 progress updated
+        await page.getByTestId('mandarin-feynman-back-hub-button').click();
+        await page.getByTestId('mandarin-feynman-hub').waitFor({ state: 'visible' });
+        const mandarinFeynmanHubUpdated = await page
+          .getByTestId('mandarin-feynman-hub-progress')
+          .textContent();
+        if (!mandarinFeynmanHubUpdated || !mandarinFeynmanHubUpdated.includes('1 ∕ 8')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '115-mandarin-feynman-hub-updated',
+            errors: [
+              `Expected updated Mandarin Feynman Hub progress "1 ∕ 8", got "${mandarinFeynmanHubUpdated}"`,
+            ],
+          });
+        }
+        await runCheck('115-mandarin-feynman-hub-updated', { expectAntiSpoilerMin: 6 });
+
+        // 116. Open Parent Notes directly from Mandarin Feynman Hub -> plain Chinese, 1 ∕ 8 + 15s checkpoint
+        await page.getByTestId('open-parent-notes-button').click();
+        await page.getByTestId('parent-notes-drawer').waitFor({ state: 'visible' });
+        const parentMandarinFeynmanText = await page
+          .getByTestId('parent-mandarin-feynman-summary')
+          .textContent();
+        if (
+          !parentMandarinFeynmanText ||
+          !parentMandarinFeynmanText.includes('1 ∕ 8 題完成') ||
+          !parentMandarinFeynmanText.includes('讀音 1/2')
+        ) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '116-parent-notes-mandarin-feynman',
+            errors: [
+              `Expected ParentNotes Mandarin Feynman summary to contain "1 ∕ 8 題完成" & "讀音 1/2", got "${parentMandarinFeynmanText}"`,
+            ],
+          });
+        }
+        await page
+          .getByTestId('parent-mandarin-feynman-checkpoint-mandarin-feynman-he-sound')
+          .waitFor({ state: 'visible' });
+        await runCheck('116-parent-notes-mandarin-feynman', { expectParentPlain: true });
+        await page.getByTestId('close-parent-notes-button').click();
 
         await context.close();
       }

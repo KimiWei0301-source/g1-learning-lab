@@ -25,6 +25,11 @@ import {
   recordMandarinAtlasSlotExplored,
   type G1MandarinVisualAtlasProgress,
 } from './components/mandarinAtlas/mandarinVisualAtlasStorage';
+import {
+  loadMandarinFeynmanProgress,
+  recordMandarinFeynmanMissionCompleted,
+  type G1MandarinFeynmanProgress,
+} from './components/mandarinFeynman/mandarinFeynmanStorage';
 import type { MisconceptionCode, StageDescriptor, SubjectId, UnitId } from './types/learning';
 import {
   getVisualAtlasById,
@@ -38,6 +43,10 @@ import {
   getMandarinVisualAtlasById,
   type MandarinAtlasId,
 } from './components/mandarinAtlas/mandarinVisualAtlasEngine';
+import {
+  getMandarinFeynmanMissionById,
+  type MandarinFeynmanMissionId,
+} from './components/mandarinFeynman/mandarinFeynmanEngine';
 import { UNIT06_MISCONCEPTION_GUIDES } from './units/math-1a-unit06-addition/data/additionData';
 import { UNIT07_MISCONCEPTION_GUIDES } from './units/math-1a-unit07-shapes/data/shapesData';
 import { UNIT08_MISCONCEPTION_GUIDES } from './units/math-1a-unit08-subtraction/data/subtractionData';
@@ -78,6 +87,8 @@ import { FeynmanHub } from './components/feynman/FeynmanHub';
 import { FeynmanStage } from './components/feynman/FeynmanStage';
 import { MandarinVisualAtlasHub } from './components/mandarinAtlas/MandarinVisualAtlasHub';
 import { MandarinVisualAtlasStage } from './components/mandarinAtlas/MandarinVisualAtlasStage';
+import { MandarinFeynmanHub } from './components/mandarinFeynman/MandarinFeynmanHub';
+import { MandarinFeynmanStage } from './components/mandarinFeynman/MandarinFeynmanStage';
 import { Unit06AdditionModule } from './units/math-1a-unit06-addition/Unit06AdditionModule';
 import { Unit07ShapesModule } from './units/math-1a-unit07-shapes/Unit07ShapesModule';
 import { Unit08SubtractionModule } from './units/math-1a-unit08-subtraction/Unit08SubtractionModule';
@@ -103,7 +114,9 @@ type AppRoute =
   | { view: 'feynman-hub' }
   | { view: 'feynman-stage'; missionId: FeynmanMissionId }
   | { view: 'mandarin-visual-atlas-hub' }
-  | { view: 'mandarin-visual-atlas-stage'; atlasId: MandarinAtlasId };
+  | { view: 'mandarin-visual-atlas-stage'; atlasId: MandarinAtlasId }
+  | { view: 'mandarin-feynman-hub' }
+  | { view: 'mandarin-feynman-stage'; missionId: MandarinFeynmanMissionId };
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>({ view: 'home' });
@@ -117,6 +130,8 @@ export function App() {
   );
   const [mandarinAtlasProgress, setMandarinAtlasProgress] =
     useState<G1MandarinVisualAtlasProgress>(() => loadMandarinVisualAtlasProgress());
+  const [mandarinFeynmanProgress, setMandarinFeynmanProgress] =
+    useState<G1MandarinFeynmanProgress>(() => loadMandarinFeynmanProgress());
   const [parentNotesOpen, setParentNotesOpen] = useState(false);
 
   const unit06 = getUnitManifest('math-1a-unit06-addition');
@@ -140,11 +155,14 @@ export function App() {
           ? getFeynmanMissionById(route.missionId).unitId
           : route.view === 'mandarin-visual-atlas-stage'
             ? getMandarinVisualAtlasById(route.atlasId).unitId
-            : route.view === 'mandarin-visual-atlas-hub'
-              ? 'mandarin-1a-lesson01-walk'
-              : homeSubject === 'mandarin'
+            : route.view === 'mandarin-feynman-stage'
+              ? getMandarinFeynmanMissionById(route.missionId).unitId
+              : route.view === 'mandarin-visual-atlas-hub' ||
+                  route.view === 'mandarin-feynman-hub'
                 ? 'mandarin-1a-lesson01-walk'
-                : 'math-1a-unit06-addition';
+                : homeSubject === 'mandarin'
+                  ? 'mandarin-1a-lesson01-walk'
+                  : 'math-1a-unit06-addition';
   const activeUnitManifest = getUnitManifest(activeUnitId);
   const activeUnitProgress = progress.units[activeUnitId];
 
@@ -188,7 +206,7 @@ export function App() {
   };
 
   const handleClearProgress = () => {
-    // Strictly clears only g1_learning_lab_progress_v1; leaves Visual Atlas & Feynman Lab keys 100% isolated.
+    // Strictly clears only g1_learning_lab_progress_v1; leaves all 5 extension/pool keys 100% isolated.
     const fresh = clearProgress();
     setProgress(fresh);
   };
@@ -218,6 +236,11 @@ export function App() {
     setMandarinAtlasProgress(updated);
   };
 
+  const handleMandarinFeynmanMissionCompleted = (missionId: MandarinFeynmanMissionId) => {
+    const updated = recordMandarinFeynmanMissionCompleted(missionId);
+    setMandarinFeynmanProgress(updated);
+  };
+
   const activeStage =
     route.view === 'stage'
       ? activeUnitManifest.stages.find((s) => s.stageNumber === route.stageNumber)
@@ -236,6 +259,11 @@ export function App() {
   const activeMandarinAtlas =
     route.view === 'mandarin-visual-atlas-stage'
       ? getMandarinVisualAtlasById(route.atlasId)
+      : undefined;
+
+  const activeMandarinFeynmanMission =
+    route.view === 'mandarin-feynman-stage'
+      ? getMandarinFeynmanMissionById(route.missionId)
       : undefined;
 
   const parentNotesUnits: readonly ParentNotesUnitEntry[] = [
@@ -355,6 +383,7 @@ export function App() {
           atlasProgress={atlasProgress}
           feynmanProgress={feynmanProgress}
           mandarinAtlasProgress={mandarinAtlasProgress}
+          mandarinFeynmanProgress={mandarinFeynmanProgress}
           activeSubject={homeSubject}
           onChangeSubject={setHomeSubject}
           onEnterUnit={handleEnterUnit}
@@ -363,6 +392,10 @@ export function App() {
           onEnterMandarinAtlas={() => {
             setHomeSubject('mandarin');
             setRoute({ view: 'mandarin-visual-atlas-hub' });
+          }}
+          onEnterMandarinFeynman={() => {
+            setHomeSubject('mandarin');
+            setRoute({ view: 'mandarin-feynman-hub' });
           }}
           onOpenParentNotes={() => setParentNotesOpen(true)}
         />
@@ -390,6 +423,33 @@ export function App() {
           }
           onSlotExplored={handleMandarinAtlasSlotExplored}
           onPuzzleCompleted={handleMandarinAtlasPuzzleCompleted}
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+        />
+      )}
+
+      {route.view === 'mandarin-feynman-hub' && (
+        <MandarinFeynmanHub
+          feynmanProgress={mandarinFeynmanProgress}
+          onBackHome={() => {
+            setHomeSubject('mandarin');
+            setRoute({ view: 'home' });
+          }}
+          onSelectMission={(missionId) =>
+            setRoute({ view: 'mandarin-feynman-stage', missionId })
+          }
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+        />
+      )}
+
+      {route.view === 'mandarin-feynman-stage' && activeMandarinFeynmanMission && (
+        <MandarinFeynmanStage
+          key={`mandarin-feynman-${activeMandarinFeynmanMission.id}`}
+          mission={activeMandarinFeynmanMission}
+          onBackToHub={() => setRoute({ view: 'mandarin-feynman-hub' })}
+          onSelectNextMission={(nextId) =>
+            setRoute({ view: 'mandarin-feynman-stage', missionId: nextId })
+          }
+          onMissionCompleted={handleMandarinFeynmanMissionCompleted}
           onOpenParentNotes={() => setParentNotesOpen(true)}
         />
       )}
@@ -620,6 +680,7 @@ export function App() {
         atlasProgress={atlasProgress}
         feynmanProgress={feynmanProgress}
         mandarinAtlasProgress={mandarinAtlasProgress}
+        mandarinFeynmanProgress={mandarinFeynmanProgress}
         onClearProgress={handleClearProgress}
       />
     </>

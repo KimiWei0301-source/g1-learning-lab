@@ -110,6 +110,7 @@ import {
 import { VISUAL_ATLAS_CATALOG } from '../components/atlas/visualAtlasEngine';
 import { MANDARIN_VISUAL_ATLAS_CATALOG } from '../components/mandarinAtlas/mandarinVisualAtlasEngine';
 import { FEYNMAN_MISSIONS } from '../components/feynman/feynmanEngine';
+import { MANDARIN_FEYNMAN_MISSIONS } from '../components/mandarinFeynman/mandarinFeynmanEngine';
 
 const SRC_ROOT = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(SRC_ROOT, '..');
@@ -397,6 +398,20 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         ).not.toContain(term);
       }
     }
+
+    const mandarinFeynmanFiles = PRODUCTION_FILES.filter((f) =>
+      f.includes(`${path.sep}mandarinFeynman${path.sep}`),
+    );
+    expect(mandarinFeynmanFiles.length).toBeGreaterThanOrEqual(5);
+    for (const file of mandarinFeynmanFiles) {
+      const code = stripComments(fs.readFileSync(file, 'utf-8'));
+      for (const term of forbiddenMandarinAtlasTerms) {
+        expect(
+          code,
+          `Out-of-scope Mandarin Feynman term "${term}" found in ${file}`,
+        ).not.toContain(term);
+      }
+    }
   });
 
   it('enforces ZERO missing Hanzi across entire src/ against BpmfGenSenRounded-M-Subset.woff2 and verifies 和(ㄏㄢˋ), 個(˙ㄍㄜ), 了/少, 沒/好/看/露, 子(˙ㄗ)/空/說/撇 & 彈(ㄊㄢˊ)/哈/傳/谷/藏 IVS glyphs', () => {
@@ -550,6 +565,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       path.join(SRC_ROOT, 'components/atlas/visualAtlasEngine.ts'),
       path.join(SRC_ROOT, 'components/mandarinAtlas/mandarinVisualAtlasEngine.ts'),
       path.join(SRC_ROOT, 'components/feynman/feynmanEngine.ts'),
+      path.join(SRC_ROOT, 'components/mandarinFeynman/mandarinFeynmanEngine.ts'),
     ];
     for (const enginePath of enginePaths) {
       const content = fs.readFileSync(enginePath, 'utf-8');
@@ -885,6 +901,32 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         expect(countChineseChars(opt.label), `Feynman option > 30 Hanzi: ${opt.label}`).toBeLessThanOrEqual(30);
         if (opt.amberHint) {
           expect(countChineseChars(opt.amberHint), `Feynman hint > 30 Hanzi: ${opt.amberHint}`).toBeLessThanOrEqual(30);
+        }
+      }
+    }
+    for (const mission of MANDARIN_FEYNMAN_MISSIONS) {
+      expect(
+        countChineseChars(mission.starFoxSillyQuote),
+        `Mandarin Feynman silly quote > 26 Hanzi: ${mission.starFoxSillyQuote}`,
+      ).toBeLessThanOrEqual(26);
+      expect(
+        countChineseChars(mission.step2FoxQuote),
+        `Mandarin Feynman step2 quote > 24 Hanzi: ${mission.step2FoxQuote}`,
+      ).toBeLessThanOrEqual(24);
+      expect(
+        countChineseChars(mission.step3SpeakTask),
+        `Mandarin Feynman step3 speak task > 30 Hanzi: ${mission.step3SpeakTask}`,
+      ).toBeLessThanOrEqual(30);
+      for (const opt of [...mission.step1Options, ...mission.step2Options]) {
+        expect(
+          countChineseChars(opt.label),
+          `Mandarin Feynman option > 30 Hanzi: ${opt.label}`,
+        ).toBeLessThanOrEqual(30);
+        if (opt.amberHint) {
+          expect(
+            countChineseChars(opt.amberHint),
+            `Mandarin Feynman hint > 30 Hanzi: ${opt.amberHint}`,
+          ).toBeLessThanOrEqual(30);
         }
       }
     }
@@ -1287,6 +1329,44 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     );
     expect(convertToZhuyinIvs('不要拉太長')).toBe('不要拉太長');
 
+    // Mandarin StarFox Feynman Lab (L1-L7) verified IVS checks (20 tail-only locks)
+    expect(convertToZhuyinIvs('長得好像')).toBe(
+      `長${String.fromCodePoint(0xe01e1)}得${String.fromCodePoint(0xe01e1)}好像`,
+    );
+    expect(convertToZhuyinIvs('長很像')).toBe(`長${String.fromCodePoint(0xe01e1)}很像`);
+    expect(convertToZhuyinIvs('寫得大一點')).toBe(`寫得${String.fromCodePoint(0xe01e1)}大一點`);
+    expect(convertToZhuyinIvs('念得輕輕短短的')).toBe(
+      `念得${String.fromCodePoint(0xe01e1)}輕輕短短的`,
+    );
+    expect(convertToZhuyinIvs('教你把句尾的字')).toBe(
+      `教${String.fromCodePoint(0xe01e1)}你把句尾的字`,
+    );
+    expect(convertToZhuyinIvs('左和右')).toBe(`左和${String.fromCodePoint(0xe01e1)}右`);
+    expect(convertToZhuyinIvs('點和橫')).toBe(`點和${String.fromCodePoint(0xe01e1)}橫`);
+    expect(convertToZhuyinIvs('三點水和單人旁')).toBe(
+      `三點水和${String.fromCodePoint(0xe01e1)}單人旁`,
+    );
+    expect(convertToZhuyinIvs('口部和言部')).toBe(`口部和${String.fromCodePoint(0xe01e1)}言部`);
+    expect(convertToZhuyinIvs('言字旁和口字旁')).toBe(
+      `言字旁和${String.fromCodePoint(0xe01e1)}口字旁`,
+    );
+    expect(convertToZhuyinIvs('只要和說話有關')).toBe(
+      `只要和${String.fromCodePoint(0xe01e1)}說話有關`,
+    );
+    expect(convertToZhuyinIvs('問號和驚嘆號')).toBe(
+      `問號和${String.fromCodePoint(0xe01e1)}驚嘆號`,
+    );
+    expect(convertToZhuyinIvs('聽起來像哪個音？')).toBe(
+      `聽起來像哪個${String.fromCodePoint(0xe01e1)}音？`,
+    );
+    expect(convertToZhuyinIvs('要寫哪個字')).toBe(`要寫哪個${String.fromCodePoint(0xe01e1)}字`);
+    expect(convertToZhuyinIvs('把兩個人或事物連起來')).toBe(
+      `把兩個${String.fromCodePoint(0xe01e1)}人或事物連起來`,
+    );
+    expect(convertToZhuyinIvs('那一個')).toBe(`那一個${String.fromCodePoint(0xe01e1)}`);
+    expect(convertToZhuyinIvs('大聲拉長')).toBe('大聲拉長');
+    expect(convertToZhuyinIvs('山谷裡住著小精靈')).toBe('山谷裡住著小精靈');
+
     // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfGenSenRounded-M!)
     const fixedRng = () => 0.25;
     const sampleAll = [
@@ -1544,6 +1624,14 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         ...m.step1Options.flatMap((o) => [o.label, o.amberHint ?? '']),
         ...m.step2Options.flatMap((o) => [o.label, o.amberHint ?? '']),
       ]),
+      ...MANDARIN_FEYNMAN_MISSIONS.flatMap((m) => [
+        m.cardTitle,
+        m.starFoxSillyQuote,
+        m.step2FoxQuote,
+        m.step3SpeakTask,
+        ...m.step1Options.flatMap((o) => [o.label, o.amberHint ?? '']),
+        ...m.step2Options.flatMap((o) => [o.label, o.amberHint ?? '']),
+      ]),
     ];
     for (const s of sampleAll) {
       expect(convertToZhuyinIvs(s)).not.toContain(String.fromCodePoint(0xe01e0));
@@ -1656,6 +1744,35 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
     await user.click(screen.getByTestId('back-button'));
     assertDomClean('HomePage Mandarin Tab Return');
+
+    // Visit Mandarin StarFox Feynman Lab Hub + filter + Mission #5 Step 1->2->3 + anti-spoiler check
+    await user.click(screen.getByTestId('enter-mandarin-feynman-button'));
+    assertDomClean('MandarinFeynmanHub All 4x2');
+    await user.click(screen.getByTestId('mandarin-feynman-filter-tones'));
+    assertDomClean('MandarinFeynmanHub Filter Tones');
+    await user.click(screen.getByTestId('mandarin-feynman-card-mandarin-feynman-he-sound'));
+    assertDomClean('MandarinFeynmanStage Step 1');
+    const mandarinStep1Plain = container.querySelectorAll(
+      '[data-testid="mandarin-feynman-stage"] .font-parent-plain[data-anti-spoiler="plain-hanzi"]',
+    );
+    expect(mandarinStep1Plain.length).toBeGreaterThanOrEqual(3);
+    const mandarinStep1Correct = container.querySelector<HTMLButtonElement>(
+      '[data-testid="mandarin-feynman-options-grid"] button[data-correct="true"]',
+    );
+    expect(mandarinStep1Correct).not.toBeNull();
+    await user.click(mandarinStep1Correct!);
+    assertDomClean('MandarinFeynmanStage Step 2');
+    const mandarinStep2Correct = container.querySelector<HTMLButtonElement>(
+      '[data-testid="mandarin-feynman-options-grid"] button[data-correct="true"]',
+    );
+    expect(mandarinStep2Correct).not.toBeNull();
+    await user.click(mandarinStep2Correct!);
+    assertDomClean('MandarinFeynmanStage Step 3');
+    await user.click(screen.getByTestId('mandarin-feynman-complete-button'));
+    assertDomClean('MandarinFeynmanStage Step 3 Star Earned');
+    await user.click(screen.getByTestId('mandarin-feynman-back-hub-button'));
+    await user.click(screen.getByTestId('back-button'));
+    assertDomClean('HomePage Mandarin Tab Return After Feynman');
 
     // Visit Mandarin L1–L7 Lobbies & all 35 Stages + verify anti-spoiler class
     for (const lesson of [

@@ -19,9 +19,15 @@ import {
   createEmptyMandarinVisualAtlasProgress,
   type G1MandarinVisualAtlasProgress,
 } from '../components/mandarinAtlas/mandarinVisualAtlasStorage';
+import {
+  countCompletedMandarinFeynmanMissions,
+  createEmptyMandarinFeynmanProgress,
+  type G1MandarinFeynmanProgress,
+} from '../components/mandarinFeynman/mandarinFeynmanStorage';
 import { ALL_ATLAS_IDS } from '../components/atlas/visualAtlasEngine';
 import { ALL_FEYNMAN_IDS } from '../components/feynman/feynmanEngine';
 import { ALL_MANDARIN_ATLAS_IDS } from '../components/mandarinAtlas/mandarinVisualAtlasEngine';
+import { ALL_MANDARIN_FEYNMAN_IDS } from '../components/mandarinFeynman/mandarinFeynmanEngine';
 import { ZhuyinText } from '../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../components/layout/TouchButton';
 import { UnitBadgeIcon } from '../components/layout/UnitBadgeIcon';
@@ -39,12 +45,14 @@ export interface HomePageProps {
   atlasProgress: G1VisualAtlasProgress;
   feynmanProgress: G1FeynmanProgress;
   mandarinAtlasProgress?: G1MandarinVisualAtlasProgress;
+  mandarinFeynmanProgress?: G1MandarinFeynmanProgress;
   activeSubject?: SubjectId;
   onChangeSubject?: (subject: SubjectId) => void;
   onEnterUnit: (unitId: UnitId) => void;
   onEnterVisualAtlas: () => void;
   onEnterFeynmanLab: () => void;
   onEnterMandarinAtlas?: () => void;
+  onEnterMandarinFeynman?: () => void;
   onOpenParentNotes: () => void;
 }
 
@@ -53,12 +61,14 @@ export function HomePage({
   atlasProgress,
   feynmanProgress,
   mandarinAtlasProgress,
+  mandarinFeynmanProgress,
   activeSubject: controlledSubject,
   onChangeSubject,
   onEnterUnit,
   onEnterVisualAtlas,
   onEnterFeynmanLab,
   onEnterMandarinAtlas,
+  onEnterMandarinFeynman,
   onOpenParentNotes,
 }: HomePageProps) {
   const [internalSubject, setInternalSubject] = useState<SubjectId>('math');
@@ -669,17 +679,30 @@ export function HomePage({
               </button>
             </div>
 
-            {/* Right Card (Reserved for PR #19): StarFox Mandarin Feynman Lab */}
+            {/* Right Card (Active): StarFox Mandarin Feynman Lab (X / 8) */}
             <div
-              className="min-h-[56px] rounded-2xl bg-white/85 border-2 border-dashed border-amber-300/90 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2"
               data-testid="extension-slot-mandarin-feynman-lab"
+              className="min-w-0"
             >
-              <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
-                <ZhuyinText text="星狐國語費曼特訓室" className="leading-[1.24] tracking-normal" />
-              </span>
-              <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-2.5 xl:px-3 py-0.5 text-[22px] font-bold text-slate-700 leading-[1.2] whitespace-nowrap">
-                <ZhuyinText text="即將開放" className="leading-[1.2]" />
-              </span>
+              <button
+                type="button"
+                onClick={onEnterMandarinFeynman}
+                data-testid="enter-mandarin-feynman-button"
+                className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-orange-100 via-white to-amber-100 hover:from-orange-200 hover:to-amber-200 border-2 border-orange-400 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+              >
+                <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
+                  <ZhuyinText text="星狐國語費曼特訓室" className="leading-[1.24] tracking-normal" />
+                </span>
+                <span
+                  data-testid="home-mandarin-feynman-progress"
+                  className="shrink-0 rounded-xl bg-orange-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
+                >
+                  {countCompletedMandarinFeynmanMissions(
+                    mandarinFeynmanProgress ?? createEmptyMandarinFeynmanProgress(),
+                  )}{' '}
+                  ∕ {ALL_MANDARIN_FEYNMAN_IDS.length}
+                </span>
+              </button>
             </div>
           </section>
         ) : (

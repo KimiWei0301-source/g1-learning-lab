@@ -31,6 +31,18 @@ import {
   createEmptyMandarinVisualAtlasProgress,
   type G1MandarinVisualAtlasProgress,
 } from '../mandarinAtlas/mandarinVisualAtlasStorage';
+import {
+  ALL_MANDARIN_FEYNMAN_IDS,
+  MANDARIN_FEYNMAN_CATEGORY_TAGS,
+  getMandarinFeynmanMissionsForLesson,
+} from '../mandarinFeynman/mandarinFeynmanEngine';
+import {
+  countCompletedMandarinFeynmanByCategory,
+  countCompletedMandarinFeynmanMissions,
+  countTotalMandarinFeynmanCompletions,
+  createEmptyMandarinFeynmanProgress,
+  type G1MandarinFeynmanProgress,
+} from '../mandarinFeynman/mandarinFeynmanStorage';
 import { TouchButton } from '../layout/TouchButton';
 
 const FEYNMAN_SHORT_CODES: readonly FeynmanShortCode[] = ['U6', 'U7', 'U8', 'U9'] as const;
@@ -54,6 +66,7 @@ export interface ParentNotesDrawerProps {
   atlasProgress?: G1VisualAtlasProgress;
   feynmanProgress?: G1FeynmanProgress;
   mandarinAtlasProgress?: G1MandarinVisualAtlasProgress;
+  mandarinFeynmanProgress?: G1MandarinFeynmanProgress;
   onClearProgress: () => void;
 }
 
@@ -71,6 +84,7 @@ export function ParentNotesDrawer({
   atlasProgress,
   feynmanProgress,
   mandarinAtlasProgress,
+  mandarinFeynmanProgress,
   onClearProgress,
 }: ParentNotesDrawerProps) {
   const resolveSubject = (unitId: UnitId): 'math' | 'mandarin' => {
@@ -127,6 +141,16 @@ export function ParentNotesDrawer({
   const mandarinAtlasTotalRuns = countTotalMandarinAtlasPuzzleCompletions(
     resolvedMandarinAtlasProgress,
   );
+
+  const resolvedMandarinFeynmanProgress =
+    mandarinFeynmanProgress ?? createEmptyMandarinFeynmanProgress();
+  const mandarinFeynmanCompletedCount = countCompletedMandarinFeynmanMissions(
+    resolvedMandarinFeynmanProgress,
+  );
+  const mandarinFeynmanTotalRuns = countTotalMandarinFeynmanCompletions(
+    resolvedMandarinFeynmanProgress,
+  );
+  const activeLessonFeynmanMissions = getMandarinFeynmanMissionsForLesson(activeUnit.unitId);
 
   const unitPlays = Object.values(activeUnit.progress.stagePlayCounts).reduce(
     (sum, n) => sum + n,
@@ -193,7 +217,11 @@ export function ParentNotesDrawer({
           </TouchButton>
         </div>
 
-        <div className="flex-1 min-h-0 px-5 py-1.5 flex flex-col gap-1.5 overflow-hidden">
+        <div
+          className={`flex-1 min-h-0 px-5 flex flex-col overflow-hidden ${
+            activeSubject === 'mandarin' ? 'py-1 gap-1' : 'py-1.5 gap-1.5'
+          }`}
+        >
           {/* Top-level dual-subject switcher: Math vs. Mandarin (>= 56x56 each) */}
           <div className="shrink-0 grid grid-cols-2 gap-1.5" role="tablist" aria-label="科目切換">
             <TouchButton
@@ -364,10 +392,10 @@ export function ParentNotesDrawer({
             <>
               {/* Compact Mandarin Visual Atlas completion summary (isolated key, plain Chinese) */}
               <section
-                className="shrink-0 rounded-xl bg-violet-50 border border-violet-200 px-3 py-1 flex items-center justify-between gap-2"
+                className="shrink-0 rounded-xl bg-violet-50 border border-violet-200 px-2.5 py-0.5 flex items-center justify-between gap-2"
                 data-testid="parent-mandarin-atlas-summary"
               >
-                <div className="text-xs font-bold text-violet-950 leading-tight">
+                <div className="text-[11px] font-bold text-violet-950 leading-tight">
                   國語圖像記憶圖鑑：{mandarinAtlasCompletedCount} / {ALL_MANDARIN_ATLAS_IDS.length} 張完成（拼圖 {mandarinAtlasTotalRuns} 次）
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
@@ -389,13 +417,68 @@ export function ParentNotesDrawer({
                 </div>
               </section>
 
+              {/* Compact StarFox Mandarin Feynman Lab summary (X ∕ 8) + Active Lesson 15-sec Listening Checkpoints */}
+              <section
+                className="shrink-0 rounded-xl bg-amber-50/90 border border-amber-300 px-2.5 py-0.5 flex flex-col gap-0.5"
+                data-testid="parent-mandarin-feynman-summary"
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="text-[11px] font-bold text-amber-950 leading-tight">
+                    星狐國語費曼特訓室：{mandarinFeynmanCompletedCount} ∕ {ALL_MANDARIN_FEYNMAN_IDS.length} 題完成（教學 {mandarinFeynmanTotalRuns} 次）
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {MANDARIN_FEYNMAN_CATEGORY_TAGS.map(({ category, shortTag }) => {
+                      const catDone = countCompletedMandarinFeynmanByCategory(
+                        resolvedMandarinFeynmanProgress,
+                        category,
+                      );
+                      return (
+                        <span
+                          key={category}
+                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${
+                            catDone === 2
+                              ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                              : catDone > 0
+                                ? 'bg-amber-200 border-amber-400 text-amber-950'
+                                : 'bg-white border-amber-200 text-slate-500'
+                          }`}
+                        >
+                          {shortTag} {catDone}/2
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+                {activeLessonFeynmanMissions.length > 0 && (
+                  <div className="flex flex-col gap-0.5">
+                    {activeLessonFeynmanMissions.map((mission) => {
+                      const done = resolvedMandarinFeynmanProgress.missions[mission.id]?.completed ?? false;
+                      return (
+                        <p
+                          key={mission.id}
+                          className="text-[10.5px] text-slate-700 leading-tight"
+                          data-testid={`parent-mandarin-feynman-checkpoint-${mission.id}`}
+                        >
+                          <span
+                            className={`font-bold mr-1 ${done ? 'text-emerald-700' : 'text-amber-700'}`}
+                          >
+                            {done ? '★' : '○'} {mission.cardTitle}（15秒）：
+                          </span>
+                          {mission.parentCheckPoint}
+                        </p>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
               {activeUnit.mandarinCheatSheet && (
                 <section
-                  className="shrink-0 rounded-xl bg-emerald-50/90 border border-emerald-300 px-3 py-1 flex flex-col gap-0.5"
+                  className="shrink-0 rounded-xl bg-emerald-50/90 border border-emerald-300 px-2.5 py-0.5 flex flex-col gap-0.5"
                   data-testid="parent-mandarin-cheatsheet"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-emerald-950">
+                    <span className="text-[11px] font-bold text-emerald-950">
                       本課 {activeUnit.mandarinCheatSheet.chars.length} 生字（{activeUnit.mandarinCheatSheet.lessonCode}）
                     </span>
                     <div
@@ -406,22 +489,22 @@ export function ParentNotesDrawer({
                       {activeUnit.mandarinCheatSheet.chars.map((ch) => (
                         <span
                           key={ch}
-                          className="inline-flex h-5 w-5 items-center justify-center rounded bg-white border border-emerald-300 text-xs font-extrabold text-emerald-950"
+                          className="inline-flex h-[18px] w-[18px] items-center justify-center rounded bg-white border border-emerald-300 text-[11px] font-extrabold text-emerald-950"
                         >
                           {ch}
                         </span>
                       ))}
                     </div>
                   </div>
-                  <p className="text-[11px] text-slate-800 leading-tight">
+                  <p className="text-[10.5px] text-slate-800 leading-tight">
                     <span className="font-bold text-emerald-800">部首部件口訣：</span>
                     {activeUnit.mandarinCheatSheet.radicalChant}
                   </p>
-                  <p className="text-[11px] text-slate-800 leading-tight">
+                  <p className="text-[10.5px] text-slate-800 leading-tight">
                     <span className="font-bold text-amber-800">標準讀音提醒：</span>
                     {activeUnit.mandarinCheatSheet.polyphoneTip}
                   </p>
-                  <p className="text-[11px] text-slate-800 leading-tight">
+                  <p className="text-[10.5px] text-slate-800 leading-tight">
                     <span className="font-bold text-sky-800">親子 15 秒共玩練習：</span>
                     {activeUnit.mandarinCheatSheet.fifteenSecActivity}
                   </p>
@@ -432,24 +515,36 @@ export function ParentNotesDrawer({
 
           {/* Summary KPI strip for active unit */}
           <section className="shrink-0 grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1 text-center">
-              <div className="text-[11px] text-slate-600">本單元徽章</div>
+            <div
+              className={`rounded-xl bg-amber-50 border border-amber-200 px-2.5 text-center ${
+                activeSubject === 'mandarin' ? 'py-0.5' : 'py-1'
+              }`}
+            >
+              <div className="text-[10.5px] text-slate-600 leading-tight">本單元徽章</div>
               <div
-                className="text-base xl:text-lg font-extrabold text-amber-700 leading-tight"
+                className="text-sm xl:text-lg font-extrabold text-amber-700 leading-tight"
                 data-testid="parent-unit-badges"
               >
                 {activeUnit.progress.unlockedStages.length} / {activeUnit.stages.length}
               </div>
             </div>
-            <div className="rounded-xl bg-sky-50 border border-sky-200 px-2.5 py-1 text-center">
-              <div className="text-[11px] text-slate-600">累計挑戰次數</div>
-              <div className="text-base xl:text-lg font-extrabold text-sky-700 leading-tight">
+            <div
+              className={`rounded-xl bg-sky-50 border border-sky-200 px-2.5 text-center ${
+                activeSubject === 'mandarin' ? 'py-0.5' : 'py-1'
+              }`}
+            >
+              <div className="text-[10.5px] text-slate-600 leading-tight">累計挑戰次數</div>
+              <div className="text-sm xl:text-lg font-extrabold text-sky-700 leading-tight">
                 {unitPlays}
               </div>
             </div>
-            <div className="rounded-xl bg-orange-50 border border-orange-200 px-2.5 py-1 text-center">
-              <div className="text-[11px] text-slate-600">迷思試錯提示</div>
-              <div className="text-base xl:text-lg font-extrabold text-orange-700 leading-tight">
+            <div
+              className={`rounded-xl bg-orange-50 border border-orange-200 px-2.5 text-center ${
+                activeSubject === 'mandarin' ? 'py-0.5' : 'py-1'
+              }`}
+            >
+              <div className="text-[10.5px] text-slate-600 leading-tight">迷思試錯提示</div>
+              <div className="text-sm xl:text-lg font-extrabold text-orange-700 leading-tight">
                 {unitMisconceptions}
               </div>
             </div>
@@ -464,7 +559,7 @@ export function ParentNotesDrawer({
                 return (
                   <div
                     key={stage.id}
-                    className={`rounded-xl border px-1.5 py-0.5 text-center ${
+                    className={`rounded-xl border px-1.5 py-0.5 text-center leading-tight ${
                       unlocked
                         ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
                         : 'bg-slate-50 border-slate-200 text-slate-500'
@@ -483,27 +578,43 @@ export function ParentNotesDrawer({
 
           {/* 5 Misconceptions & plain-text parent chat tips */}
           <section className="flex-1 min-h-0 flex flex-col">
-            <h3 className="text-[11px] font-bold text-slate-500 tracking-wider mb-1 shrink-0">
+            <h3
+              className={`text-[11px] font-bold text-slate-500 tracking-wider shrink-0 ${
+                activeSubject === 'mandarin' ? 'mb-0.5' : 'mb-1'
+              }`}
+            >
               常見迷思紀錄與親子陪聊句
             </h3>
-            <div className="flex-1 min-h-0 flex flex-col justify-between gap-1">
+            <div
+              className={`flex-1 min-h-0 flex flex-col justify-between ${
+                activeSubject === 'mandarin' ? 'gap-0.5' : 'gap-1'
+              }`}
+            >
               {sortedGuides.map((guide) => {
                 const count = activeUnit.progress.misconceptionCounts[guide.code] ?? 0;
                 return (
                   <div
                     key={guide.code}
-                    className={`rounded-xl border px-2.5 py-1 flex flex-col justify-center ${
+                    className={`rounded-xl border px-2.5 flex flex-col justify-center ${
+                      activeSubject === 'mandarin' ? 'py-0.5' : 'py-1'
+                    } ${
                       count > 0
                         ? 'bg-amber-50/90 border-amber-300'
                         : 'bg-slate-50/80 border-slate-200'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-800 leading-snug">
+                      <span
+                        className={`font-bold text-slate-800 ${
+                          activeSubject === 'mandarin'
+                            ? 'text-[11px] leading-tight'
+                            : 'text-xs leading-snug'
+                        }`}
+                      >
                         {guide.studentErrorLabel}
                       </span>
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 leading-none ${
                           count > 0
                             ? 'bg-amber-200 text-amber-950'
                             : 'bg-slate-200 text-slate-600'
@@ -512,7 +623,13 @@ export function ParentNotesDrawer({
                         試錯 {count} 次
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-700 leading-snug">
+                    <p
+                      className={`text-slate-700 ${
+                        activeSubject === 'mandarin'
+                          ? 'text-[10.5px] leading-tight'
+                          : 'text-[11px] leading-snug'
+                      }`}
+                    >
                       陪聊建議：{guide.parentChatTip}
                     </p>
                   </div>
