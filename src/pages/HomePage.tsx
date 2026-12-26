@@ -14,8 +14,14 @@ import {
   countCompletedFeynmanMissions,
   type G1FeynmanProgress,
 } from '../storage/feynmanStorage';
+import {
+  countCompletedMandarinAtlases,
+  createEmptyMandarinVisualAtlasProgress,
+  type G1MandarinVisualAtlasProgress,
+} from '../components/mandarinAtlas/mandarinVisualAtlasStorage';
 import { ALL_ATLAS_IDS } from '../components/atlas/visualAtlasEngine';
 import { ALL_FEYNMAN_IDS } from '../components/feynman/feynmanEngine';
+import { ALL_MANDARIN_ATLAS_IDS } from '../components/mandarinAtlas/mandarinVisualAtlasEngine';
 import { ZhuyinText } from '../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../components/layout/TouchButton';
 import { UnitBadgeIcon } from '../components/layout/UnitBadgeIcon';
@@ -32,11 +38,13 @@ export interface HomePageProps {
   progress: G1LearningProgress;
   atlasProgress: G1VisualAtlasProgress;
   feynmanProgress: G1FeynmanProgress;
+  mandarinAtlasProgress?: G1MandarinVisualAtlasProgress;
   activeSubject?: SubjectId;
   onChangeSubject?: (subject: SubjectId) => void;
   onEnterUnit: (unitId: UnitId) => void;
   onEnterVisualAtlas: () => void;
   onEnterFeynmanLab: () => void;
+  onEnterMandarinAtlas?: () => void;
   onOpenParentNotes: () => void;
 }
 
@@ -44,11 +52,13 @@ export function HomePage({
   progress,
   atlasProgress,
   feynmanProgress,
+  mandarinAtlasProgress,
   activeSubject: controlledSubject,
   onChangeSubject,
   onEnterUnit,
   onEnterVisualAtlas,
   onEnterFeynmanLab,
+  onEnterMandarinAtlas,
   onOpenParentNotes,
 }: HomePageProps) {
   const [internalSubject, setInternalSubject] = useState<SubjectId>('math');
@@ -627,81 +637,127 @@ export function HomePage({
           )}
         </section>
 
-        {/* Extensions Row: Visual Atlas (Active) & Star Fox Feynman Lab (Active) */}
-        <section className="shrink-0 grid grid-cols-2 gap-3 xl:gap-4">
-          {EXTENSION_REGISTRY.map((ext) => {
-            if (ext.id === 'visual-atlas' && ext.available) {
-              const atlasCompletedCount = countCompletedAtlases(atlasProgress);
-              return (
-                <div
-                  key={ext.id}
-                  data-testid={`extension-slot-${ext.id}`}
-                  className="min-w-0"
-                >
-                  <button
-                    type="button"
-                    onClick={onEnterVisualAtlas}
-                    data-testid="enter-visual-atlas-button"
-                    className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-amber-100 via-white to-violet-100 hover:from-amber-200 hover:to-violet-200 border-2 border-violet-400 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
-                  >
-                    <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
-                      <ZhuyinText text={ext.title} className="leading-[1.24]" />
-                    </span>
-                    <span
-                      data-testid="home-visual-atlas-progress"
-                      className="shrink-0 rounded-xl bg-violet-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
-                    >
-                      {atlasCompletedCount} ∕ {ALL_ATLAS_IDS.length}
-                    </span>
-                  </button>
-                </div>
-              );
-            }
-
-            if (ext.id === 'feynman-lab' && ext.available) {
-              const feynmanCompletedCount = countCompletedFeynmanMissions(feynmanProgress);
-              return (
-                <div
-                  key={ext.id}
-                  data-testid={`extension-slot-${ext.id}`}
-                  className="min-w-0"
-                >
-                  <button
-                    type="button"
-                    onClick={onEnterFeynmanLab}
-                    data-testid="enter-feynman-lab-button"
-                    className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-orange-100 via-white to-amber-100 hover:from-orange-200 hover:to-amber-200 border-2 border-orange-400 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
-                  >
-                    <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
-                      <ZhuyinText text={ext.title} className="leading-[1.24]" />
-                    </span>
-                    <span
-                      data-testid="home-feynman-progress"
-                      className="shrink-0 rounded-xl bg-orange-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
-                    >
-                      {feynmanCompletedCount} ∕ {ALL_FEYNMAN_IDS.length}
-                    </span>
-                  </button>
-                </div>
-              );
-            }
-
-            return (
-              <div
-                key={ext.id}
-                className="min-h-[56px] rounded-2xl bg-white/85 border-2 border-dashed border-amber-300/90 px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3"
-                data-testid={`extension-slot-${ext.id}`}
+        {/* Subject-Aware Extensions Row (0px net vertical delta at 1024x768 & 1440x900) */}
+        {activeSubject === 'mandarin' ? (
+          <section
+            className="shrink-0 grid grid-cols-2 gap-3 xl:gap-4"
+            data-testid="mandarin-extensions-row"
+          >
+            {/* Left Card (Active): Mandarin Visual Memory Atlas (X / 4) */}
+            <div
+              data-testid="extension-slot-mandarin-visual-atlas"
+              className="min-w-0"
+            >
+              <button
+                type="button"
+                onClick={onEnterMandarinAtlas}
+                data-testid="enter-mandarin-atlas-button"
+                className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-emerald-100 via-white to-amber-100 hover:from-emerald-200 hover:to-amber-200 border-2 border-emerald-500 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
               >
-                <div className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.25]">
-                  <ZhuyinText text={ext.title} className="leading-[1.25]" />
-                </div>
-                <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-3 py-0.5 text-[22px] font-bold text-slate-700 leading-[1.2] whitespace-nowrap">
-                  <ZhuyinText text="未來擴充館" className="leading-[1.2]" />
+                <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
+                  <ZhuyinText text="國語圖像記憶圖鑑" className="leading-[1.24]" />
                 </span>
-              </div>
-            );
-          })}
-        </section>
+                <span
+                  data-testid="home-mandarin-atlas-progress"
+                  className="shrink-0 rounded-xl bg-emerald-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
+                >
+                  {countCompletedMandarinAtlases(
+                    mandarinAtlasProgress ?? createEmptyMandarinVisualAtlasProgress(),
+                  )}{' '}
+                  ∕ {ALL_MANDARIN_ATLAS_IDS.length}
+                </span>
+              </button>
+            </div>
+
+            {/* Right Card (Reserved for PR #19): StarFox Mandarin Feynman Lab */}
+            <div
+              className="min-h-[56px] rounded-2xl bg-white/85 border-2 border-dashed border-amber-300/90 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2"
+              data-testid="extension-slot-mandarin-feynman-lab"
+            >
+              <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
+                <ZhuyinText text="星狐國語費曼特訓室" className="leading-[1.24] tracking-normal" />
+              </span>
+              <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-2.5 xl:px-3 py-0.5 text-[22px] font-bold text-slate-700 leading-[1.2] whitespace-nowrap">
+                <ZhuyinText text="即將開放" className="leading-[1.2]" />
+              </span>
+            </div>
+          </section>
+        ) : (
+          <section className="shrink-0 grid grid-cols-2 gap-3 xl:gap-4">
+            {EXTENSION_REGISTRY.map((ext) => {
+              if (ext.id === 'visual-atlas' && ext.available) {
+                const atlasCompletedCount = countCompletedAtlases(atlasProgress);
+                return (
+                  <div
+                    key={ext.id}
+                    data-testid={`extension-slot-${ext.id}`}
+                    className="min-w-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={onEnterVisualAtlas}
+                      data-testid="enter-visual-atlas-button"
+                      className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-amber-100 via-white to-violet-100 hover:from-amber-200 hover:to-violet-200 border-2 border-violet-400 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                    >
+                      <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
+                        <ZhuyinText text={ext.title} className="leading-[1.24]" />
+                      </span>
+                      <span
+                        data-testid="home-visual-atlas-progress"
+                        className="shrink-0 rounded-xl bg-violet-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
+                      >
+                        {atlasCompletedCount} ∕ {ALL_ATLAS_IDS.length}
+                      </span>
+                    </button>
+                  </div>
+                );
+              }
+
+              if (ext.id === 'feynman-lab' && ext.available) {
+                const feynmanCompletedCount = countCompletedFeynmanMissions(feynmanProgress);
+                return (
+                  <div
+                    key={ext.id}
+                    data-testid={`extension-slot-${ext.id}`}
+                    className="min-w-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={onEnterFeynmanLab}
+                      data-testid="enter-feynman-lab-button"
+                      className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-orange-100 via-white to-amber-100 hover:from-orange-200 hover:to-amber-200 border-2 border-orange-400 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                    >
+                      <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
+                        <ZhuyinText text={ext.title} className="leading-[1.24]" />
+                      </span>
+                      <span
+                        data-testid="home-feynman-progress"
+                        className="shrink-0 rounded-xl bg-orange-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
+                      >
+                        {feynmanCompletedCount} ∕ {ALL_FEYNMAN_IDS.length}
+                      </span>
+                    </button>
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  key={ext.id}
+                  className="min-h-[56px] rounded-2xl bg-white/85 border-2 border-dashed border-amber-300/90 px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3"
+                  data-testid={`extension-slot-${ext.id}`}
+                >
+                  <div className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.25]">
+                    <ZhuyinText text={ext.title} className="leading-[1.25]" />
+                  </div>
+                  <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-3 py-0.5 text-[22px] font-bold text-slate-700 leading-[1.2] whitespace-nowrap">
+                    <ZhuyinText text="未來擴充館" className="leading-[1.2]" />
+                  </span>
+                </div>
+              );
+            })}
+          </section>
+        )}
       </main>
     </div>
   );

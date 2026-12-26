@@ -21,6 +21,16 @@ import {
   getFeynmanMissionsByUnitId,
   type FeynmanShortCode,
 } from '../feynman/feynmanEngine';
+import {
+  ALL_MANDARIN_ATLAS_IDS,
+  MANDARIN_VISUAL_ATLAS_CATALOG,
+} from '../mandarinAtlas/mandarinVisualAtlasEngine';
+import {
+  countCompletedMandarinAtlases,
+  countTotalMandarinAtlasPuzzleCompletions,
+  createEmptyMandarinVisualAtlasProgress,
+  type G1MandarinVisualAtlasProgress,
+} from '../mandarinAtlas/mandarinVisualAtlasStorage';
 import { TouchButton } from '../layout/TouchButton';
 
 const FEYNMAN_SHORT_CODES: readonly FeynmanShortCode[] = ['U6', 'U7', 'U8', 'U9'] as const;
@@ -43,6 +53,7 @@ export interface ParentNotesDrawerProps {
   defaultUnitId: UnitId;
   atlasProgress?: G1VisualAtlasProgress;
   feynmanProgress?: G1FeynmanProgress;
+  mandarinAtlasProgress?: G1MandarinVisualAtlasProgress;
   onClearProgress: () => void;
 }
 
@@ -59,6 +70,7 @@ export function ParentNotesDrawer({
   defaultUnitId,
   atlasProgress,
   feynmanProgress,
+  mandarinAtlasProgress,
   onClearProgress,
 }: ParentNotesDrawerProps) {
   const resolveSubject = (unitId: UnitId): 'math' | 'mandarin' => {
@@ -108,6 +120,13 @@ export function ParentNotesDrawer({
   const feynmanCompletedCount = countCompletedFeynmanMissions(resolvedFeynmanProgress);
   const feynmanTotalRuns = countTotalFeynmanCompletions(resolvedFeynmanProgress);
   const activeUnitFeynmanMissions = getFeynmanMissionsByUnitId(activeUnit.unitId);
+
+  const resolvedMandarinAtlasProgress =
+    mandarinAtlasProgress ?? createEmptyMandarinVisualAtlasProgress();
+  const mandarinAtlasCompletedCount = countCompletedMandarinAtlases(resolvedMandarinAtlasProgress);
+  const mandarinAtlasTotalRuns = countTotalMandarinAtlasPuzzleCompletions(
+    resolvedMandarinAtlasProgress,
+  );
 
   const unitPlays = Object.values(activeUnit.progress.stagePlayCounts).reduce(
     (sum, n) => sum + n,
@@ -342,44 +361,73 @@ export function ParentNotesDrawer({
               </section>
             </>
           ) : (
-            activeUnit.mandarinCheatSheet && (
+            <>
+              {/* Compact Mandarin Visual Atlas completion summary (isolated key, plain Chinese) */}
               <section
-                className="shrink-0 rounded-xl bg-emerald-50/90 border border-emerald-300 px-3 py-1.5 flex flex-col gap-1"
-                data-testid="parent-mandarin-cheatsheet"
+                className="shrink-0 rounded-xl bg-violet-50 border border-violet-200 px-3 py-1 flex items-center justify-between gap-2"
+                data-testid="parent-mandarin-atlas-summary"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-emerald-950">
-                    本課 {activeUnit.mandarinCheatSheet.chars.length} 生字（{activeUnit.mandarinCheatSheet.lessonCode}）
-                  </span>
-                  <div
-                    className={`flex items-center shrink-0 ${
-                      activeUnit.mandarinCheatSheet.chars.length >= 12 ? 'gap-0.5' : 'gap-1'
-                    }`}
-                  >
-                    {activeUnit.mandarinCheatSheet.chars.map((ch) => (
-                      <span
-                        key={ch}
-                        className="inline-flex h-5 w-5 items-center justify-center rounded bg-white border border-emerald-300 text-xs font-extrabold text-emerald-950"
-                      >
-                        {ch}
-                      </span>
-                    ))}
-                  </div>
+                <div className="text-xs font-bold text-violet-950 leading-tight">
+                  國語圖像記憶圖鑑：{mandarinAtlasCompletedCount} / {ALL_MANDARIN_ATLAS_IDS.length} 張完成（拼圖 {mandarinAtlasTotalRuns} 次）
                 </div>
-                <p className="text-[11px] text-slate-800 leading-tight">
-                  <span className="font-bold text-emerald-800">部首部件口訣：</span>
-                  {activeUnit.mandarinCheatSheet.radicalChant}
-                </p>
-                <p className="text-[11px] text-slate-800 leading-tight">
-                  <span className="font-bold text-amber-800">標準讀音提醒：</span>
-                  {activeUnit.mandarinCheatSheet.polyphoneTip}
-                </p>
-                <p className="text-[11px] text-slate-800 leading-tight">
-                  <span className="font-bold text-sky-800">親子 15 秒共玩練習：</span>
-                  {activeUnit.mandarinCheatSheet.fifteenSecActivity}
-                </p>
+                <div className="flex items-center gap-1 shrink-0">
+                  {MANDARIN_VISUAL_ATLAS_CATALOG.map((item) => {
+                    const done = resolvedMandarinAtlasProgress.cards[item.id]?.puzzleCompleted ?? false;
+                    return (
+                      <span
+                        key={item.id}
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${
+                          done
+                            ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                            : 'bg-white border-violet-200 text-slate-500'
+                        }`}
+                      >
+                        {item.shortTag} {done ? '✓' : '○'}
+                      </span>
+                    );
+                  })}
+                </div>
               </section>
-            )
+
+              {activeUnit.mandarinCheatSheet && (
+                <section
+                  className="shrink-0 rounded-xl bg-emerald-50/90 border border-emerald-300 px-3 py-1 flex flex-col gap-0.5"
+                  data-testid="parent-mandarin-cheatsheet"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-emerald-950">
+                      本課 {activeUnit.mandarinCheatSheet.chars.length} 生字（{activeUnit.mandarinCheatSheet.lessonCode}）
+                    </span>
+                    <div
+                      className={`flex items-center shrink-0 ${
+                        activeUnit.mandarinCheatSheet.chars.length >= 12 ? 'gap-0.5' : 'gap-1'
+                      }`}
+                    >
+                      {activeUnit.mandarinCheatSheet.chars.map((ch) => (
+                        <span
+                          key={ch}
+                          className="inline-flex h-5 w-5 items-center justify-center rounded bg-white border border-emerald-300 text-xs font-extrabold text-emerald-950"
+                        >
+                          {ch}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-800 leading-tight">
+                    <span className="font-bold text-emerald-800">部首部件口訣：</span>
+                    {activeUnit.mandarinCheatSheet.radicalChant}
+                  </p>
+                  <p className="text-[11px] text-slate-800 leading-tight">
+                    <span className="font-bold text-amber-800">標準讀音提醒：</span>
+                    {activeUnit.mandarinCheatSheet.polyphoneTip}
+                  </p>
+                  <p className="text-[11px] text-slate-800 leading-tight">
+                    <span className="font-bold text-sky-800">親子 15 秒共玩練習：</span>
+                    {activeUnit.mandarinCheatSheet.fifteenSecActivity}
+                  </p>
+                </section>
+              )}
+            </>
           )}
 
           {/* Summary KPI strip for active unit */}
