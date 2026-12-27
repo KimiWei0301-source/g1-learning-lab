@@ -1,5 +1,7 @@
 # 國小一年級跨領域互動學習網全域設計憲法（`g1-learning-lab`）
 
+> 系統架構總覽、多學期 `SemesterPack` 掛載清單（`g1s2`–`g3s2`）與 `localStorage` 43 鍵命名空間，請優先同步閱讀 [`ARCHITECTURE.md`](./ARCHITECTURE.md)。
+
 本文件為 `g1-learning-lab` 全站最高開發與驗收規範。所有單元（數學、國語、生活，及未來擴充之圖像記憶圖鑑與星狐費曼特訓室）皆必須嚴格遵守本憲法，不得任意放寬。
 
 ---
