@@ -89,6 +89,13 @@ import { MandarinVisualAtlasHub } from './components/mandarinAtlas/MandarinVisua
 import { MandarinVisualAtlasStage } from './components/mandarinAtlas/MandarinVisualAtlasStage';
 import { MandarinFeynmanHub } from './components/mandarinFeynman/MandarinFeynmanHub';
 import { MandarinFeynmanStage } from './components/mandarinFeynman/MandarinFeynmanStage';
+import { MockExamStage } from './components/mockExam/MockExamStage';
+import type { MockExamDiagnosis, MockExamSubject } from './components/mockExam/mockExamEngine';
+import {
+  loadMockExamProgress,
+  recordMockExamAttempt,
+  type G1MockExamProgress,
+} from './components/mockExam/mockExamStorage';
 import { Unit06AdditionModule } from './units/math-1a-unit06-addition/Unit06AdditionModule';
 import { Unit07ShapesModule } from './units/math-1a-unit07-shapes/Unit07ShapesModule';
 import { Unit08SubtractionModule } from './units/math-1a-unit08-subtraction/Unit08SubtractionModule';
@@ -116,7 +123,8 @@ type AppRoute =
   | { view: 'mandarin-visual-atlas-hub' }
   | { view: 'mandarin-visual-atlas-stage'; atlasId: MandarinAtlasId }
   | { view: 'mandarin-feynman-hub' }
-  | { view: 'mandarin-feynman-stage'; missionId: MandarinFeynmanMissionId };
+  | { view: 'mandarin-feynman-stage'; missionId: MandarinFeynmanMissionId }
+  | { view: 'mock-exam'; subject: MockExamSubject; runId: number };
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>({ view: 'home' });
@@ -132,6 +140,9 @@ export function App() {
     useState<G1MandarinVisualAtlasProgress>(() => loadMandarinVisualAtlasProgress());
   const [mandarinFeynmanProgress, setMandarinFeynmanProgress] =
     useState<G1MandarinFeynmanProgress>(() => loadMandarinFeynmanProgress());
+  const [mockExamProgress, setMockExamProgress] = useState<G1MockExamProgress>(() =>
+    loadMockExamProgress(),
+  );
   const [parentNotesOpen, setParentNotesOpen] = useState(false);
 
   const unit06 = getUnitManifest('math-1a-unit06-addition');
@@ -157,12 +168,16 @@ export function App() {
             ? getMandarinVisualAtlasById(route.atlasId).unitId
             : route.view === 'mandarin-feynman-stage'
               ? getMandarinFeynmanMissionById(route.missionId).unitId
-              : route.view === 'mandarin-visual-atlas-hub' ||
-                  route.view === 'mandarin-feynman-hub'
-                ? 'mandarin-1a-lesson01-walk'
-                : homeSubject === 'mandarin'
+              : route.view === 'mock-exam'
+                ? route.subject === 'mandarin'
                   ? 'mandarin-1a-lesson01-walk'
-                  : 'math-1a-unit06-addition';
+                  : 'math-1a-unit06-addition'
+                : route.view === 'mandarin-visual-atlas-hub' ||
+                    route.view === 'mandarin-feynman-hub'
+                  ? 'mandarin-1a-lesson01-walk'
+                  : homeSubject === 'mandarin'
+                    ? 'mandarin-1a-lesson01-walk'
+                    : 'math-1a-unit06-addition';
   const activeUnitManifest = getUnitManifest(activeUnitId);
   const activeUnitProgress = progress.units[activeUnitId];
 
@@ -239,6 +254,16 @@ export function App() {
   const handleMandarinFeynmanMissionCompleted = (missionId: MandarinFeynmanMissionId) => {
     const updated = recordMandarinFeynmanMissionCompleted(missionId);
     setMandarinFeynmanProgress(updated);
+  };
+
+  const handleMockExamCompleted = (diagnosis: MockExamDiagnosis) => {
+    const updated = recordMockExamAttempt(
+      diagnosis.subject,
+      diagnosis.correctCount,
+      diagnosis.elapsedSec,
+      diagnosis.weakestBucketKey,
+    );
+    setMockExamProgress(updated);
   };
 
   const activeStage =
@@ -384,6 +409,7 @@ export function App() {
           feynmanProgress={feynmanProgress}
           mandarinAtlasProgress={mandarinAtlasProgress}
           mandarinFeynmanProgress={mandarinFeynmanProgress}
+          mockExamProgress={mockExamProgress}
           activeSubject={homeSubject}
           onChangeSubject={setHomeSubject}
           onEnterUnit={handleEnterUnit}
@@ -397,7 +423,57 @@ export function App() {
             setHomeSubject('mandarin');
             setRoute({ view: 'mandarin-feynman-hub' });
           }}
+          onEnterMathMockExam={() => {
+            setHomeSubject('math');
+            setRoute({ view: 'mock-exam', subject: 'math', runId: Date.now() });
+          }}
+          onEnterMandarinMockExam={() => {
+            setHomeSubject('mandarin');
+            setRoute({ view: 'mock-exam', subject: 'mandarin', runId: Date.now() });
+          }}
           onOpenParentNotes={() => setParentNotesOpen(true)}
+        />
+      )}
+
+      {route.view === 'mock-exam' && (
+        <MockExamStage
+          key={`mock-exam-${route.subject}-${route.runId}`}
+          subject={route.subject}
+          onBackHome={() => {
+            setHomeSubject(route.subject);
+            setRoute({ view: 'home' });
+          }}
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+          onExamCompleted={handleMockExamCompleted}
+          onGoMathFeynman={(missionId) => {
+            setHomeSubject('math');
+            setRoute({ view: 'feynman-stage', missionId });
+          }}
+          onGoMathAtlas={(atlasId) => {
+            setHomeSubject('math');
+            setRoute({ view: 'visual-atlas-stage', atlasId });
+          }}
+          onGoMandarinFeynman={(missionId) => {
+            setHomeSubject('mandarin');
+            setRoute({ view: 'mandarin-feynman-stage', missionId });
+          }}
+          onGoMandarinAtlas={(atlasId) => {
+            setHomeSubject('mandarin');
+            setRoute({ view: 'mandarin-visual-atlas-stage', atlasId });
+          }}
+          onGoUnitLobby={(unitId) => {
+            setHomeSubject(route.subject);
+            setRoute({ view: 'unit-lobby', unitId });
+          }}
+          onOpenAtlasHub={() => {
+            setHomeSubject(route.subject);
+            setRoute({
+              view: route.subject === 'math' ? 'visual-atlas-hub' : 'mandarin-visual-atlas-hub',
+            });
+          }}
+          onRetakeExam={() =>
+            setRoute({ view: 'mock-exam', subject: route.subject, runId: route.runId + 1 })
+          }
         />
       )}
 
@@ -681,6 +757,7 @@ export function App() {
         feynmanProgress={feynmanProgress}
         mandarinAtlasProgress={mandarinAtlasProgress}
         mandarinFeynmanProgress={mandarinFeynmanProgress}
+        mockExamProgress={mockExamProgress}
         onClearProgress={handleClearProgress}
       />
     </>

@@ -28,6 +28,12 @@ import { ALL_ATLAS_IDS } from '../components/atlas/visualAtlasEngine';
 import { ALL_FEYNMAN_IDS } from '../components/feynman/feynmanEngine';
 import { ALL_MANDARIN_ATLAS_IDS } from '../components/mandarinAtlas/mandarinVisualAtlasEngine';
 import { ALL_MANDARIN_FEYNMAN_IDS } from '../components/mandarinFeynman/mandarinFeynmanEngine';
+import {
+  createEmptyMockExamProgress,
+  type G1MockExamProgress,
+} from '../components/mockExam/mockExamStorage';
+import { MOCK_EXAM_QUESTION_COUNT } from '../components/mockExam/mockExamEngine';
+import { MockExamTrophySvg } from '../components/mockExam/MockExamMiniVisual';
 import { ZhuyinText } from '../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../components/layout/TouchButton';
 import { UnitBadgeIcon } from '../components/layout/UnitBadgeIcon';
@@ -46,6 +52,7 @@ export interface HomePageProps {
   feynmanProgress: G1FeynmanProgress;
   mandarinAtlasProgress?: G1MandarinVisualAtlasProgress;
   mandarinFeynmanProgress?: G1MandarinFeynmanProgress;
+  mockExamProgress?: G1MockExamProgress;
   activeSubject?: SubjectId;
   onChangeSubject?: (subject: SubjectId) => void;
   onEnterUnit: (unitId: UnitId) => void;
@@ -53,6 +60,8 @@ export interface HomePageProps {
   onEnterFeynmanLab: () => void;
   onEnterMandarinAtlas?: () => void;
   onEnterMandarinFeynman?: () => void;
+  onEnterMathMockExam?: () => void;
+  onEnterMandarinMockExam?: () => void;
   onOpenParentNotes: () => void;
 }
 
@@ -62,6 +71,7 @@ export function HomePage({
   feynmanProgress,
   mandarinAtlasProgress,
   mandarinFeynmanProgress,
+  mockExamProgress,
   activeSubject: controlledSubject,
   onChangeSubject,
   onEnterUnit,
@@ -69,10 +79,13 @@ export function HomePage({
   onEnterFeynmanLab,
   onEnterMandarinAtlas,
   onEnterMandarinFeynman,
+  onEnterMathMockExam,
+  onEnterMandarinMockExam,
   onOpenParentNotes,
 }: HomePageProps) {
   const [internalSubject, setInternalSubject] = useState<SubjectId>('math');
   const activeSubject = controlledSubject ?? internalSubject;
+  const resolvedMockExamProgress = mockExamProgress ?? createEmptyMockExamProgress();
   const handleSelectSubject = (subject: SubjectId) => {
     setInternalSubject(subject);
     onChangeSubject?.(subject);
@@ -647,13 +660,13 @@ export function HomePage({
           )}
         </section>
 
-        {/* Subject-Aware Extensions Row (0px net vertical delta at 1024x768 & 1440x900) */}
+        {/* Subject-Aware 3-Column Extensions Row (strict 56px height = 0px vertical delta at 1024x768) */}
         {activeSubject === 'mandarin' ? (
           <section
-            className="shrink-0 grid grid-cols-2 gap-3 xl:gap-4"
+            className="shrink-0 grid grid-cols-3 gap-2 xl:gap-3"
             data-testid="mandarin-extensions-row"
           >
-            {/* Left Card (Active): Mandarin Visual Memory Atlas (X / 4) */}
+            {/* Col 1 (Active): Mandarin Visual Memory Atlas (X ∕ 4) */}
             <div
               data-testid="extension-slot-mandarin-visual-atlas"
               className="min-w-0"
@@ -662,14 +675,14 @@ export function HomePage({
                 type="button"
                 onClick={onEnterMandarinAtlas}
                 data-testid="enter-mandarin-atlas-button"
-                className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-emerald-100 via-white to-amber-100 hover:from-emerald-200 hover:to-amber-200 border-2 border-emerald-500 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                className="w-full min-w-[56px] min-h-[56px] h-[56px] xl:h-[60px] rounded-2xl bg-gradient-to-r from-emerald-100 via-white to-amber-100 hover:from-emerald-200 hover:to-amber-200 border-2 border-emerald-500 px-2 xl:px-4 py-1 flex items-center justify-between gap-1.5 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
               >
-                <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
-                  <ZhuyinText text="國語圖像記憶圖鑑" className="leading-[1.24]" />
+                <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.2] whitespace-nowrap">
+                  <ZhuyinText text="國語圖像圖鑑" className="leading-[1.2] tracking-normal" />
                 </span>
                 <span
                   data-testid="home-mandarin-atlas-progress"
-                  className="shrink-0 rounded-xl bg-emerald-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
+                  className="shrink-0 rounded-xl bg-emerald-600 text-white px-2 xl:px-2.5 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
                 >
                   {countCompletedMandarinAtlases(
                     mandarinAtlasProgress ?? createEmptyMandarinVisualAtlasProgress(),
@@ -679,7 +692,7 @@ export function HomePage({
               </button>
             </div>
 
-            {/* Right Card (Active): StarFox Mandarin Feynman Lab (X / 8) */}
+            {/* Col 2 (Active): StarFox Mandarin Feynman Lab (X ∕ 8) */}
             <div
               data-testid="extension-slot-mandarin-feynman-lab"
               className="min-w-0"
@@ -688,14 +701,14 @@ export function HomePage({
                 type="button"
                 onClick={onEnterMandarinFeynman}
                 data-testid="enter-mandarin-feynman-button"
-                className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-orange-100 via-white to-amber-100 hover:from-orange-200 hover:to-amber-200 border-2 border-orange-400 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                className="w-full min-w-[56px] min-h-[56px] h-[56px] xl:h-[60px] rounded-2xl bg-gradient-to-r from-orange-100 via-white to-amber-100 hover:from-orange-200 hover:to-amber-200 border-2 border-orange-400 px-2 xl:px-4 py-1 flex items-center justify-between gap-1.5 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
               >
-                <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
-                  <ZhuyinText text="星狐國語費曼特訓室" className="leading-[1.24] tracking-normal" />
+                <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.2] whitespace-nowrap">
+                  <ZhuyinText text="星狐國語費曼" className="leading-[1.2] tracking-normal" />
                 </span>
                 <span
                   data-testid="home-mandarin-feynman-progress"
-                  className="shrink-0 rounded-xl bg-orange-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
+                  className="shrink-0 rounded-xl bg-orange-600 text-white px-2 xl:px-2.5 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
                 >
                   {countCompletedMandarinFeynmanMissions(
                     mandarinFeynmanProgress ?? createEmptyMandarinFeynmanProgress(),
@@ -704,9 +717,50 @@ export function HomePage({
                 </span>
               </button>
             </div>
+
+            {/* Col 3 (Active): Mandarin Final Mock Exam & Diagnosis */}
+            <div
+              data-testid="extension-slot-mandarin-mock-exam"
+              className="min-w-0"
+            >
+              <button
+                type="button"
+                onClick={onEnterMandarinMockExam}
+                data-testid="enter-mandarin-mock-exam-button"
+                className="w-full min-w-[56px] min-h-[56px] h-[56px] xl:h-[60px] rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-orange-100 hover:from-amber-200 hover:to-orange-200 border-2 border-amber-500 px-2 xl:px-3.5 py-1 flex items-center justify-between gap-1 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+              >
+                <span className="inline-flex items-center gap-1.5 text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.2] whitespace-nowrap">
+                  <MockExamTrophySvg className="hidden xl:inline-block w-6 h-6" />
+                  <ZhuyinText text="國語模擬考" className="leading-[1.2] tracking-normal" />
+                </span>
+                <span
+                  data-testid="home-mandarin-mock-exam-progress"
+                  className="shrink-0 rounded-xl bg-amber-600 text-white px-1.5 xl:px-2.5 py-0.5 text-[22px] xl:text-[23px] font-extrabold leading-[1.2] whitespace-nowrap inline-flex items-center gap-0.5"
+                >
+                  {resolvedMockExamProgress.mandarin.attemptCount > 0 ? (
+                    <>
+                      <ZhuyinText text="最高" className="leading-[1.2] tracking-normal" />
+                      <span className="font-clock-num leading-none">
+                        {resolvedMockExamProgress.mandarin.bestScore} ∕ {MOCK_EXAM_QUESTION_COUNT}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-clock-num leading-none">
+                        {MOCK_EXAM_QUESTION_COUNT}
+                      </span>
+                      <ZhuyinText text="題挑戰" className="leading-[1.2] tracking-normal" />
+                    </>
+                  )}
+                </span>
+              </button>
+            </div>
           </section>
         ) : (
-          <section className="shrink-0 grid grid-cols-2 gap-3 xl:gap-4">
+          <section
+            className="shrink-0 grid grid-cols-3 gap-2 xl:gap-3"
+            data-testid="math-extensions-row"
+          >
             {EXTENSION_REGISTRY.map((ext) => {
               if (ext.id === 'visual-atlas' && ext.available) {
                 const atlasCompletedCount = countCompletedAtlases(atlasProgress);
@@ -720,14 +774,14 @@ export function HomePage({
                       type="button"
                       onClick={onEnterVisualAtlas}
                       data-testid="enter-visual-atlas-button"
-                      className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-amber-100 via-white to-violet-100 hover:from-amber-200 hover:to-violet-200 border-2 border-violet-400 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                      className="w-full min-w-[56px] min-h-[56px] h-[56px] xl:h-[60px] rounded-2xl bg-gradient-to-r from-amber-100 via-white to-violet-100 hover:from-amber-200 hover:to-violet-200 border-2 border-violet-400 px-2 xl:px-4 py-1 flex items-center justify-between gap-1.5 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
                     >
-                      <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
-                        <ZhuyinText text={ext.title} className="leading-[1.24]" />
+                      <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.2] whitespace-nowrap">
+                        <ZhuyinText text="圖像記憶圖鑑" className="leading-[1.2] tracking-normal" />
                       </span>
                       <span
                         data-testid="home-visual-atlas-progress"
-                        className="shrink-0 rounded-xl bg-violet-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
+                        className="shrink-0 rounded-xl bg-violet-600 text-white px-2 xl:px-2.5 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
                       >
                         {atlasCompletedCount} ∕ {ALL_ATLAS_IDS.length}
                       </span>
@@ -748,14 +802,14 @@ export function HomePage({
                       type="button"
                       onClick={onEnterFeynmanLab}
                       data-testid="enter-feynman-lab-button"
-                      className="w-full min-w-[56px] min-h-[56px] rounded-2xl bg-gradient-to-r from-orange-100 via-white to-amber-100 hover:from-orange-200 hover:to-amber-200 border-2 border-orange-400 px-3 xl:px-5 py-1.5 flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                      className="w-full min-w-[56px] min-h-[56px] h-[56px] xl:h-[60px] rounded-2xl bg-gradient-to-r from-orange-100 via-white to-amber-100 hover:from-orange-200 hover:to-amber-200 border-2 border-orange-400 px-2 xl:px-4 py-1 flex items-center justify-between gap-1.5 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
                     >
-                      <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.24] whitespace-nowrap">
-                        <ZhuyinText text={ext.title} className="leading-[1.24]" />
+                      <span className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.2] whitespace-nowrap">
+                        <ZhuyinText text="星狐費曼特訓室" className="leading-[1.2] tracking-normal" />
                       </span>
                       <span
                         data-testid="home-feynman-progress"
-                        className="shrink-0 rounded-xl bg-orange-600 text-white px-2.5 xl:px-3 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
+                        className="shrink-0 rounded-xl bg-orange-600 text-white px-2 xl:px-2.5 py-0.5 text-[22px] xl:text-[24px] font-extrabold font-clock-num leading-none whitespace-nowrap"
                       >
                         {feynmanCompletedCount} ∕ {ALL_FEYNMAN_IDS.length}
                       </span>
@@ -767,18 +821,56 @@ export function HomePage({
               return (
                 <div
                   key={ext.id}
-                  className="min-h-[56px] rounded-2xl bg-white/85 border-2 border-dashed border-amber-300/90 px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3"
+                  className="min-h-[56px] h-[56px] xl:h-[60px] rounded-2xl bg-white/85 border-2 border-dashed border-amber-300/90 px-2 xl:px-4 py-1 flex items-center justify-between gap-2"
                   data-testid={`extension-slot-${ext.id}`}
                 >
-                  <div className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.25]">
-                    <ZhuyinText text={ext.title} className="leading-[1.25]" />
+                  <div className="text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.2]">
+                    <ZhuyinText text={ext.title} className="leading-[1.2]" />
                   </div>
-                  <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-3 py-0.5 text-[22px] font-bold text-slate-700 leading-[1.2] whitespace-nowrap">
+                  <span className="shrink-0 rounded-xl bg-slate-100 border border-slate-300 px-2.5 py-0.5 text-[22px] font-bold text-slate-700 leading-[1.2] whitespace-nowrap">
                     <ZhuyinText text="未來擴充館" className="leading-[1.2]" />
                   </span>
                 </div>
               );
             })}
+
+            {/* Col 3 (Active): Math Final Mock Exam & Diagnosis */}
+            <div
+              data-testid="extension-slot-math-mock-exam"
+              className="min-w-0"
+            >
+              <button
+                type="button"
+                onClick={onEnterMathMockExam}
+                data-testid="enter-math-mock-exam-button"
+                className="w-full min-w-[56px] min-h-[56px] h-[56px] xl:h-[60px] rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-orange-100 hover:from-amber-200 hover:to-orange-200 border-2 border-amber-500 px-2 xl:px-3.5 py-1 flex items-center justify-between gap-1 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+              >
+                <span className="inline-flex items-center gap-1.5 text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] leading-[1.2] whitespace-nowrap">
+                  <MockExamTrophySvg className="hidden xl:inline-block w-6 h-6" />
+                  <ZhuyinText text="期末模擬考" className="leading-[1.2] tracking-normal" />
+                </span>
+                <span
+                  data-testid="home-math-mock-exam-progress"
+                  className="shrink-0 rounded-xl bg-amber-600 text-white px-1.5 xl:px-2.5 py-0.5 text-[22px] xl:text-[23px] font-extrabold leading-[1.2] whitespace-nowrap inline-flex items-center gap-0.5"
+                >
+                  {resolvedMockExamProgress.math.attemptCount > 0 ? (
+                    <>
+                      <ZhuyinText text="最高" className="leading-[1.2] tracking-normal" />
+                      <span className="font-clock-num leading-none">
+                        {resolvedMockExamProgress.math.bestScore} ∕ {MOCK_EXAM_QUESTION_COUNT}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-clock-num leading-none">
+                        {MOCK_EXAM_QUESTION_COUNT}
+                      </span>
+                      <ZhuyinText text="題挑戰" className="leading-[1.2] tracking-normal" />
+                    </>
+                  )}
+                </span>
+              </button>
+            </div>
           </section>
         )}
       </main>

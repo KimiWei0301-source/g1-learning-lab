@@ -12,13 +12,14 @@
  * - All interactive touch targets >= 56x56px, zero clipping, zero overlap
  * - Zero nested <button>, zero <ruby>/<rt>, zero SVG <title>, zero console/HTTP errors
  *
- * Full-Site Coverage: 173 unique views x 2 resolutions = 346 screenshots
- * (Home Math 2x2 + Visual Atlas & StarFox Feynman Lab entries, Home Mandarin L1-L7 + Dual Extensions
- *  0 ∕ 4 & 0 ∕ 8, Dual-Subject ParentNotes Math U6-U9 + Mandarin L1-L7 w/ Atlas & Feynman summaries
- *  + 15-sec listening checkpoints, all Math U6-U9 Lobbies/20 Stages/Visual Atlas/Feynman Lab, all
- *  Mandarin L1-L7 Lobbies/35 Stages/Mandarin Visual Atlas 2x2 + 4 Cards, and Mandarin StarFox Feynman
- *  Lab 4x2 Hub, single-category filter, representative Mission #5 Step 1-3 w/ anti-spoiler plain 和,
- *  updated 1 ∕ 8 Hub, and ParentNotes Mandarin Feynman checkpoints).
+ * Full-Site Coverage: 184 unique views x 2 resolutions = 368 screenshots
+ * (Home Math 2x2 + 3-col 56px Visual Atlas / StarFox Feynman Lab / Final Mock Exam entries,
+ *  Home Mandarin L1-L7 + 3-col 56px Extensions 0 ∕ 4, 0 ∕ 8 & 8題挑戰/最高 X ∕ 8, Dual-Subject
+ *  ParentNotes Math U6-U9 + Mandarin L1-L7 w/ Atlas, Feynman & Mock Exam summaries + 15-sec listening
+ *  checkpoints, all Math U6-U9 Lobbies/20 Stages/Visual Atlas/Feynman Lab, all Mandarin L1-L7
+ *  Lobbies/35 Stages/Mandarin Visual Atlas/Mandarin StarFox Feynman Lab, and Grade-1 Math & Mandarin
+ *  Final Mock Exam active stages w/ anti-spoiler tones/forms, 2-column Diagnosis Cards w/ 3-in-1
+ *  portals, Wrong-Question Gentle Reviews, updated 3-col Home bars, and ParentNotes Mock Exam summaries).
  */
 
 import { spawn } from 'node:child_process';
@@ -587,8 +588,22 @@ async function main() {
           }
         });
 
-        // 01. Home page (2x2 quad)
+        // 01. Home page (2x2 quad + 3-col 56px extensions strip)
         await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+        await page.getByTestId('math-extensions-row').waitFor({ state: 'visible' });
+        await page.getByTestId('enter-math-mock-exam-button').waitFor({ state: 'visible' });
+        if (viewport.width === 1024) {
+          const mathExtBox = await page.getByTestId('math-extensions-row').boundingBox();
+          if (!mathExtBox || mathExtBox.height > 57) {
+            failures.push({
+              viewport: viewport.name,
+              viewName: '01-home-2x2-quad',
+              errors: [
+                `Expected 3-col Math extensions row height <= 57px (0px delta) at 1024x768, got ${mathExtBox?.height}`,
+              ],
+            });
+          }
+        }
         await runCheck('01-home-2x2-quad');
 
         // 02-05. Parent Notes Drawer (4 tabs, plain font isolation)
@@ -1706,6 +1721,165 @@ async function main() {
           .getByTestId('parent-mandarin-feynman-checkpoint-mandarin-feynman-he-sound')
           .waitFor({ state: 'visible' });
         await runCheck('116-parent-notes-mandarin-feynman', { expectParentPlain: true });
+        await page.getByTestId('close-parent-notes-button').click();
+
+        // ==================== FINAL MOCK EXAM & DIAGNOSIS (11 views: 117..127) ====================
+        // Return from Mandarin Feynman Hub -> Home Mandarin tab (3-col 56px extensions strip)
+        await page.getByTestId('back-button').click();
+        await page.getByTestId('mandarin-extensions-row').waitFor({ state: 'visible' });
+        await page.getByTestId('enter-mandarin-mock-exam-button').waitFor({ state: 'visible' });
+        if (viewport.width === 1024) {
+          const mandExtBox = await page.getByTestId('mandarin-extensions-row').boundingBox();
+          if (!mandExtBox || mandExtBox.height > 57) {
+            failures.push({
+              viewport: viewport.name,
+              viewName: '117-mandarin-mock-tones-stage',
+              errors: [
+                `Expected 3-col Mandarin extensions row height <= 57px at 1024x768, got ${mandExtBox?.height}`,
+              ],
+            });
+          }
+        }
+
+        // Enter Mandarin Final Mock Exam -> capture tones (anti-spoiler >= 1) & forms (anti-spoiler >= 3)
+        await page.getByTestId('enter-mandarin-mock-exam-button').click();
+        await page.getByTestId('mock-exam-stage').waitFor({ state: 'visible' });
+        let capturedTones = false;
+        let capturedForms = false;
+        for (let i = 0; i < 8; i += 1) {
+          const bucket = await page.getByTestId('mock-exam-stage').getAttribute('data-bucket');
+          // Select 1st question wrong & rest correct -> 7 / 8 diagnosis with 1 wrong item to review
+          const optSelector =
+            i === 0
+              ? '[data-testid="mock-exam-options-grid"] button[data-correct="false"]'
+              : '[data-testid="mock-exam-options-grid"] button[data-correct="true"]';
+          await page.locator(optSelector).first().click();
+
+          if (bucket === 'tones' && !capturedTones) {
+            await runCheck('117-mandarin-mock-tones-stage', { expectAntiSpoilerMin: 1 });
+            capturedTones = true;
+          } else if (bucket === 'forms' && !capturedForms) {
+            await runCheck('118-mandarin-mock-forms-stage', { expectAntiSpoilerMin: 3 });
+            capturedForms = true;
+          }
+          await page.getByTestId('mock-exam-next-button').click();
+        }
+        if (!capturedTones || !capturedForms) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '117-mandarin-mock-tones-stage',
+            errors: [
+              `Expected balanced Mandarin exam to visit both tones (${capturedTones}) and forms (${capturedForms})`,
+            ],
+          });
+        }
+
+        // 119. Mandarin 2-Column Diagnosis Card (7 / 8, 3-in-1 portals, zero red X)
+        await page.getByTestId('mock-exam-diagnosis-card').waitFor({ state: 'visible' });
+        await page.getByTestId('diagnosis-portal-feynman').waitFor({ state: 'visible' });
+        await page.getByTestId('diagnosis-portal-atlas').waitFor({ state: 'visible' });
+        await page.getByTestId('diagnosis-portal-unit').waitFor({ state: 'visible' });
+        await runCheck('119-mandarin-mock-diagnosis');
+
+        // 120. Mandarin Wrong-Question Gentle Review (full Zhuyin restored)
+        await page.getByTestId('diagnosis-open-review-button').click();
+        await page.getByTestId('mock-exam-wrong-review').waitFor({ state: 'visible' });
+        await runCheck('120-mandarin-mock-wrong-review');
+        await page.getByTestId('diagnosis-close-review-button').click();
+        await page.getByTestId('diagnosis-back-home-button').click();
+
+        // 121. Home Mandarin 3-col updated with 最高 7 ∕ 8 (still <= 57px at 1024x768)
+        await page.getByTestId('home-mandarin-mock-exam-progress').waitFor({ state: 'visible' });
+        const mandHomeMockProg = await page
+          .getByTestId('home-mandarin-mock-exam-progress')
+          .textContent();
+        if (!mandHomeMockProg || !mandHomeMockProg.includes('7 ∕ 8')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '121-home-mandarin-3col-updated',
+            errors: [
+              `Expected Mandarin home mock progress to include "7 ∕ 8", got "${mandHomeMockProg}"`,
+            ],
+          });
+        }
+        await runCheck('121-home-mandarin-3col-updated');
+
+        // Switch to Math tab -> Enter Math Final Mock Exam (6 / 8 -> Diagnosis -> Wrong Review)
+        await page.getByTestId('subject-tab-math').click();
+        await page.getByTestId('enter-math-mock-exam-button').click();
+        await page.getByTestId('mock-exam-stage').waitFor({ state: 'visible' });
+        for (let i = 0; i < 8; i += 1) {
+          const optSelector =
+            i < 2
+              ? '[data-testid="mock-exam-options-grid"] button[data-correct="false"]'
+              : '[data-testid="mock-exam-options-grid"] button[data-correct="true"]';
+          await page.locator(optSelector).first().click();
+          if (i === 0) {
+            await runCheck('122-math-mock-exam-stage');
+          }
+          await page.getByTestId('mock-exam-next-button').click();
+        }
+
+        // 123. Math 2-Column Diagnosis Card (6 / 8, 3-in-1 portals)
+        await page.getByTestId('mock-exam-diagnosis-card').waitFor({ state: 'visible' });
+        await page.getByTestId('diagnosis-portal-feynman').waitFor({ state: 'visible' });
+        await page.getByTestId('diagnosis-portal-atlas').waitFor({ state: 'visible' });
+        await page.getByTestId('diagnosis-portal-unit').waitFor({ state: 'visible' });
+        await runCheck('123-math-mock-diagnosis');
+
+        // 124. Math Wrong-Question Gentle Review
+        await page.getByTestId('diagnosis-open-review-button').click();
+        await page.getByTestId('mock-exam-wrong-review').waitFor({ state: 'visible' });
+        await runCheck('124-math-mock-wrong-review');
+        await page.getByTestId('diagnosis-close-review-button').click();
+        await page.getByTestId('diagnosis-back-home-button').click();
+
+        // 125. Home Math 3-col updated with 最高 6 ∕ 8
+        const mathHomeMockProg = await page
+          .getByTestId('home-math-mock-exam-progress')
+          .textContent();
+        if (!mathHomeMockProg || !mathHomeMockProg.includes('6 ∕ 8')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '125-home-math-3col-updated',
+            errors: [
+              `Expected Math home mock progress to include "6 ∕ 8", got "${mathHomeMockProg}"`,
+            ],
+          });
+        }
+        await runCheck('125-home-math-3col-updated');
+
+        // 126 & 127. Parent Notes Drawer showing updated Math (6/8) & Mandarin (7/8) Mock Exam summaries
+        await page.getByTestId('open-parent-notes-button').click();
+        await page.getByTestId('parent-notes-drawer').waitFor({ state: 'visible' });
+        const parentMathMockText = await page
+          .getByTestId('parent-math-mock-exam-summary')
+          .textContent();
+        if (!parentMathMockText || !parentMathMockText.includes('最高 6 / 8')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '126-parent-notes-math-mock-summary',
+            errors: [
+              `Expected ParentNotes Math mock summary to include "最高 6 / 8", got "${parentMathMockText}"`,
+            ],
+          });
+        }
+        await runCheck('126-parent-notes-math-mock-summary', { expectParentPlain: true });
+
+        await page.getByTestId('parent-subject-mandarin').click();
+        const parentMandarinMockText = await page
+          .getByTestId('parent-mandarin-mock-exam-summary')
+          .textContent();
+        if (!parentMandarinMockText || !parentMandarinMockText.includes('最高 7 / 8')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '127-parent-notes-mandarin-mock-summary',
+            errors: [
+              `Expected ParentNotes Mandarin mock summary to include "最高 7 / 8", got "${parentMandarinMockText}"`,
+            ],
+          });
+        }
+        await runCheck('127-parent-notes-mandarin-mock-summary', { expectParentPlain: true });
         await page.getByTestId('close-parent-notes-button').click();
 
         await context.close();

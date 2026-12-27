@@ -43,6 +43,14 @@ import {
   createEmptyMandarinFeynmanProgress,
   type G1MandarinFeynmanProgress,
 } from '../mandarinFeynman/mandarinFeynmanStorage';
+import {
+  createEmptyMockExamProgress,
+  type G1MockExamProgress,
+} from '../mockExam/mockExamStorage';
+import {
+  getMockBucketLabel,
+  MOCK_EXAM_QUESTION_COUNT,
+} from '../mockExam/mockExamEngine';
 import { TouchButton } from '../layout/TouchButton';
 
 const FEYNMAN_SHORT_CODES: readonly FeynmanShortCode[] = ['U6', 'U7', 'U8', 'U9'] as const;
@@ -67,6 +75,7 @@ export interface ParentNotesDrawerProps {
   feynmanProgress?: G1FeynmanProgress;
   mandarinAtlasProgress?: G1MandarinVisualAtlasProgress;
   mandarinFeynmanProgress?: G1MandarinFeynmanProgress;
+  mockExamProgress?: G1MockExamProgress;
   onClearProgress: () => void;
 }
 
@@ -85,6 +94,7 @@ export function ParentNotesDrawer({
   feynmanProgress,
   mandarinAtlasProgress,
   mandarinFeynmanProgress,
+  mockExamProgress,
   onClearProgress,
 }: ParentNotesDrawerProps) {
   const resolveSubject = (unitId: UnitId): 'math' | 'mandarin' => {
@@ -151,6 +161,12 @@ export function ParentNotesDrawer({
     resolvedMandarinFeynmanProgress,
   );
   const activeLessonFeynmanMissions = getMandarinFeynmanMissionsForLesson(activeUnit.unitId);
+
+  const resolvedMockExamProgress = mockExamProgress ?? createEmptyMockExamProgress();
+  const mathMockRecord = resolvedMockExamProgress.math;
+  const mandarinMockRecord = resolvedMockExamProgress.mandarin;
+  const mathWeakLabel = getMockBucketLabel('math', mathMockRecord.lastWeakBucketKey);
+  const mandarinWeakLabel = getMockBucketLabel('mandarin', mandarinMockRecord.lastWeakBucketKey);
 
   const unitPlays = Object.values(activeUnit.progress.stagePlayCounts).reduce(
     (sum, n) => sum + n,
@@ -311,6 +327,29 @@ export function ParentNotesDrawer({
 
           {activeSubject === 'math' ? (
             <>
+              {/* Compact Math Mock Exam summary (7th isolated key, plain Chinese) */}
+              <section
+                className="shrink-0 rounded-xl bg-sky-50 border border-sky-200 px-3 py-0.5 flex items-center justify-between gap-2"
+                data-testid="parent-math-mock-exam-summary"
+              >
+                <div className="text-xs font-bold text-sky-950 leading-tight">
+                  {mathMockRecord.attemptCount > 0
+                    ? `數學期末模擬考：最高 ${mathMockRecord.bestScore} / ${MOCK_EXAM_QUESTION_COUNT}（已考 ${mathMockRecord.attemptCount} 次）`
+                    : `數學期末模擬考：尚未作答（U6–U9 每次 ${MOCK_EXAM_QUESTION_COUNT} 題）`}
+                </div>
+                {mathMockRecord.attemptCount > 0 && (
+                  <span
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border shrink-0 ${
+                      mathWeakLabel
+                        ? 'bg-amber-100 border-amber-300 text-amber-950'
+                        : 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                    }`}
+                  >
+                    {mathWeakLabel ? `最近待加強：${mathWeakLabel}` : '最近滿分過關 ★'}
+                  </span>
+                )}
+              </section>
+
               {/* Compact Visual Atlas completion summary (isolated key, plain Chinese) */}
               <section
                 className="shrink-0 rounded-xl bg-violet-50 border border-violet-200 px-3 py-1 flex items-center justify-between gap-2"
@@ -390,6 +429,29 @@ export function ParentNotesDrawer({
             </>
           ) : (
             <>
+              {/* Compact Mandarin Mock Exam summary (7th isolated key, plain Chinese) */}
+              <section
+                className="shrink-0 rounded-xl bg-sky-50 border border-sky-200 px-2.5 py-0.5 flex items-center justify-between gap-2"
+                data-testid="parent-mandarin-mock-exam-summary"
+              >
+                <div className="text-[11px] font-bold text-sky-950 leading-tight">
+                  {mandarinMockRecord.attemptCount > 0
+                    ? `國語期末模擬考：最高 ${mandarinMockRecord.bestScore} / ${MOCK_EXAM_QUESTION_COUNT}（已考 ${mandarinMockRecord.attemptCount} 次）`
+                    : `國語期末模擬考：尚未作答（L1–L7 每次 ${MOCK_EXAM_QUESTION_COUNT} 題）`}
+                </div>
+                {mandarinMockRecord.attemptCount > 0 && (
+                  <span
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border shrink-0 ${
+                      mandarinWeakLabel
+                        ? 'bg-amber-100 border-amber-300 text-amber-950'
+                        : 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                    }`}
+                  >
+                    {mandarinWeakLabel ? `最近待加強：${mandarinWeakLabel}` : '最近滿分過關 ★'}
+                  </span>
+                )}
+              </section>
+
               {/* Compact Mandarin Visual Atlas completion summary (isolated key, plain Chinese) */}
               <section
                 className="shrink-0 rounded-xl bg-violet-50 border border-violet-200 px-2.5 py-0.5 flex items-center justify-between gap-2"
