@@ -113,6 +113,7 @@ import { FEYNMAN_MISSIONS } from '../components/feynman/feynmanEngine';
 import { MANDARIN_FEYNMAN_MISSIONS } from '../components/mandarinFeynman/mandarinFeynmanEngine';
 import { MATH_MOCK_BANK } from '../components/mockExam/mathMockBank';
 import { MANDARIN_MOCK_BANK } from '../components/mockExam/mandarinMockBank';
+import { SEMESTER_PACKS } from '../semesters/registry';
 
 const SRC_ROOT = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(SRC_ROOT, '..');
@@ -596,6 +597,12 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       path.join(SRC_ROOT, 'components/mockExam/mandarinMockBank.ts'),
       path.join(SRC_ROOT, 'components/mockExam/mockExamEngine.ts'),
       path.join(SRC_ROOT, 'components/mockExam/mockExamStorage.ts'),
+      path.join(SRC_ROOT, 'semesters/types.ts'),
+      path.join(SRC_ROOT, 'semesters/semesterStorage.ts'),
+      path.join(SRC_ROOT, 'semesters/registry.ts'),
+      path.join(SRC_ROOT, 'semesters/packs/g1s1Pack.ts'),
+      path.join(SRC_ROOT, 'semesters/packs/g1s2Pack.ts'),
+      path.join(SRC_ROOT, 'semesters/packs/g2g3RoadmapPacks.ts'),
     ];
     for (const enginePath of enginePaths) {
       const content = fs.readFileSync(enginePath, 'utf-8');
@@ -975,6 +982,16 @@ describe('Global Compliance Gate (design_principles.md)', () => {
           `Mock Exam option > 30 Hanzi (${q.id}): ${opt.label}`,
         ).toBeLessThanOrEqual(30);
       }
+    }
+    for (const pack of SEMESTER_PACKS) {
+      expect(
+        countChineseChars(pack.cardTagline),
+        `SemesterPack tagline > 30 Hanzi (${pack.id}): ${pack.cardTagline}`,
+      ).toBeLessThanOrEqual(30);
+      expect(
+        countChineseChars(pack.previewMessage),
+        `SemesterPack preview > 30 Hanzi (${pack.id}): ${pack.previewMessage}`,
+      ).toBeLessThanOrEqual(30);
     }
   });
 
@@ -1458,6 +1475,17 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     expect(convertToZhuyinIvs('長斜撇')).toBe('長斜撇');
     expect(convertToZhuyinIvs('沾印泥')).toBe('沾印泥');
 
+    // SemesterPack (g1s1–g3s2) tail-only verified IVS checks
+    expect(convertToZhuyinIvs('切換學期')).toBe('切換學期');
+    expect(convertToZhuyinIvs('即將推出')).toBe('即將推出');
+    expect(convertToZhuyinIvs('使用中')).toBe('使用中');
+    expect(convertToZhuyinIvs('下學期籌備中')).toBe('下學期籌備中');
+    expect(convertToZhuyinIvs('預計涵蓋：數學、國語、自然、社會、英語')).toBe(
+      '預計涵蓋：數學、國語、自然、社會、英語',
+    );
+    expect(convertToZhuyinIvs('成長藍圖')).toBe(`成長${ivs1}藍圖`);
+    expect(convertToZhuyinIvs('查看成長藍圖')).toBe(`查看成長${ivs1}藍圖`);
+
     // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfGenSenRounded-M!)
     const fixedRng = () => 0.25;
     const sampleAll = [
@@ -1751,6 +1779,22 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         q.gentleReminder,
         ...q.options.map((o) => o.label),
       ]),
+      '小一～小三注音學習館',
+      '使用中',
+      '即將推出',
+      '未來開放',
+      '全程附注音',
+      '未來支援注音開關',
+      '切換學期',
+      '關閉',
+      ...SEMESTER_PACKS.flatMap((pack) => [
+        pack.shortLabel,
+        pack.fullLabel,
+        pack.cardTagline,
+        pack.previewMessage,
+        ...pack.summaryBadges,
+        ...pack.subjects.map((s) => s.label),
+      ]),
     ];
     for (const s of sampleAll) {
       expect(convertToZhuyinIvs(s)).not.toContain(String.fromCodePoint(0xe01e0));
@@ -1770,6 +1814,13 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     };
 
     assertDomClean('HomePage 2x2');
+
+    // Open 2x3 SemesterPickerModal & gently preview g1s2
+    await user.click(screen.getByTestId('semester-picker-trigger'));
+    assertDomClean('SemesterPickerModal g1s1');
+    await user.click(screen.getByTestId('semester-card-g1s2'));
+    assertDomClean('SemesterPickerModal g1s2 preview');
+    await user.click(screen.getByTestId('close-semester-picker-button'));
 
     // Open Parent Notes & switch all 4 Math tabs + Mandarin L1-L7 tabs
     await user.click(screen.getByTestId('open-parent-notes-button'));

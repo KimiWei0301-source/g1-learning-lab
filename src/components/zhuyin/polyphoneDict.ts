@@ -109,6 +109,8 @@ export const POLYPHONE_READINGS: Readonly<Record<string, readonly string[]>> = {
   傳: ['ㄔㄨㄢˊ', 'ㄓㄨㄢˋ'],
   谷: ['ㄍㄨˇ', 'ㄩˋ'],
   藏: ['ㄘㄤˊ', 'ㄗㄤˋ'],
+  切: ['ㄑㄧㄝ', 'ㄑㄧㄝˋ'],
+  將: ['ㄐㄧㄤ', 'ㄐㄧㄤˋ', 'ㄑㄧㄤ'],
 };
 
 /**
@@ -739,6 +741,16 @@ export const PHRASE_POLYPHONE_RULES: Readonly<Record<string, string>> = {
   兩邊長: '兩邊長[ㄔㄤˊ]',
   長斜撇: '長[ㄔㄤˊ]斜[ㄒㄧㄝˊ]撇[ㄆㄧㄝˇ]',
   沾印泥: '沾印泥[ㄋㄧˊ]',
+
+  // SemesterPack (g1s1–g3s2) tail-only polyphone locks
+  切換: '切[ㄑㄧㄝ]換',
+  即將: '即將[ㄐㄧㄤ]',
+  使用中: '使用中[ㄓㄨㄥ]',
+  籌備中: '籌備中[ㄓㄨㄥ]',
+  涵蓋: '涵蓋[ㄍㄞˋ]',
+  社會: '社會[ㄏㄨㄟˋ]',
+  成長: '成長[ㄓㄤˇ]',
+  查看: '查看[ㄎㄢˋ]',
 };
 
 const SORTED_PHRASES = Object.keys(PHRASE_POLYPHONE_RULES).sort((a, b) => b.length - a.length);
