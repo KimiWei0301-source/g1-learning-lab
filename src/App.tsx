@@ -111,6 +111,9 @@ import {
   ParentNotesDrawer,
   type ParentNotesUnitEntry,
 } from './components/parent/ParentNotesDrawer';
+import { getSemesterPack } from './semesters/registry';
+import { loadActiveSemesterId, saveActiveSemesterId } from './semesters/semesterStorage';
+import type { SemesterId } from './semesters/types';
 
 type AppRoute =
   | { view: 'home' }
@@ -128,6 +131,10 @@ type AppRoute =
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>({ view: 'home' });
+  const [activeSemesterId, setActiveSemesterId] = useState<SemesterId>(() =>
+    loadActiveSemesterId(),
+  );
+  const activePack = getSemesterPack(activeSemesterId);
   const [homeSubject, setHomeSubject] = useState<SubjectId>('math');
   const [progress, setProgress] = useState<G1LearningProgress>(() => loadProgress());
   const [atlasProgress, setAtlasProgress] = useState<G1VisualAtlasProgress>(() =>
@@ -144,6 +151,11 @@ export function App() {
     loadMockExamProgress(),
   );
   const [parentNotesOpen, setParentNotesOpen] = useState(false);
+
+  const handleSelectSemester = (semesterId: SemesterId) => {
+    const resolved = saveActiveSemesterId(semesterId);
+    setActiveSemesterId(resolved);
+  };
 
   const unit06 = getUnitManifest('math-1a-unit06-addition');
   const unit07 = getUnitManifest('math-1a-unit07-shapes');
@@ -410,6 +422,8 @@ export function App() {
           mandarinAtlasProgress={mandarinAtlasProgress}
           mandarinFeynmanProgress={mandarinFeynmanProgress}
           mockExamProgress={mockExamProgress}
+          activePack={activePack}
+          onSelectSemester={handleSelectSemester}
           activeSubject={homeSubject}
           onChangeSubject={setHomeSubject}
           onEnterUnit={handleEnterUnit}
@@ -753,6 +767,7 @@ export function App() {
         onClose={() => setParentNotesOpen(false)}
         units={parentNotesUnits}
         defaultUnitId={activeUnitId}
+        activePack={activePack}
         atlasProgress={atlasProgress}
         feynmanProgress={feynmanProgress}
         mandarinAtlasProgress={mandarinAtlasProgress}

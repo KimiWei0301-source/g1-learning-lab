@@ -45,6 +45,9 @@ import { StarryQuestionScene } from '../units/mandarin-1a-lesson04-ask/component
 import { RainbowSlideAdventure } from '../units/mandarin-1a-lesson05-slide/components/RainbowSlideAdventure';
 import { CloudSwingStage } from '../units/mandarin-1a-lesson06-swing/components/CloudSwingStage';
 import { CanyonEchoStage } from '../units/mandarin-1a-lesson07-echo/components/CanyonEchoStage';
+import { getSemesterPack, SEMESTER_PACKS } from '../semesters/registry';
+import type { SemesterId, SemesterPack } from '../semesters/types';
+import { SemesterPickerModal } from '../components/semesters/SemesterPickerModal';
 
 export interface HomePageProps {
   progress: G1LearningProgress;
@@ -53,6 +56,8 @@ export interface HomePageProps {
   mandarinAtlasProgress?: G1MandarinVisualAtlasProgress;
   mandarinFeynmanProgress?: G1MandarinFeynmanProgress;
   mockExamProgress?: G1MockExamProgress;
+  activePack?: SemesterPack;
+  onSelectSemester?: (semesterId: SemesterId) => void;
   activeSubject?: SubjectId;
   onChangeSubject?: (subject: SubjectId) => void;
   onEnterUnit: (unitId: UnitId) => void;
@@ -72,6 +77,8 @@ export function HomePage({
   mandarinAtlasProgress,
   mandarinFeynmanProgress,
   mockExamProgress,
+  activePack,
+  onSelectSemester,
   activeSubject: controlledSubject,
   onChangeSubject,
   onEnterUnit,
@@ -84,6 +91,8 @@ export function HomePage({
   onOpenParentNotes,
 }: HomePageProps) {
   const [internalSubject, setInternalSubject] = useState<SubjectId>('math');
+  const [semesterPickerOpen, setSemesterPickerOpen] = useState(false);
+  const resolvedPack = activePack ?? getSemesterPack('g1s1');
   const activeSubject = controlledSubject ?? internalSubject;
   const resolvedMockExamProgress = mockExamProgress ?? createEmptyMockExamProgress();
   const handleSelectSubject = (subject: SubjectId) => {
@@ -92,7 +101,11 @@ export function HomePage({
   };
   const g4LabUrl = (import.meta.env.VITE_G4_LAB_URL ?? '').trim();
 
-  const subjectUnits = UNIT_REGISTRY.filter((u) => u.subject === activeSubject);
+  const activeSubjectPack = resolvedPack.subjects.find((s) => s.id === activeSubject);
+  const activePackUnitIds = activeSubjectPack ? new Set(activeSubjectPack.unitIds) : null;
+  const subjectUnits = UNIT_REGISTRY.filter(
+    (u) => u.subject === activeSubject && (activePackUnitIds ? activePackUnitIds.has(u.id) : true),
+  );
   const subjectCapacity = subjectUnits.reduce((sum, u) => sum + u.stages.length, 0);
   const subjectUnlocked = subjectUnits.reduce(
     (sum, u) => sum + (progress.units[u.id]?.unlockedStages.length ?? 0),
@@ -107,9 +120,13 @@ export function HomePage({
       className="h-dvh max-h-dvh w-screen overflow-hidden flex flex-col bg-gradient-to-br from-amber-50 via-orange-50/70 to-sky-50/80"
       data-testid="home-page"
       data-active-subject={activeSubject}
+      data-active-semester={resolvedPack.id}
     >
       {/* Top navigation bar */}
-      <header className="shrink-0 h-[64px] xl:h-[72px] px-4 xl:px-8 flex items-center justify-between gap-3 bg-white/90 border-b-2 border-amber-200 shadow-xs">
+      <header
+        className="shrink-0 h-[64px] xl:h-[72px] px-4 xl:px-8 flex items-center justify-between gap-3 bg-white/90 border-b-2 border-amber-200 shadow-xs"
+        data-testid="home-header"
+      >
         <div className="flex items-center gap-3">
           <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center shadow-sm">
             <TrainBadge badgeId="locomotive" unlocked sizeClass="w-10 h-10" />
@@ -117,6 +134,20 @@ export function HomePage({
           <h1 className="text-[26px] xl:text-[30px] font-extrabold text-[#0F172A] leading-[1.2] whitespace-nowrap">
             <ZhuyinText text="小一互動學習樂園" className="leading-[1.2]" />
           </h1>
+          <button
+            type="button"
+            onClick={() => setSemesterPickerOpen(true)}
+            data-testid="semester-picker-trigger"
+            aria-label={`切換學期（目前：${resolvedPack.shortLabel}）`}
+            aria-haspopup="dialog"
+            aria-expanded={semesterPickerOpen}
+            className="min-w-[56px] min-h-[56px] h-[56px] inline-flex items-center justify-center gap-1.5 rounded-2xl px-3.5 py-1 text-[22px] xl:text-[24px] font-extrabold text-[#0F172A] bg-sky-50 hover:bg-sky-100 active:scale-[0.98] border-2 border-sky-400 shadow-xs transition-all cursor-pointer select-none whitespace-nowrap focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+          >
+            <ZhuyinText text={resolvedPack.shortLabel} className="leading-[1.2]" />
+            <span aria-hidden="true" className="text-[22px] font-sans leading-none text-sky-800">
+              ▾
+            </span>
+          </button>
         </div>
 
         <div className="flex items-center gap-3">
@@ -874,6 +905,16 @@ export function HomePage({
           </section>
         )}
       </main>
+
+      <SemesterPickerModal
+        open={semesterPickerOpen}
+        activePack={resolvedPack}
+        packs={SEMESTER_PACKS}
+        onSelectSemester={(semesterId) => {
+          onSelectSemester?.(semesterId);
+        }}
+        onClose={() => setSemesterPickerOpen(false)}
+      />
     </div>
   );
 }

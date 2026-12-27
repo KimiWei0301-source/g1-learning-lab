@@ -66,25 +66,29 @@ async function auditView(
   page,
   viewport,
   viewName,
-  { expectParentPlain = false, expectAntiSpoilerMin = 0 } = {},
+  { expectParentPlain = false, expectAntiSpoilerMin = 0, scopeSelector = null } = {},
 ) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(160);
 
   const report = await page.evaluate(
-    ({ vpW, vpH, parentPlain, expectedFont, minPromptPx }) => {
+    ({ vpW, vpH, parentPlain, expectedFont, minPromptPx, scopeSel }) => {
       const docEl = document.documentElement;
       const scrollHeight = docEl.scrollHeight;
       const clientHeight = docEl.clientHeight;
       const scrollWidth = docEl.scrollWidth;
       const clientWidth = docEl.clientWidth;
 
+      const scopeRoot = scopeSel ? document.querySelector(scopeSel) : document;
+      const scopeMissing = Boolean(scopeSel && !scopeRoot);
+      const queryRoot = scopeRoot || document;
+
       const loadedFonts = [];
       for (const f of document.fonts) {
         if (f.status === 'loaded') loadedFonts.push(f.family.replace(/['"]/g, ''));
       }
 
-      const zhuyinEl = document.querySelector('.font-zhuyin');
+      const zhuyinEl = queryRoot.querySelector('.font-zhuyin');
       const zhuyinFont = zhuyinEl ? getComputedStyle(zhuyinEl).fontFamily : '';
 
       const parentHeading = document.querySelector('[data-testid="parent-notes-drawer"] h2');
@@ -114,7 +118,7 @@ async function auditView(
       let minChildZhuyinPx = Infinity;
 
       if (!parentPlain) {
-        const promptNodes = Array.from(document.querySelectorAll('[data-role="core-prompt"]'));
+        const promptNodes = Array.from(queryRoot.querySelectorAll('[data-role="core-prompt"]'));
         for (const el of promptNodes) {
           if (!isVisible(el) || el.closest('[data-testid="parent-notes-drawer"]')) continue;
           const fsPx = parseFloat(getComputedStyle(el).fontSize);
@@ -127,7 +131,7 @@ async function auditView(
 
         // Check visible anti-spoiler plain Hanzi targets MUST NOT leak BpmfGenSenRounded-M
         const antiSpoilerNodes = Array.from(
-          document.querySelectorAll('[data-anti-spoiler="plain-hanzi"]'),
+          queryRoot.querySelectorAll('[data-anti-spoiler="plain-hanzi"]'),
         );
         for (const el of antiSpoilerNodes) {
           if (!isVisible(el) || el.closest('[data-testid="parent-notes-drawer"]')) continue;
@@ -149,7 +153,7 @@ async function auditView(
         }
 
         // Check every visible .font-zhuyin element in child UI
-        const zhuyinNodes = Array.from(document.querySelectorAll('.font-zhuyin'));
+        const zhuyinNodes = Array.from(queryRoot.querySelectorAll('.font-zhuyin'));
         for (const el of zhuyinNodes) {
           if (!isVisible(el)) continue;
           if (el.closest('[data-testid="parent-notes-drawer"]')) continue;
@@ -174,7 +178,8 @@ async function auditView(
         }
 
         // Also scan all visible text nodes containing Hanzi outside ParentNotesDrawer
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const walkerRoot = scopeSel && scopeRoot ? scopeRoot : document.body;
+        const walker = document.createTreeWalker(walkerRoot, NodeFilter.SHOW_TEXT);
         let node = walker.nextNode();
         while (node) {
           const val = (node.nodeValue || '').trim();
@@ -216,7 +221,7 @@ async function auditView(
 
         // Zero ellipsis / clipped text truncation check
         const textContainers = Array.from(
-          document.querySelectorAll('h1, h2, h3, p, span, button, a'),
+          queryRoot.querySelectorAll('h1, h2, h3, p, span, button, a'),
         );
         for (const el of textContainers) {
           if (!isVisible(el)) continue;
@@ -247,7 +252,7 @@ async function auditView(
       }
 
       // Interactive touch targets >= 56x56, clipping, overlap
-      const interactiveNodes = Array.from(document.querySelectorAll('button, a'));
+      const interactiveNodes = Array.from(queryRoot.querySelectorAll('button, a'));
       const visibleBoxes = [];
       const smallTargets = [];
       const clippedTargets = [];
@@ -300,6 +305,7 @@ async function auditView(
       }
 
       return {
+        scopeMissing,
         scrollHeight,
         clientHeight,
         scrollWidth,
@@ -330,10 +336,14 @@ async function auditView(
       parentPlain: expectParentPlain,
       expectedFont: EXPECTED_FONT,
       minPromptPx: viewport.minPromptPx,
+      scopeSel: scopeSelector,
     },
   );
 
   const errors = [];
+  if (report.scopeMissing) {
+    errors.push(`Expected scopeSelector "${scopeSelector}" was not found in DOM`);
+  }
   if (report.scrollHeight > report.clientHeight) {
     errors.push(
       `Vertical overflow: scrollHeight=${report.scrollHeight} > clientHeight=${report.clientHeight}`,
@@ -588,10 +598,38 @@ async function main() {
           }
         });
 
-        // 01. Home page (2x2 quad + 3-col 56px extensions strip)
+        // 01. Home page (2x2 quad + inline 一上 ▾ semester pill with 0px header delta + 3-col 56px extensions strip)
         await page.goto(BASE_URL, { waitUntil: 'networkidle' });
         await page.getByTestId('math-extensions-row').waitFor({ state: 'visible' });
         await page.getByTestId('enter-math-mock-exam-button').waitFor({ state: 'visible' });
+        await page.getByTestId('semester-picker-trigger').waitFor({ state: 'visible' });
+        const mathHeaderBox = await page.getByTestId('home-header').boundingBox();
+        const maxHeaderHeight = viewport.width === 1024 ? 64.5 : 72.5;
+        if (!mathHeaderBox || mathHeaderBox.height > maxHeaderHeight) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '01-home-2x2-quad',
+            errors: [
+              `Expected Home header height <= ${maxHeaderHeight}px (0px vertical delta), got ${mathHeaderBox?.height}`,
+            ],
+          });
+        }
+        const mathSemesterTriggerText = await page
+          .getByTestId('semester-picker-trigger')
+          .textContent();
+        if (
+          !mathSemesterTriggerText ||
+          !mathSemesterTriggerText.includes('一上') ||
+          !mathSemesterTriggerText.includes('▾')
+        ) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '01-home-2x2-quad',
+            errors: [
+              `Expected semester trigger to display "一上 ▾", got "${mathSemesterTriggerText}"`,
+            ],
+          });
+        }
         if (viewport.width === 1024) {
           const mathExtBox = await page.getByTestId('math-extensions-row').boundingBox();
           if (!mathExtBox || mathExtBox.height > 57) {
@@ -606,9 +644,71 @@ async function main() {
         }
         await runCheck('01-home-2x2-quad');
 
-        // 02-05. Parent Notes Drawer (4 tabs, plain font isolation)
+        // 01b-01d. 2x3 SemesterPickerModal (g1s1 active + g1s2 next-up gentle preview + g3s1 roadmap preview)
+        await page.getByTestId('semester-picker-trigger').click();
+        await page.getByTestId('semester-picker-modal').waitFor({ state: 'visible' });
+        await runCheck('01b-semester-picker-modal-g1s1', {
+          scopeSelector: '[data-testid="semester-picker-modal"]',
+        });
+
+        await page.getByTestId('semester-card-g1s2').click();
+        const g1s2PreviewAttr = await page
+          .getByTestId('semester-picker-modal')
+          .getAttribute('data-preview-semester');
+        const homeSemAfterG1s2 = await page
+          .getByTestId('home-page')
+          .getAttribute('data-active-semester');
+        if (g1s2PreviewAttr !== 'g1s2' || homeSemAfterG1s2 !== 'g1s1') {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '01c-semester-picker-modal-g1s2-preview',
+            errors: [
+              `Expected g1s2 preview without mutating g1s1 active state (preview=${g1s2PreviewAttr}, active=${homeSemAfterG1s2})`,
+            ],
+          });
+        }
+        await runCheck('01c-semester-picker-modal-g1s2-preview', {
+          scopeSelector: '[data-testid="semester-picker-modal"]',
+        });
+
+        await page.getByTestId('semester-card-g3s1').click();
+        const g3s1PreviewMsg = await page.getByTestId('semester-preview-panel').textContent();
+        if (!g3s1PreviewMsg || !g3s1PreviewMsg.includes('未來支援注音開關')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '01d-semester-picker-modal-g3s1-preview',
+            errors: [
+              `Expected g3s1 preview to show bopomofo toggleable hint, got "${g3s1PreviewMsg}"`,
+            ],
+          });
+        }
+        await runCheck('01d-semester-picker-modal-g3s1-preview', {
+          scopeSelector: '[data-testid="semester-picker-modal"]',
+        });
+
+        await page.getByTestId('semester-card-g1s1').click();
+        await page.getByTestId('semester-picker-modal').waitFor({ state: 'hidden' });
+
+        // 02-05. Parent Notes Drawer (4 tabs, plain font isolation + semester banner)
         await page.getByTestId('open-parent-notes-button').click();
         await page.getByTestId('parent-notes-drawer').waitFor({ state: 'visible' });
+        await page.getByTestId('parent-semester-banner').waitFor({ state: 'visible' });
+        const parentSemBannerText = await page
+          .getByTestId('parent-semester-banner')
+          .textContent();
+        if (
+          !parentSemBannerText ||
+          !parentSemBannerText.includes('一年級上學期（g1s1）') ||
+          !parentSemBannerText.includes('小一～小三注音版多學期架構已就緒')
+        ) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '02-parent-notes-u6',
+            errors: [
+              `Expected ParentNotes semester banner text, got "${parentSemBannerText}"`,
+            ],
+          });
+        }
         await runCheck('02-parent-notes-u6', { expectParentPlain: true });
         await page.getByTestId('parent-tab-math-1a-unit07-shapes').click();
         await runCheck('03-parent-notes-u7', { expectParentPlain: true });
@@ -993,6 +1093,17 @@ async function main() {
             viewName: '56-home-mandarin-tab',
             errors: [
               `Expected Mandarin Feynman home progress "0 ∕ 8", got "${mandarinFeynmanHomeProg}"`,
+            ],
+          });
+        }
+        await page.getByTestId('semester-picker-trigger').waitFor({ state: 'visible' });
+        const mandarinHeaderBox = await page.getByTestId('home-header').boundingBox();
+        if (!mandarinHeaderBox || mandarinHeaderBox.height > maxHeaderHeight) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '56-home-mandarin-tab',
+            errors: [
+              `Expected Mandarin Home header height <= ${maxHeaderHeight}px (0px vertical delta), got ${mandarinHeaderBox?.height}`,
             ],
           });
         }

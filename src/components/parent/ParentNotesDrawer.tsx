@@ -52,6 +52,8 @@ import {
   MOCK_EXAM_QUESTION_COUNT,
 } from '../mockExam/mockExamEngine';
 import { TouchButton } from '../layout/TouchButton';
+import { getSemesterPack } from '../../semesters/registry';
+import type { SemesterPack } from '../../semesters/types';
 
 const FEYNMAN_SHORT_CODES: readonly FeynmanShortCode[] = ['U6', 'U7', 'U8', 'U9'] as const;
 
@@ -71,6 +73,7 @@ export interface ParentNotesDrawerProps {
   onClose: () => void;
   units: readonly ParentNotesUnitEntry[];
   defaultUnitId: UnitId;
+  activePack?: SemesterPack;
   atlasProgress?: G1VisualAtlasProgress;
   feynmanProgress?: G1FeynmanProgress;
   mandarinAtlasProgress?: G1MandarinVisualAtlasProgress;
@@ -90,6 +93,7 @@ export function ParentNotesDrawer({
   onClose,
   units,
   defaultUnitId,
+  activePack,
   atlasProgress,
   feynmanProgress,
   mandarinAtlasProgress,
@@ -97,6 +101,7 @@ export function ParentNotesDrawer({
   mockExamProgress,
   onClearProgress,
 }: ParentNotesDrawerProps) {
+  const resolvedPack = activePack ?? getSemesterPack('g1s1');
   const resolveSubject = (unitId: UnitId): 'math' | 'mandarin' => {
     const found = units.find((u) => u.unitId === unitId);
     return found?.subject === 'mandarin' ? 'mandarin' : 'math';
@@ -215,18 +220,24 @@ export function ParentNotesDrawer({
       <aside className="w-full max-w-[600px] h-full bg-white shadow-2xl border-l border-slate-200 flex flex-col overflow-hidden">
         {/* Top bar */}
         <div className="shrink-0 px-5 py-1.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-base xl:text-lg font-bold text-slate-900 leading-tight">
               家長小筆記（全站徽章 {totalUnlockedAll} / {totalCapacityAll}）
             </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-xs text-slate-600 leading-tight mt-0.5">
               {activeUnit.unitTitle}｜無注音家長閱讀介面
+            </p>
+            <p
+              className="text-[11px] font-semibold text-sky-800 leading-tight mt-0.5"
+              data-testid="parent-semester-banner"
+            >
+              目前學期：{resolvedPack.fullLabel}（{resolvedPack.id}）｜小一～小三注音版多學期架構已就緒
             </p>
           </div>
           <TouchButton
             variant="ghost"
             onClick={handleClose}
-            className="text-sm px-4"
+            className="text-sm px-4 shrink-0"
             data-testid="close-parent-notes-button"
           >
             關閉
