@@ -111,6 +111,8 @@ import { VISUAL_ATLAS_CATALOG } from '../components/atlas/visualAtlasEngine';
 import { MANDARIN_VISUAL_ATLAS_CATALOG } from '../components/mandarinAtlas/mandarinVisualAtlasEngine';
 import { FEYNMAN_MISSIONS } from '../components/feynman/feynmanEngine';
 import { MANDARIN_FEYNMAN_MISSIONS } from '../components/mandarinFeynman/mandarinFeynmanEngine';
+import { MATH_MOCK_BANK } from '../components/mockExam/mathMockBank';
+import { MANDARIN_MOCK_BANK } from '../components/mockExam/mandarinMockBank';
 
 const SRC_ROOT = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(SRC_ROOT, '..');
@@ -412,6 +414,24 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         ).not.toContain(term);
       }
     }
+
+    const mockExamFiles = PRODUCTION_FILES.filter((f) =>
+      f.includes(`${path.sep}mockExam${path.sep}`),
+    );
+    expect(mockExamFiles.length).toBeGreaterThanOrEqual(7);
+    for (const file of mockExamFiles) {
+      const code = stripComments(fs.readFileSync(file, 'utf-8'));
+      for (const term of forbiddenMandarinAtlasTerms) {
+        expect(
+          code,
+          `Out-of-scope Mandarin term "${term}" found in Mock Exam file ${file}`,
+        ).not.toContain(term);
+      }
+      expect(
+        code,
+        `Forbidden anxiety countdown / red timer style found in Mock Exam file ${file}`,
+      ).not.toMatch(/countdown|timeLeft|text-red-|bg-red-|border-red-/i);
+    }
   });
 
   it('enforces ZERO missing Hanzi across entire src/ against BpmfGenSenRounded-M-Subset.woff2 and verifies 和(ㄏㄢˋ), 個(˙ㄍㄜ), 了/少, 沒/好/看/露, 子(˙ㄗ)/空/說/撇 & 彈(ㄊㄢˊ)/哈/傳/谷/藏 IVS glyphs', () => {
@@ -519,16 +539,22 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       (f) =>
         f.includes('math-1a-unit07-shapes') ||
         f.includes(`${path.sep}atlas${path.sep}`) ||
-        f.includes(`${path.sep}feynman${path.sep}`),
+        f.includes(`${path.sep}feynman${path.sep}`) ||
+        f.includes(`${path.sep}mockExam${path.sep}`),
     );
-    expect(targetFiles.length).toBeGreaterThanOrEqual(20);
+    expect(targetFiles.length).toBeGreaterThanOrEqual(27);
     for (const file of targetFiles) {
       const code = stripComments(fs.readFileSync(file, 'utf-8'));
       for (const term of forbiddenTerms) {
         expect(code, `Out-of-scope term "${term}" found in ${file}`).not.toContain(term);
       }
-      if (file.includes(`${path.sep}atlas${path.sep}`) || file.includes(`${path.sep}feynman${path.sep}`)) {
+      if (
+        file.includes(`${path.sep}atlas${path.sep}`) ||
+        file.includes(`${path.sep}feynman${path.sep}`) ||
+        file.includes(`${path.sep}mockExam${path.sep}`)
+      ) {
         expect(code, `Grade-2 clock term "幾時幾分" found in ${file}`).not.toContain('幾時幾分');
+        expect(code, `Upper-grade geometry term "面積" found in ${file}`).not.toContain('面積');
       }
     }
 
@@ -548,7 +574,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('keeps all unit engines (Math U6-U9 + Mandarin L01-L07), visualAtlasEngine, feynmanEngine, and recentQuestionPool 100% pure TypeScript with ZERO React imports', () => {
+  it('keeps all unit engines (Math U6-U9 + Mandarin L01-L07), visualAtlasEngine, feynmanEngine, mockExamEngine, and recentQuestionPool 100% pure TypeScript with ZERO React imports', () => {
     const enginePaths = [
       path.join(SRC_ROOT, 'utils/recentQuestionPool.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit06-addition/engine/additionEngine.ts'),
@@ -566,6 +592,10 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       path.join(SRC_ROOT, 'components/mandarinAtlas/mandarinVisualAtlasEngine.ts'),
       path.join(SRC_ROOT, 'components/feynman/feynmanEngine.ts'),
       path.join(SRC_ROOT, 'components/mandarinFeynman/mandarinFeynmanEngine.ts'),
+      path.join(SRC_ROOT, 'components/mockExam/mathMockBank.ts'),
+      path.join(SRC_ROOT, 'components/mockExam/mandarinMockBank.ts'),
+      path.join(SRC_ROOT, 'components/mockExam/mockExamEngine.ts'),
+      path.join(SRC_ROOT, 'components/mockExam/mockExamStorage.ts'),
     ];
     for (const enginePath of enginePaths) {
       const content = fs.readFileSync(enginePath, 'utf-8');
@@ -928,6 +958,22 @@ describe('Global Compliance Gate (design_principles.md)', () => {
             `Mandarin Feynman hint > 30 Hanzi: ${opt.amberHint}`,
           ).toBeLessThanOrEqual(30);
         }
+      }
+    }
+    for (const q of [...MATH_MOCK_BANK, ...MANDARIN_MOCK_BANK]) {
+      expect(
+        countChineseChars(q.prompt),
+        `Mock Exam prompt > 30 Hanzi (${q.id}): ${q.prompt}`,
+      ).toBeLessThanOrEqual(30);
+      expect(
+        countChineseChars(q.gentleReminder),
+        `Mock Exam reminder > 30 Hanzi (${q.id}): ${q.gentleReminder}`,
+      ).toBeLessThanOrEqual(30);
+      for (const opt of q.options) {
+        expect(
+          countChineseChars(opt.label),
+          `Mock Exam option > 30 Hanzi (${q.id}): ${opt.label}`,
+        ).toBeLessThanOrEqual(30);
       }
     }
   });
@@ -1367,6 +1413,51 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     expect(convertToZhuyinIvs('大聲拉長')).toBe('大聲拉長');
     expect(convertToZhuyinIvs('山谷裡住著小精靈')).toBe('山谷裡住著小精靈');
 
+    // Final Mock Exam & Diagnosis tail-only verified IVS checks
+    const ivs1 = String.fromCodePoint(0xe01e1);
+    expect(convertToZhuyinIvs('接著往下數6、7、8！')).toBe(`接著往下數${ivs1}6、7、8！`);
+    expect(convertToZhuyinIvs('從5開始接著往上數4下')).toBe(`從5開始接著往上數${ivs1}4下`);
+    expect(convertToZhuyinIvs('兩堆換位子')).toBe(`兩堆換位子${ivs1}`);
+    expect(convertToZhuyinIvs('換個順序算6加3')).toBe(`換個${ivs1}順序算6加3`);
+    expect(convertToZhuyinIvs('看看十格陣還空幾格：7和3合起來是10！')).toBe(
+      `看看十格陣還空${ivs1}幾格：7和${ivs1}3合起來是10！`,
+    );
+    expect(convertToZhuyinIvs('正方盒子')).toBe(`正方盒子${ivs1}`);
+    expect(convertToZhuyinIvs('都有3條直直的邊和3個角！')).toBe(
+      `都有3條直直的邊和${ivs1}3個${ivs1}角！`,
+    );
+    expect(convertToZhuyinIvs('有9個手套和4顆球，球比手套少幾個？')).toBe(
+      `有9個手套和${ivs1}4顆球，球比手套少幾個${ivs1}？`,
+    );
+    expect(convertToZhuyinIvs('也可以想4和6湊10！')).toBe(`也可以想4和${ivs1}6湊10！`);
+    expect(convertToZhuyinIvs('短針在3和4中間、長針指著6')).toBe(
+      `短針在3和${ivs1}4中間、長針指著6`,
+    );
+    expect(convertToZhuyinIvs('短針在12和1中間、長針指著6')).toBe(
+      `短針在12和${ivs1}1中間、長針指著6`,
+    );
+    expect(convertToZhuyinIvs('為什麼山谷會回應一模一樣的「你好！」？')).toBe(
+      `為${ivs1}什麼山谷會回應${ivs1}一模一樣的「你好！」？`,
+    );
+    expect(convertToZhuyinIvs('照著「看一看」的樣子')).toBe(`照著「看一看」的樣子${ivs1}`);
+    expect(convertToZhuyinIvs('兩個一樣的動作中間加個「一」')).toBe(
+      `兩個${ivs1}一樣的動作中間加個${ivs1}「一」`,
+    );
+    expect(convertToZhuyinIvs('和問好聊天有關？')).toBe(`和${ivs1}問好聊天有關？`);
+    expect(convertToZhuyinIvs('和張嘴發聲有關？')).toBe(`和${ivs1}張嘴發聲有關？`);
+    expect(convertToZhuyinIvs('連接你和我的時候，這裡的「和」要念ㄏㄢˋ！')).toBe(
+      `連接你和${ivs1}我的時候，這裡的「和${ivs1}」要念ㄏㄢˋ！`,
+    );
+    expect(convertToZhuyinIvs('「一下子」的「子」要念輕聲˙ㄗ喔！')).toBe(
+      `「一下子${ivs1}」的「子${ivs1}」要念輕聲˙ㄗ喔！`,
+    );
+    expect(convertToZhuyinIvs('幾點鐘')).toBe('幾點鐘');
+    expect(convertToZhuyinIvs('把三角形倒過來尖尖朝下')).toBe('把三角形倒過來尖尖朝下');
+    expect(convertToZhuyinIvs('星星睡著了嗎')).toBe(`星星睡著${String.fromCodePoint(0xe01e3)}了嗎`);
+    expect(convertToZhuyinIvs('兩邊長、兩邊短')).toBe('兩邊長、兩邊短');
+    expect(convertToZhuyinIvs('長斜撇')).toBe('長斜撇');
+    expect(convertToZhuyinIvs('沾印泥')).toBe('沾印泥');
+
     // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfGenSenRounded-M!)
     const fixedRng = () => 0.25;
     const sampleAll = [
@@ -1632,6 +1723,34 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         ...m.step1Options.flatMap((o) => [o.label, o.amberHint ?? '']),
         ...m.step2Options.flatMap((o) => [o.label, o.amberHint ?? '']),
       ]),
+      '期末模擬考',
+      '國語模擬考',
+      '數學期末模擬考',
+      '國語期末模擬考',
+      '數學模擬考診斷卡',
+      '國語模擬考診斷卡',
+      '交卷看診斷！',
+      '考完囉！看看各考點掌握度與推薦特訓！',
+      '太棒了！期末模擬考滿分過關！',
+      '滿分金盃！全部答對！',
+      '去星狐費曼特訓',
+      '看圖像記憶圖鑑',
+      '回主線單元再練',
+      '看看待加強題目（',
+      '再考一份新試卷',
+      '再挑戰一份新試卷',
+      '逛逛圖像記憶圖鑑',
+      '回到診斷卡',
+      ...MATH_MOCK_BANK.flatMap((q) => [
+        q.prompt,
+        q.gentleReminder,
+        ...q.options.map((o) => o.label),
+      ]),
+      ...MANDARIN_MOCK_BANK.flatMap((q) => [
+        q.prompt,
+        q.gentleReminder,
+        ...q.options.map((o) => o.label),
+      ]),
     ];
     for (const s of sampleAll) {
       expect(convertToZhuyinIvs(s)).not.toContain(String.fromCodePoint(0xe01e0));
@@ -1804,5 +1923,40 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       }
       await user.click(screen.getByTestId('back-button'));
     }
+
+    // Visit Mandarin Mock Exam Stage + Diagnosis Card + Wrong Review
+    await user.click(screen.getByTestId('enter-mandarin-mock-exam-button'));
+    assertDomClean('MandarinMockExamStage Q1');
+    for (let i = 0; i < 8; i += 1) {
+      const sel =
+        i === 0
+          ? '[data-testid="mock-exam-options-grid"] button[data-correct="false"]'
+          : '[data-testid="mock-exam-options-grid"] button[data-correct="true"]';
+      await user.click(container.querySelector<HTMLButtonElement>(sel)!);
+      await user.click(screen.getByTestId('mock-exam-next-button'));
+    }
+    assertDomClean('MandarinMockExamDiagnosisCard');
+    await user.click(screen.getByTestId('diagnosis-open-review-button'));
+    assertDomClean('MandarinMockExamWrongReview');
+    await user.click(screen.getByTestId('diagnosis-close-review-button'));
+    await user.click(screen.getByTestId('diagnosis-back-home-button'));
+
+    // Switch back to Math Tab -> visit Math Mock Exam Stage + Diagnosis Card + Wrong Review
+    await user.click(screen.getByTestId('subject-tab-math'));
+    await user.click(screen.getByTestId('enter-math-mock-exam-button'));
+    assertDomClean('MathMockExamStage Q1');
+    for (let i = 0; i < 8; i += 1) {
+      const sel =
+        i === 0
+          ? '[data-testid="mock-exam-options-grid"] button[data-correct="false"]'
+          : '[data-testid="mock-exam-options-grid"] button[data-correct="true"]';
+      await user.click(container.querySelector<HTMLButtonElement>(sel)!);
+      await user.click(screen.getByTestId('mock-exam-next-button'));
+    }
+    assertDomClean('MathMockExamDiagnosisCard');
+    await user.click(screen.getByTestId('diagnosis-open-review-button'));
+    assertDomClean('MathMockExamWrongReview');
+    await user.click(screen.getByTestId('diagnosis-close-review-button'));
+    await user.click(screen.getByTestId('diagnosis-back-home-button'));
   }, 90_000);
 });
