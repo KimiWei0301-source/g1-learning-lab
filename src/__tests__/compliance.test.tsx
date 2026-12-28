@@ -114,6 +114,7 @@ import { MANDARIN_FEYNMAN_MISSIONS } from '../components/mandarinFeynman/mandari
 import { MATH_MOCK_BANK } from '../components/mockExam/mathMockBank';
 import { MANDARIN_MOCK_BANK } from '../components/mockExam/mandarinMockBank';
 import { SEMESTER_PACKS } from '../semesters/registry';
+import { G1S1_MATH_STORY_SKINS } from '../utils/g1s1MathStorySkins';
 
 const SRC_ROOT = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(SRC_ROOT, '..');
@@ -578,6 +579,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
   it('keeps all unit engines (Math U6-U9 + Mandarin L01-L07), visualAtlasEngine, feynmanEngine, mockExamEngine, and recentQuestionPool 100% pure TypeScript with ZERO React imports', () => {
     const enginePaths = [
       path.join(SRC_ROOT, 'utils/recentQuestionPool.ts'),
+      path.join(SRC_ROOT, 'utils/g1s1MathStorySkins.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit06-addition/engine/additionEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit07-shapes/engine/shapesEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit08-subtraction/engine/subtractionEngine.ts'),
@@ -991,6 +993,16 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       expect(
         countChineseChars(pack.previewMessage),
         `SemesterPack preview > 30 Hanzi (${pack.id}): ${pack.previewMessage}`,
+      ).toBeLessThanOrEqual(30);
+    }
+    for (const skin of G1S1_MATH_STORY_SKINS) {
+      expect(
+        countChineseChars(skin.themeName),
+        `StorySkin themeName > 30 Hanzi (${skin.id}): ${skin.themeName}`,
+      ).toBeLessThanOrEqual(30);
+      expect(
+        countChineseChars(skin.maxPromptPreview),
+        `StorySkin prompt > 30 Hanzi (${skin.id}): ${skin.maxPromptPreview}`,
       ).toBeLessThanOrEqual(30);
     }
   });
@@ -1486,6 +1498,27 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     expect(convertToZhuyinIvs('成長藍圖')).toBe(`成長${ivs1}藍圖`);
     expect(convertToZhuyinIvs('查看成長藍圖')).toBe(`查看成長${ivs1}藍圖`);
 
+    // g1s1 Math U6–U9 16-theme soft story skins tail-only verified IVS checks
+    expect(convertToZhuyinIvs('環島小火車調度站')).toBe(`環島小火車調${ivs1}度站`);
+    expect(convertToZhuyinIvs('方塊工坊有 10 塊木頭，又挖到 10 塊，共有幾塊？')).toBe(
+      `方塊工坊有 10 塊木頭${ivs1}，又挖到 10 塊，共有幾塊？`,
+    );
+    expect(convertToZhuyinIvs('化石營印出這個圖案框，它叫什麼形狀？')).toBe(
+      `化石營印出這個${ivs1}圖案框，它叫什麼形狀？`,
+    );
+    expect(convertToZhuyinIvs('海研號搬運箱平平的面，可以蓋出哪個圖形？')).toBe(
+      `海研號搬運箱平平的面，可以蓋出哪個${ivs1}圖形？`,
+    );
+    expect(convertToZhuyinIvs('小隊長有 10 滴能量，用掉 10 滴出牌，還剩幾滴？')).toBe(
+      `小隊長${ivs1}有 10 滴能量，用掉 10 滴出牌，還剩幾滴？`,
+    );
+    expect(convertToZhuyinIvs('機甲整備塢的零件轉斜了，它還是什麼形狀？')).toBe(
+      '機甲整備塢的零件轉斜了，它還是什麼形狀？',
+    );
+    expect(convertToZhuyinIvs('棒球隊 12 點半開始練揮棒，時鐘是哪一個？')).toBe(
+      `棒球隊 12 點半開始練揮棒，時鐘是哪一個${ivs1}？`,
+    );
+
     // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfGenSenRounded-M!)
     const fixedRng = () => 0.25;
     const sampleAll = [
@@ -1794,6 +1827,11 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         pack.previewMessage,
         ...pack.summaryBadges,
         ...pack.subjects.map((s) => s.label),
+      ]),
+      ...G1S1_MATH_STORY_SKINS.flatMap((skin) => [
+        skin.themeName,
+        skin.shortPlace,
+        skin.maxPromptPreview,
       ]),
     ];
     for (const s of sampleAll) {

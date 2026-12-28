@@ -8,6 +8,7 @@
 
 import type { Unit08MisconceptionCode } from '../../../types/learning';
 import { pickWithCooldown } from '../../../utils/recentQuestionPool';
+import { pickG1MathStorySkin, U8_MATH_STORY_SKINS } from '../../../utils/g1s1MathStorySkins';
 
 export type Rng = () => number;
 
@@ -292,23 +293,30 @@ export function generateStage1Round(rng: Rng = Math.random): Stage1TakeAwayQuest
     rng,
   );
 
-  const carSkins = pickWithCooldown('u8-s1-car-skins', STAGE1_CAR_SKINS, 2, (s) => s.id, rng);
+  const carSkins = pickWithCooldown('u8-s1-car-skins', STAGE1_CAR_SKINS, 1, (s) => s.id, rng);
   const tireSkins = pickWithCooldown('u8-s1-tire-skins', STAGE1_TIRE_SKINS, 2, (s) => s.id, rng);
+  const carCitySkin = U8_MATH_STORY_SKINS.find((s) => s.supportsStage1Car);
 
   const allItems = shuffleArray([...generals, zeroItem], rng);
 
   return allItems.map((item, idx) => {
     const itemKind: PitItemKind = idx % 2 === 0 ? 'car' : 'tire';
     const unitSuffix = itemKind === 'car' ? '台' : '顆';
-    const skin = itemKind === 'car' ? carSkins[Math.floor(idx / 2)] : tireSkins[Math.floor(idx / 2)];
 
     let promptText: string;
-    if (item.b === 0) {
-      promptText = skin.formatMinusZero(item.a);
-    } else if (item.b === item.a) {
-      promptText = skin.formatMinusSelf(item.a);
+    if (itemKind === 'car' && idx === 0 && carCitySkin?.formatStage1Car) {
+      const variant =
+        item.b === 0 ? 'minus-zero' : item.b === item.a ? 'minus-self' : 'general';
+      promptText = carCitySkin.formatStage1Car(item.a, item.b, variant);
     } else {
-      promptText = skin.formatGeneral(item.a, item.b);
+      const skin = itemKind === 'car' ? carSkins[0] : tireSkins[Math.floor(idx / 2)];
+      if (item.b === 0) {
+        promptText = skin.formatMinusZero(item.a);
+      } else if (item.b === item.a) {
+        promptText = skin.formatMinusSelf(item.a);
+      } else {
+        promptText = skin.formatGeneral(item.a, item.b);
+      }
     }
 
     return {
@@ -711,47 +719,71 @@ export function generateStage3Round(rng: Rng = Math.random): Stage3EquationQuest
   const [selfSkin] = pickWithCooldown('u8-s3-skin-self', STAGE3_MINUS_SELF_SKINS, 1, (s) => s.id, rng);
   const [takeSkin] = pickWithCooldown('u8-s3-skin-take', STAGE3_TAKE_AWAY_SKINS, 1, (s) => s.id, rng);
   const [cmpSkin] = pickWithCooldown('u8-s3-skin-cmp', STAGE3_COMPARE_SKINS, 1, (s) => s.id, rng);
+  const minusZeroCarSkin = U8_MATH_STORY_SKINS.find((s) => s.supportsStage3MinusZero);
 
-  const raw: Stage3EquationQuestion[] = [
-    {
-      id: `u8-s3-zero-${zeroA}`,
-      scenarioKind: 'minus-zero',
-      left: zeroA,
-      right: 0,
-      answer: zeroA,
-      promptText: zeroSkin.format(zeroA),
-      options: genStage3EquationOptions(zeroA, 0, 'minus-zero', rng),
-    },
-    {
-      id: `u8-s3-self-${selfA}`,
-      scenarioKind: 'minus-self',
-      left: selfA,
-      right: selfA,
-      answer: 0,
-      promptText: selfSkin.format(selfA),
-      options: genStage3EquationOptions(selfA, selfA, 'minus-self', rng),
-    },
-    {
-      id: `u8-s3-take-${takeA}-${takeB}`,
-      scenarioKind: 'take-away',
-      left: takeA,
-      right: takeB,
-      answer: takeA - takeB,
-      promptText: takeSkin.format(takeA, takeB),
-      options: genStage3EquationOptions(takeA, takeB, 'take-away', rng),
-    },
-    {
-      id: `u8-s3-cmp-${cmpHigh}-${cmpLow}`,
-      scenarioKind: 'compare',
-      left: cmpHigh,
-      right: cmpLow,
-      answer: cmpHigh - cmpLow,
-      promptText: cmpSkin.format(cmpHigh, cmpLow),
-      options: genStage3EquationOptions(cmpHigh, cmpLow, 'compare', rng),
-    },
-  ];
+  const orderedSpecs = shuffleArray(
+    [
+      {
+        id: `u8-s3-zero-${zeroA}`,
+        scenarioKind: 'minus-zero' as const,
+        left: zeroA,
+        right: 0,
+        answer: zeroA,
+      },
+      {
+        id: `u8-s3-self-${selfA}`,
+        scenarioKind: 'minus-self' as const,
+        left: selfA,
+        right: selfA,
+        answer: 0,
+      },
+      {
+        id: `u8-s3-take-${takeA}-${takeB}`,
+        scenarioKind: 'take-away' as const,
+        left: takeA,
+        right: takeB,
+        answer: takeA - takeB,
+      },
+      {
+        id: `u8-s3-cmp-${cmpHigh}-${cmpLow}`,
+        scenarioKind: 'compare' as const,
+        left: cmpHigh,
+        right: cmpLow,
+        answer: cmpHigh - cmpLow,
+      },
+    ],
+    rng,
+  );
 
-  return shuffleArray(raw, rng);
+  return orderedSpecs.map((spec, idx) => {
+    const useSoft = idx % 2 === 0;
+    let promptText: string;
+
+    if (spec.scenarioKind === 'minus-zero') {
+      promptText =
+        useSoft && minusZeroCarSkin?.formatStage3MinusZero
+          ? minusZeroCarSkin.formatStage3MinusZero(spec.left)
+          : zeroSkin.format(spec.left);
+    } else if (spec.scenarioKind === 'minus-self') {
+      promptText = useSoft
+        ? pickG1MathStorySkin('u8', { rng }).formatStage3MinusSelf(spec.left)
+        : selfSkin.format(spec.left);
+    } else if (spec.scenarioKind === 'take-away') {
+      promptText = useSoft
+        ? pickG1MathStorySkin('u8', { rng }).formatStage3TakeAway(spec.left, spec.right)
+        : takeSkin.format(spec.left, spec.right);
+    } else {
+      promptText = useSoft
+        ? pickG1MathStorySkin('u8', { rng }).formatStage3Compare(spec.left, spec.right)
+        : cmpSkin.format(spec.left, spec.right);
+    }
+
+    return {
+      ...spec,
+      promptText,
+      options: genStage3EquationOptions(spec.left, spec.right, spec.scenarioKind, rng),
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -846,7 +878,13 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4RefereeQuesti
   const [moreSkin] = pickWithCooldown('u8-s4-skin-more', STAGE4_MORE_SKINS, 1, (s) => s.id, rng);
   const [lessSkin] = pickWithCooldown('u8-s4-skin-less', STAGE4_LESS_SKINS, 1, (s) => s.id, rng);
 
+  const compatibleIndices = order
+    .map((ctx, i) => (ctx !== 'compare-less' ? i : -1))
+    .filter((i) => i >= 0);
+  const softSlotSet = new Set<number>([compatibleIndices[0], compatibleIndices[2]]);
+
   return order.map((ctx, idx) => {
+    const useSoft = softSlotSet.has(idx);
     if (ctx === 'add-to') {
       const a = addA;
       const b = addB;
@@ -898,7 +936,9 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4RefereeQuesti
         right: b,
         correctOp: '+',
         answer: sum,
-        promptText: addSkin.format(a, b),
+        promptText: useSoft
+          ? pickG1MathStorySkin('u8', { rng }).formatStage4AddTo(a, b)
+          : addSkin.format(a, b),
         options,
       };
     }
@@ -967,7 +1007,9 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4RefereeQuesti
         right: b,
         correctOp: '-',
         answer: ans,
-        promptText: takeSkin.format(a, b),
+        promptText: useSoft
+          ? pickG1MathStorySkin('u8', { rng }).formatStage4TakeAway(a, b)
+          : takeSkin.format(a, b),
         options,
       };
     }
@@ -1036,7 +1078,9 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4RefereeQuesti
         right: low,
         correctOp: '-',
         answer: diff,
-        promptText: moreSkin.format(high, low),
+        promptText: useSoft
+          ? pickG1MathStorySkin('u8', { rng }).formatStage4CompareMore(high, low)
+          : moreSkin.format(high, low),
         options,
       };
     }

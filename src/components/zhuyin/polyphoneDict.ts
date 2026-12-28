@@ -111,6 +111,7 @@ export const POLYPHONE_READINGS: Readonly<Record<string, readonly string[]>> = {
   藏: ['ㄘㄤˊ', 'ㄗㄤˋ'],
   切: ['ㄑㄧㄝ', 'ㄑㄧㄝˋ'],
   將: ['ㄐㄧㄤ', 'ㄐㄧㄤˋ', 'ㄑㄧㄤ'],
+  頭: ['ㄊㄡˊ', '˙ㄊㄡ'],
 };
 
 /**
@@ -751,6 +752,22 @@ export const PHRASE_POLYPHONE_RULES: Readonly<Record<string, string>> = {
   社會: '社會[ㄏㄨㄟˋ]',
   成長: '成長[ㄓㄤˇ]',
   查看: '查看[ㄎㄢˋ]',
+
+  // g1s1 Math U6–U9 16-theme soft story skins tail-only polyphone locks
+  調度站: '調[ㄉㄧㄠˋ]度站',
+  調度: '調[ㄉㄧㄠˋ]度',
+  木頭: '木頭[˙ㄊㄡ]',
+  這個圖案: '這個[˙ㄍㄜ]圖案',
+  哪個圖形: '哪[ㄋㄚˇ]個[˙ㄍㄜ]圖形',
+  哪一個: '哪[ㄋㄚˇ]一個[˙ㄍㄜ]',
+  還剩幾: '還[ㄏㄞˊ]剩幾[ㄐㄧˇ]',
+  幾枚: '幾[ㄐㄧˇ]枚',
+  幾滴: '幾[ㄐㄧˇ]滴',
+  幾節: '幾[ㄐㄧˇ]節',
+  幾塊: '幾[ㄐㄧˇ]塊',
+  轉斜了: '轉[ㄓㄨㄢˇ]斜[ㄒㄧㄝˊ]了[˙ㄌㄜ]',
+  蓋出: '蓋[ㄍㄞˋ]出',
+  哪種形狀: '哪[ㄋㄚˇ]種[ㄓㄨㄥˇ]形狀',
 };
 
 const SORTED_PHRASES = Object.keys(PHRASE_POLYPHONE_RULES).sort((a, b) => b.length - a.length);

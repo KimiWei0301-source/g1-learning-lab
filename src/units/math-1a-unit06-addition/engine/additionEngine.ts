@@ -7,6 +7,7 @@
 
 import type { Unit06MisconceptionCode } from '../../../types/learning';
 import { pickWithCooldown } from '../../../utils/recentQuestionPool';
+import { pickG1MathStorySkin } from '../../../utils/g1s1MathStorySkins';
 
 export type Rng = () => number;
 
@@ -300,18 +301,24 @@ export function generateStage1Round(rng: Rng = Math.random): Stage1CombineQuesti
     ([a, b]) => `${a}+${b}`,
     rng,
   );
-  const skins = pickWithCooldown('u6-s1-skins', U6_STORY_SKINS, 4, (s) => s.id, rng);
+  const classicSkins = pickWithCooldown('u6-s1-skins', U6_STORY_SKINS, 2, (s) => s.id, rng);
 
   const allPairs = shuffleArray([tenPair, crossPair, smallPairs[0], smallPairs[1]], rng);
 
-  return allPairs.map(([a, b], idx) => ({
-    id: `u6-s1-${idx}-${a}-${b}`,
-    greenCount: a,
-    orangeCount: b,
-    sum: a + b,
-    promptText: skins[idx].formatCombine(a, b),
-    options: genStage1CombineOptions(a, b, rng),
-  }));
+  return allPairs.map(([a, b], idx) => {
+    const skin =
+      idx % 2 === 0
+        ? pickG1MathStorySkin('u6', { rng })
+        : classicSkins[Math.floor(idx / 2)];
+    return {
+      id: `u6-s1-${idx}-${a}-${b}`,
+      greenCount: a,
+      orangeCount: b,
+      sum: a + b,
+      promptText: skin.formatCombine(a, b),
+      options: genStage1CombineOptions(a, b, rng),
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -413,11 +420,14 @@ export function generateStage2Round(rng: Rng = Math.random): Stage2AddToQuestion
   );
   const zeroItem = { a: zeroA, b: zeroB, isZeroBoundary: true };
 
-  const skins = pickWithCooldown('u6-s2-skins', U6_STORY_SKINS, 4, (s) => s.id, rng);
+  const classicSkins = pickWithCooldown('u6-s2-skins', U6_STORY_SKINS, 2, (s) => s.id, rng);
   const allItems = shuffleArray([...generals, zeroItem], rng);
 
   return allItems.map((item, idx) => {
-    const skin = skins[idx];
+    const skin =
+      idx % 2 === 0
+        ? pickG1MathStorySkin('u6', { rng })
+        : classicSkins[Math.floor(idx / 2)];
     let promptText: string;
     if (item.b === 0) {
       promptText = skin.formatPlusZero(item.a);
@@ -621,48 +631,64 @@ export function generateStage3Round(rng: Rng = Math.random): Stage3AddEquationQu
     rng,
   );
 
-  const skins = pickWithCooldown('u6-s3-skins', U6_STORY_SKINS, 4, (s) => s.id, rng);
+  const classicSkins = pickWithCooldown('u6-s3-skins', U6_STORY_SKINS, 2, (s) => s.id, rng);
 
-  const raw: Stage3AddEquationQuestion[] = [
-    {
-      id: `u6-s3-pz-${plusZeroA}`,
-      scenarioKind: 'plus-zero',
-      left: plusZeroA,
-      right: 0,
-      sum: plusZeroA,
-      promptText: skins[0].formatEquationPlusZero(plusZeroA),
-      options: genStage3EquationOptions(plusZeroA, 0, rng),
-    },
-    {
-      id: `u6-s3-zp-${zeroPlusB}`,
-      scenarioKind: 'zero-plus',
-      left: 0,
-      right: zeroPlusB,
-      sum: zeroPlusB,
-      promptText: skins[1].formatEquationZeroPlus(zeroPlusB),
-      options: genStage3EquationOptions(0, zeroPlusB, rng),
-    },
-    {
-      id: `u6-s3-cmb-${combineA}-${combineB}`,
-      scenarioKind: 'combine',
-      left: combineA,
-      right: combineB,
-      sum: combineA + combineB,
-      promptText: skins[2].formatEquationCombine(combineA, combineB),
-      options: genStage3EquationOptions(combineA, combineB, rng),
-    },
-    {
-      id: `u6-s3-add-${addToA}-${addToB}`,
-      scenarioKind: 'add-to',
-      left: addToA,
-      right: addToB,
-      sum: addToA + addToB,
-      promptText: skins[3].formatEquationAddTo(addToA, addToB),
-      options: genStage3EquationOptions(addToA, addToB, rng),
-    },
-  ];
+  const orderedSpecs = shuffleArray(
+    [
+      {
+        id: `u6-s3-pz-${plusZeroA}`,
+        scenarioKind: 'plus-zero' as const,
+        left: plusZeroA,
+        right: 0,
+        sum: plusZeroA,
+      },
+      {
+        id: `u6-s3-zp-${zeroPlusB}`,
+        scenarioKind: 'zero-plus' as const,
+        left: 0,
+        right: zeroPlusB,
+        sum: zeroPlusB,
+      },
+      {
+        id: `u6-s3-cmb-${combineA}-${combineB}`,
+        scenarioKind: 'combine' as const,
+        left: combineA,
+        right: combineB,
+        sum: combineA + combineB,
+      },
+      {
+        id: `u6-s3-add-${addToA}-${addToB}`,
+        scenarioKind: 'add-to' as const,
+        left: addToA,
+        right: addToB,
+        sum: addToA + addToB,
+      },
+    ],
+    rng,
+  );
 
-  return shuffleArray(raw, rng);
+  return orderedSpecs.map((spec, idx) => {
+    const skin =
+      idx % 2 === 0
+        ? pickG1MathStorySkin('u6', { rng })
+        : classicSkins[Math.floor(idx / 2)];
+    let promptText: string;
+    if (spec.scenarioKind === 'plus-zero') {
+      promptText = skin.formatEquationPlusZero(spec.left);
+    } else if (spec.scenarioKind === 'zero-plus') {
+      promptText = skin.formatEquationZeroPlus(spec.right);
+    } else if (spec.scenarioKind === 'combine') {
+      promptText = skin.formatEquationCombine(spec.left, spec.right);
+    } else {
+      promptText = skin.formatEquationAddTo(spec.left, spec.right);
+    }
+
+    return {
+      ...spec,
+      promptText,
+      options: genStage3EquationOptions(spec.left, spec.right, rng),
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -840,7 +866,7 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4AddQuestion[]
     (n) => String(n),
     rng,
   );
-  const skins = pickWithCooldown('u6-s4-skins', U6_STORY_SKINS, 4, (s) => s.id, rng);
+  const classicSkins = pickWithCooldown('u6-s4-skins', U6_STORY_SKINS, 2, (s) => s.id, rng);
 
   const canonical: Stage4AddQuestion[] = [
     {
@@ -849,7 +875,7 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4AddQuestion[]
       left: commPairs[0][0],
       right: commPairs[0][1],
       sum: commPairs[0][0] + commPairs[0][1],
-      promptText: skins[0].formatCommutative(commPairs[0][0], commPairs[0][1]),
+      promptText: '',
       options: genStage4CommutativeOptions(commPairs[0][0], commPairs[0][1], rng),
     },
     {
@@ -858,7 +884,7 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4AddQuestion[]
       left: commPairs[1][0],
       right: commPairs[1][1],
       sum: commPairs[1][0] + commPairs[1][1],
-      promptText: skins[1].formatCommutative(commPairs[1][0], commPairs[1][1]),
+      promptText: '',
       options: genStage4CommutativeOptions(commPairs[1][0], commPairs[1][1], rng),
     },
     {
@@ -866,7 +892,7 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4AddQuestion[]
       kind: 'make-ten',
       initialCount: tenInitials[0],
       needCount: 10 - tenInitials[0],
-      promptText: skins[2].formatMakeTen(tenInitials[0]),
+      promptText: '',
       options: genStage4MakeTenOptions(tenInitials[0], rng),
     },
     {
@@ -874,12 +900,22 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4AddQuestion[]
       kind: 'make-ten',
       initialCount: tenInitials[1],
       needCount: 10 - tenInitials[1],
-      promptText: skins[3].formatMakeTen(tenInitials[1]),
+      promptText: '',
       options: genStage4MakeTenOptions(tenInitials[1], rng),
     },
   ];
 
-  return derangedShuffle(canonical, rng);
+  const ordered = derangedShuffle(canonical, rng);
+  return ordered.map((q, idx) => {
+    const skin =
+      idx % 2 === 0
+        ? pickG1MathStorySkin('u6', { rng })
+        : classicSkins[Math.floor(idx / 2)];
+    if (q.kind === 'commutative') {
+      return { ...q, promptText: skin.formatCommutative(q.left, q.right) };
+    }
+    return { ...q, promptText: skin.formatMakeTen(q.initialCount) };
+  });
 }
 
 // ---------------------------------------------------------------------------
