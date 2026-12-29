@@ -7,6 +7,7 @@
 
 import type { MisconceptionCode } from '../../../types/learning';
 import { pickWithCooldown } from '../../../utils/recentQuestionPool';
+import { pickG1MathStorySkin } from '../../../utils/g1s1MathStorySkins';
 import {
   DAILY_ACTIVITY_POOL,
   DAY_PERIOD_LABELS,
@@ -258,15 +259,19 @@ export function generateStage1Round(rng: Rng = Math.random): Stage1Question[] {
   const remainingPool = ALL_HOURS.filter((h) => h !== boundaryHour);
   const extras = pickWithCooldown('u9-s1-extra-hours', remainingPool, 2, (h) => String(h), rng);
   const readingHours = shuffleArray([boundaryHour, ...extras], rng);
-  const skins = pickWithCooldown('u9-s1-skins', U9_LIFE_SCHEDULE_SKINS, 3, (s) => s.id, rng);
+  const [classicSkin] = pickWithCooldown('u9-s1-skins', U9_LIFE_SCHEDULE_SKINS, 1, (s) => s.id, rng);
 
-  const readingQuestions: Stage1Question[] = readingHours.map((hour, idx) => ({
-    id: `s1-read-${idx}-${hour}`,
-    kind: 'read-whole-hour',
-    time: { hour, minute: 0 },
-    promptText: skins[idx].stage1Prompt,
-    options: genStage1Options(hour, rng),
-  }));
+  const readingQuestions: Stage1Question[] = readingHours.map((hour, idx) => {
+    const promptText =
+      idx % 2 === 0 ? pickG1MathStorySkin('u9', { rng }).stage1Prompt : classicSkin.stage1Prompt;
+    return {
+      id: `s1-read-${idx}-${hour}`,
+      kind: 'read-whole-hour',
+      time: { hour, minute: 0 },
+      promptText,
+      options: genStage1Options(hour, rng),
+    };
+  });
 
   return [handQuestion, ...readingQuestions];
 }
@@ -313,7 +318,7 @@ export function generateStage2Round(rng: Rng = Math.random): Stage2Question[] {
   );
 
   const trains = pickWithCooldown('u9-s2-trains', TRAIN_NAMES, 4, (t) => t, rng);
-  const skins = pickWithCooldown('u9-s2-skins', U9_LIFE_SCHEDULE_SKINS, 4, (s) => s.id, rng);
+  const classicSkins = pickWithCooldown('u9-s2-skins', U9_LIFE_SCHEDULE_SKINS, 2, (s) => s.id, rng);
 
   return targets.map((targetTime, idx) => {
     // Choose an initial time guaranteed != targetTime (offset by 2..6 half-hours)
@@ -321,12 +326,16 @@ export function generateStage2Round(rng: Rng = Math.random): Stage2Question[] {
     const delta = pickRandom(offsets, rng);
     const initialTime = stepClockHalfHour(targetTime, delta);
     const trainName = trains[idx];
+    const skin =
+      idx % 2 === 0
+        ? pickG1MathStorySkin('u9', { rng })
+        : classicSkins[Math.floor(idx / 2)];
     return {
       id: `s2-${idx}-${targetTime.hour}-${targetTime.minute}`,
       trainName,
       targetTime,
       initialTime,
-      promptText: skins[idx].formatStage2(trainName, formatClockLabel(targetTime)),
+      promptText: skin.formatStage2(trainName, formatClockLabel(targetTime)),
     };
   });
 }
@@ -403,14 +412,20 @@ export function generateStage3Round(rng: Rng = Math.random): Stage3Question[] {
   const remaining = ALL_HOURS.filter((h) => h !== 12 && h !== 6);
   const extras = pickWithCooldown('u9-s3-half-extras', remaining, 2, (h) => String(h), rng);
   const hours = shuffleArray([12 as ClockHour, 6 as ClockHour, ...extras], rng);
-  const skins = pickWithCooldown('u9-s3-skins', U9_LIFE_SCHEDULE_SKINS, 4, (s) => s.id, rng);
+  const classicSkins = pickWithCooldown('u9-s3-skins', U9_LIFE_SCHEDULE_SKINS, 2, (s) => s.id, rng);
 
-  return hours.map((hour, idx) => ({
-    id: `s3-${idx}-${hour}`,
-    time: { hour, minute: 30 },
-    promptText: skins[idx].stage3Prompt,
-    options: genStage3HalfHourOptions(hour, rng),
-  }));
+  return hours.map((hour, idx) => {
+    const promptText =
+      idx % 2 === 0
+        ? pickG1MathStorySkin('u9', { rng }).stage3Prompt
+        : classicSkins[Math.floor(idx / 2)].stage3Prompt;
+    return {
+      id: `s3-${idx}-${hour}`,
+      time: { hour, minute: 30 },
+      promptText,
+      options: genStage3HalfHourOptions(hour, rng),
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -478,7 +493,11 @@ export function genStage4Options(
 
 export function generateStage4Round(rng: Rng = Math.random): Stage4Question[] {
   const canonicalOrder: readonly DayPeriod[] = ['morning', 'noon', 'afternoon', 'evening'];
+  const softActivity = pickG1MathStorySkin('u9', { rng }).stage4Activity;
   const picked = canonicalOrder.map((period) => {
+    if (period === softActivity.period) {
+      return softActivity;
+    }
     const candidates = DAILY_ACTIVITY_POOL.filter((item) => item.period === period);
     const [chosen] = pickWithCooldown(`u9-s4-period-${period}`, candidates, 1, (c) => c.id, rng);
     return chosen;

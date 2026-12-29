@@ -8,6 +8,7 @@
 
 import type { Unit07MisconceptionCode } from '../../../types/learning';
 import { pickWithCooldown } from '../../../utils/recentQuestionPool';
+import { pickG1MathStorySkin } from '../../../utils/g1s1MathStorySkins';
 
 export type Rng = () => number;
 
@@ -185,7 +186,17 @@ export function genStage1SolidOptions(
 
 export function generateStage1Round(rng: Rng = Math.random): Stage1RollStackQuestion[] {
   const canonicalSolids: readonly RampSolidKind[] = ['ball', 'cube', 'can', 'box'];
-  const canonical: Stage1RollStackQuestion[] = canonicalSolids.map((solid) => {
+  const orderedSolids = derangedShuffle(canonicalSolids, rng);
+  return orderedSolids.map((solid, idx) => {
+    if (idx % 2 === 0) {
+      const softSkin = pickG1MathStorySkin('u7', { rng });
+      return {
+        id: `u7-s1-${solid}-${softSkin.id}`,
+        targetSolid: solid,
+        promptText: softSkin.formatStage1RollStack(solid),
+        options: genStage1SolidOptions(solid, rng),
+      };
+    }
     const [prompt] = pickWithCooldown(
       `u7-s1-prompt-${solid}`,
       STAGE1_PROMPTS_BY_SOLID[solid],
@@ -200,7 +211,6 @@ export function generateStage1Round(rng: Rng = Math.random): Stage1RollStackQues
       options: genStage1SolidOptions(solid, rng),
     };
   });
-  return derangedShuffle(canonical, rng);
 }
 
 // ---------------------------------------------------------------------------
@@ -297,8 +307,19 @@ export function genPlaneShapeOptions(
 
 export function generateStage2Round(rng: Rng = Math.random): Stage2StampQuestion[] {
   const canonicalSolids: readonly StampSolidKind[] = ['cube', 'box', 'can', 'roof'];
-  const canonical: Stage2StampQuestion[] = canonicalSolids.map((solid) => {
+  const orderedSolids = derangedShuffle(canonicalSolids, rng);
+  return orderedSolids.map((solid, idx) => {
     const spec = STAGE2_STAMP_PROMPTS[solid];
+    if (idx % 2 === 0) {
+      const softSkin = pickG1MathStorySkin('u7', { rng });
+      return {
+        id: `u7-s2-${solid}-${spec.targetShape}-${softSkin.id}`,
+        solid,
+        targetShape: spec.targetShape,
+        promptText: softSkin.formatStage2Stamp(solid, SOLID_LABELS[solid]),
+        options: genPlaneShapeOptions(spec.targetShape, 'stamp_face_error', 'u7-s2', rng),
+      };
+    }
     const [prompt] = pickWithCooldown(
       `u7-s2-prompt-${solid}`,
       spec.prompts,
@@ -314,7 +335,6 @@ export function generateStage2Round(rng: Rng = Math.random): Stage2StampQuestion
       options: genPlaneShapeOptions(spec.targetShape, 'stamp_face_error', 'u7-s2', rng),
     };
   });
-  return derangedShuffle(canonical, rng);
 }
 
 // ---------------------------------------------------------------------------
@@ -444,7 +464,15 @@ export function generateStage3Round(rng: Rng = Math.random): Stage3RotatedShapeQ
     },
   ];
 
-  return derangedShuffle(canonical, rng);
+  const ordered = derangedShuffle(canonical, rng);
+  return ordered.map((q, idx) => {
+    if (idx % 2 !== 0) return q;
+    const softSkin = pickG1MathStorySkin('u7', { rng });
+    return {
+      ...q,
+      promptText: softSkin.formatStage3Rotated(q.targetShape, q.angleDeg),
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -782,13 +810,14 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4ShapeQuestion
     rng,
   );
   const colorPileCount = shapePileCount === 2 ? 3 : 2;
-  const clsPrompts = pickWithCooldown(
+  const [clsPrompt] = pickWithCooldown(
     'u7-s4-cls-prompts',
     CLASSIFY_PROMPT_VARIANTS,
-    2,
+    1,
     (p) => p.id,
     rng,
   );
+  const softClassifyPrompt = pickG1MathStorySkin('u7', { rng }).formatStage4Classify();
 
   const classifyQs: Stage4ShapeQuestion[] = [
     {
@@ -796,7 +825,7 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4ShapeQuestion
       kind: 'classify',
       correctRule: 'by-shape',
       piles: buildClassifyPiles('by-shape', shapePileCount, rng),
-      promptText: clsPrompts[0].text,
+      promptText: softClassifyPrompt,
       options: genStage4ClassifyOptions('by-shape', rng),
     },
     {
@@ -804,7 +833,7 @@ export function generateStage4Round(rng: Rng = Math.random): Stage4ShapeQuestion
       kind: 'classify',
       correctRule: 'by-color',
       piles: buildClassifyPiles('by-color', colorPileCount, rng),
-      promptText: clsPrompts[1].text,
+      promptText: clsPrompt.text,
       options: genStage4ClassifyOptions('by-color', rng),
     },
   ];
