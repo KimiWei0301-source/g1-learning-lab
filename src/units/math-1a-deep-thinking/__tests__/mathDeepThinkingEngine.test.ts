@@ -22,6 +22,10 @@ import {
   RECENT_POOL_STORAGE_KEY,
 } from '../../../utils/recentQuestionPool';
 import {
+  DT_STAGE5_COURT_SCRIPTS,
+  resetDtSkinGuard,
+} from '../../../utils/g1s1DeepThinkingSkins';
+import {
   FUTURE_EXTENSION_STORAGE_KEYS,
   PROGRESS_STORAGE_KEY,
 } from '../../../storage/progressStorage';
@@ -42,6 +46,7 @@ describe('mathDeepThinkingEngine — Cross-Unit 40-Question Bank, 16/16 Four-Qua
   beforeEach(() => {
     window.localStorage.clear();
     clearRecentPool();
+    resetDtSkinGuard();
   });
 
   it('guarantees Stage 1 four-quadrant 16/16 unique lock across all 4 detective sets', () => {
@@ -128,6 +133,7 @@ describe('mathDeepThinkingEngine — Cross-Unit 40-Question Bank, 16/16 Four-Qua
     const seenS3Ids = new Set<string>();
     const seenS4Ids = new Set<string>();
     const seenS5Ids = new Set<string>();
+    const seenS5Scripts = new Set<string>();
 
     for (let round = 0; round < 100; round += 1) {
       const s1 = generateStage1DetectiveRound(rng);
@@ -176,6 +182,7 @@ describe('mathDeepThinkingEngine — Cross-Unit 40-Question Bank, 16/16 Four-Qua
       expect(new Set(s5.map((q) => q.id)).size).toBe(3);
       for (const q of s5) {
         seenS5Ids.add(q.id);
+        seenS5Scripts.add(q.promptText);
         expect(q.cards).toHaveLength(2);
         expect(q.cards.filter((c) => c.isSilly)).toHaveLength(1);
         expect(q.cards.filter((c) => !c.isSilly)).toHaveLength(1);
@@ -187,6 +194,7 @@ describe('mathDeepThinkingEngine — Cross-Unit 40-Question Bank, 16/16 Four-Qua
     expect(seenS3Ids.size).toBe(10);
     expect(seenS4Ids.size).toBe(6);
     expect(seenS5Ids.size).toBe(8);
+    expect(seenS5Scripts.size).toBe(DT_STAGE5_COURT_SCRIPTS.length);
   });
 
   it('enforces <= 30 Hanzi, Stage 4 steps <= 16 Hanzi, zero out-of-scope terms, zero PR #9 copy, zero ❌, and accurate IVS polyphone locking', () => {

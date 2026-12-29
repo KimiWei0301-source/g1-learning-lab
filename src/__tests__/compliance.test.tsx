@@ -115,6 +115,12 @@ import { MATH_MOCK_BANK } from '../components/mockExam/mathMockBank';
 import { MANDARIN_MOCK_BANK } from '../components/mockExam/mandarinMockBank';
 import { SEMESTER_PACKS } from '../semesters/registry';
 import { G1S1_MATH_STORY_SKINS } from '../utils/g1s1MathStorySkins';
+import {
+  DT_STAGE1_INTRO_SKINS,
+  DT_STAGE4_INTRO_SKINS,
+  DT_STAGE5_COURT_SCRIPTS,
+  G1S1_DEEP_THINKING_SKINS,
+} from '../utils/g1s1DeepThinkingSkins';
 import { DEEP_THINKING_MISCONCEPTION_GUIDES } from '../units/math-1a-deep-thinking/data/mathDeepThinkingData';
 import {
   DT_STAGE1_DETECTIVE_SETS,
@@ -1019,6 +1025,18 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         `StorySkin prompt > 30 Hanzi (${skin.id}): ${skin.maxPromptPreview}`,
       ).toBeLessThanOrEqual(30);
     }
+    for (const skin of G1S1_DEEP_THINKING_SKINS) {
+      expect(
+        countChineseChars(skin.maxPromptPreview),
+        `DeepThinkingSkin prompt > 24 Hanzi (${skin.id}): ${skin.maxPromptPreview}`,
+      ).toBeLessThanOrEqual(24);
+    }
+    for (const intro of [...DT_STAGE1_INTRO_SKINS, ...DT_STAGE4_INTRO_SKINS]) {
+      expect(
+        countChineseChars(intro.promptText),
+        `DeepThinkingIntro > 24 Hanzi (${intro.id}): ${intro.promptText}`,
+      ).toBeLessThanOrEqual(24);
+    }
   });
 
   it('covers all 20 high-frequency Grade-1 polyphones plus U6/U7/U8/U9, Visual Atlas, Feynman Lab, and Mandarin L01 和(ㄏㄢˋ) phrases without blank U+E01E0', () => {
@@ -1533,6 +1551,17 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       `棒球隊 12 點半開始練揮棒，時鐘是哪一個${ivs1}？`,
     );
 
+    // g1s1 Math Deep Thinking Hall 20-skin pool & 4-script theater tail-only verified IVS checks
+    expect(convertToZhuyinIvs('化石營數恐龍蛋！按湊十順序排一排！')).toBe(
+      `化石營數${ivs1}恐龍蛋！按湊十順序排一排！`,
+    );
+    expect(convertToZhuyinIvs('排球社有10顆球，借出幾顆後剩10顆？')).toBe(
+      '排球社有10顆球，借出幾顆後剩10顆？',
+    );
+    expect(convertToZhuyinIvs('方塊工坊倒推解密！按步驟排一排！')).toBe(
+      '方塊工坊倒推解密！按步驟排一排！',
+    );
+
     // NEVER emit U+E01E0 (which strips Zhuyin blank in BpmfGenSenRounded-M!)
     const fixedRng = () => 0.25;
     const sampleAll = [
@@ -1872,6 +1901,17 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       ]),
       '確認答案',
       '選好了！按右邊「確認答案」送出喔！',
+      ...G1S1_DEEP_THINKING_SKINS.flatMap((s) => [s.themeName, s.maxPromptPreview]),
+      ...DT_STAGE1_INTRO_SKINS.map((s) => s.promptText),
+      ...DT_STAGE4_INTRO_SKINS.map((s) => s.promptText),
+      ...DT_STAGE5_COURT_SCRIPTS.flatMap((s) => [
+        s.sillyRoleLabel,
+        s.openingIntro,
+        s.judgeRebuttalTag,
+        s.judgeCardTagA,
+        s.judgeCardTagB,
+        s.courtPromptText,
+      ]),
     ];
     for (const s of sampleAll) {
       expect(convertToZhuyinIvs(s)).not.toContain(String.fromCodePoint(0xe01e0));
