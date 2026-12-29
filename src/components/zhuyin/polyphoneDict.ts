@@ -776,6 +776,11 @@ export const PHRASE_POLYPHONE_RULES: Readonly<Record<string, string>> = {
   '和 3 點半': '和[ㄏㄢˋ] 3 點半',
   開會: '開會[ㄏㄨㄟˋ]',
   借幾顆: '借幾[ㄐㄧˇ]顆',
+
+  // g1s1 Math Deep Thinking Hall soft story skins & 4-script theater tail-only polyphone locks
+  數恐龍蛋: '數[ㄕㄨˇ]恐龍蛋',
+  借出幾顆: '借出幾[ㄐㄧˇ]顆',
+  倒推: '倒[ㄉㄠˋ]推',
 };
 
 const SORTED_PHRASES = Object.keys(PHRASE_POLYPHONE_RULES).sort((a, b) => b.length - a.length);

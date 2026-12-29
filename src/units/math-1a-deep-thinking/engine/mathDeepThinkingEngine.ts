@@ -11,6 +11,15 @@
 
 import type { MathDeepThinkingMisconceptionCode } from '../../../types/learning';
 import { pickWithCooldown, type PoolRng } from '../../../utils/recentQuestionPool';
+import {
+  pickDtStage1Intro,
+  pickDtStage2AddSkin,
+  pickDtStage2SubSkin,
+  pickDtStage3TimeSkin,
+  pickDtStage4Intro,
+  pickDtStage5CourtScript,
+  type DtStage4IntroSkin,
+} from '../../../utils/g1s1DeepThinkingSkins';
 
 export type Rng = PoolRng;
 
@@ -252,11 +261,12 @@ export function generateStage1DetectiveRound(rng: Rng = Math.random): DtStage1Qu
   return pickedSets.map((set, idx) => {
     const shuffled = shuffleArray(set.candidates, rng);
     const target = shuffled[Math.floor(rng() * shuffled.length)];
+    const intro = pickDtStage1Intro(set.id, { rng });
     return {
       id: `${set.id}-r${idx + 1}-${target.id}`,
       setId: set.id,
-      themeName: set.themeName,
-      promptText: set.promptText,
+      themeName: intro.themeName,
+      promptText: intro.promptText,
       q1Text: set.q1Text,
       q2Text: set.q2Text,
       candidates: shuffled,
@@ -468,33 +478,65 @@ export const DT_STAGE2_REVERSE_BANK: readonly DtStage2Template[] = [
 
 export function generateStage2ReverseRound(rng: Rng = Math.random): DtStage2Question[] {
   const picked = pickWithCooldown('dt:math:s2', DT_STAGE2_REVERSE_BANK, 4, (q) => q.id, rng);
+  const usedSkinIds = new Set<string>();
+
   return picked.map((tpl) => {
+    let effectiveTpl: DtStage2Template = tpl;
+    let promptText = tpl.promptText;
+    let wrongHint = tpl.wrongHint;
+
+    if (tpl.visualKind === 'unknown-start-add') {
+      const skin = pickDtStage2AddSkin({ rng, excludeIds: usedSkinIds });
+      usedSkinIds.add(skin.id);
+      effectiveTpl = { ...tpl, unitLabel: skin.unitLabel, tokenKind: skin.tokenKind };
+      promptText = skin.formatUnknownStartAdd(tpl.knownA, tpl.knownB);
+      wrongHint = skin.formatUnknownStartAddHint(tpl.knownA, tpl.knownB);
+    } else if (tpl.visualKind === 'unknown-addend' && tpl.knownB === 10) {
+      const skin = pickDtStage2AddSkin({ rng, excludeIds: usedSkinIds });
+      usedSkinIds.add(skin.id);
+      effectiveTpl = { ...tpl, unitLabel: skin.unitLabel, tokenKind: skin.tokenKind };
+      promptText = skin.formatUnknownAddend(tpl.knownA, tpl.knownB);
+      wrongHint = skin.formatUnknownAddendHint(tpl.knownA, tpl.knownB);
+    } else if (tpl.visualKind === 'unknown-subtrahend') {
+      const skin = pickDtStage2SubSkin({ rng, excludeIds: usedSkinIds });
+      usedSkinIds.add(skin.id);
+      effectiveTpl = { ...tpl, unitLabel: skin.unitLabel, tokenKind: skin.tokenKind };
+      promptText = skin.formatUnknownSubtrahend(tpl.knownA, tpl.knownB);
+      wrongHint = skin.formatUnknownSubtrahendHint(tpl.knownA, tpl.knownB);
+    } else if (tpl.visualKind === 'unknown-start-sub' && tpl.knownA > 0) {
+      const skin = pickDtStage2SubSkin({ rng, excludeIds: usedSkinIds });
+      usedSkinIds.add(skin.id);
+      effectiveTpl = { ...tpl, unitLabel: skin.unitLabel, tokenKind: skin.tokenKind };
+      promptText = skin.formatUnknownStartSub(tpl.knownA, tpl.knownB);
+      wrongHint = skin.formatUnknownStartSubHint(tpl.knownA, tpl.knownB);
+    }
+
     const rawOptions: DtChoiceOption[] = [
       {
         id: `${tpl.id}-opt-correct`,
-        label: `${tpl.answerValue}${tpl.unitLabel}`,
+        label: `${tpl.answerValue}${effectiveTpl.unitLabel}`,
         isCorrect: true,
         misconception: null,
       },
       {
         id: `${tpl.id}-opt-d1`,
-        label: `${tpl.distractorValues[0]}${tpl.unitLabel}`,
+        label: `${tpl.distractorValues[0]}${effectiveTpl.unitLabel}`,
         isCorrect: false,
         misconception: 'dt_reverse_op_mix',
       },
       {
         id: `${tpl.id}-opt-d2`,
-        label: `${tpl.distractorValues[1]}${tpl.unitLabel}`,
+        label: `${tpl.distractorValues[1]}${effectiveTpl.unitLabel}`,
         isCorrect: false,
         misconception: 'dt_reverse_op_mix',
       },
     ];
     return {
       id: tpl.id,
-      template: tpl,
-      promptText: tpl.promptText,
+      template: effectiveTpl,
+      promptText,
       options: shuffleArray(rawOptions, rng),
-      wrongHint: tpl.wrongHint,
+      wrongHint,
     };
   });
 }
@@ -659,9 +701,26 @@ export const DT_STAGE3_TIME_BANK: readonly DtStage3Template[] = [
   },
 ] as const;
 
+function formatStartClockLabel(hour: DtClockHour, minute: DtClockMinute): string {
+  return minute === 0 ? `${hour}點` : `${hour}點半`;
+}
+
 export function generateStage3TimeRound(rng: Rng = Math.random): DtStage3Question[] {
   const picked = pickWithCooldown('dt:math:s3', DT_STAGE3_TIME_BANK, 4, (q) => q.id, rng);
+  const usedSkinIds = new Set<string>();
+
   return picked.map((tpl) => {
+    const skin = pickDtStage3TimeSkin({ rng, excludeIds: usedSkinIds });
+    usedSkinIds.add(skin.id);
+
+    const deltaAbs = Math.abs(tpl.deltaHours);
+    const promptText =
+      tpl.id === 'dt-s3-08'
+        ? skin.formatHandReading(deltaAbs)
+        : tpl.deltaHours > 0
+          ? skin.formatForward(formatStartClockLabel(tpl.startHour, tpl.startMinute), deltaAbs)
+          : skin.formatBackward(formatStartClockLabel(tpl.startHour, tpl.startMinute), deltaAbs);
+
     const rawOptions: DtChoiceOption[] = [
       {
         id: `${tpl.id}-opt-correct`,
@@ -685,7 +744,7 @@ export function generateStage3TimeRound(rng: Rng = Math.random): DtStage3Questio
     return {
       id: tpl.id,
       template: tpl,
-      promptText: tpl.promptText,
+      promptText,
       options: shuffleArray(rawOptions, rng),
       wrongHint: tpl.wrongHint,
     };
@@ -804,9 +863,10 @@ export function generateStage4OrderRound(rng: Rng = Math.random): DtStage4Questi
   const picked = pickWithCooldown('dt:math:s4', DT_STAGE4_ORDER_SETS, 2, (s) => s.id, rng);
   return picked.map((set) => {
     const deranged = derangedShuffle(set.steps, rng);
+    const intro = pickDtStage4Intro(set.id as DtStage4IntroSkin['setId'], { rng });
     return {
       id: set.id,
-      promptText: set.promptText,
+      promptText: intro.promptText,
       shuffledSteps: [deranged[0], deranged[1], deranged[2]],
       wrongHint: set.wrongHint,
     };
@@ -924,7 +984,12 @@ export const DT_STAGE5_COURT_BANK: readonly DtStage5CourtTemplate[] = [
 
 export function generateStage5CourtRound(rng: Rng = Math.random): DtStage5Question[] {
   const picked = pickWithCooldown('dt:math:s5', DT_STAGE5_COURT_BANK, 3, (q) => q.id, rng);
+  const usedScriptIds = new Set<string>();
+
   return picked.map((tpl) => {
+    const script = pickDtStage5CourtScript({ rng, excludeIds: usedScriptIds });
+    usedScriptIds.add(script.id);
+
     const truthfulCard: DtStage5CourtCard = {
       id: `${tpl.id}-truth`,
       neutralTag: '',
@@ -942,12 +1007,12 @@ export function generateStage5CourtRound(rng: Rng = Math.random): DtStage5Questi
       wrongHint: tpl.wrongHint,
     };
     const shuffled = shuffleArray([truthfulCard, sillyCard], rng);
-    const taggedA: DtStage5CourtCard = { ...shuffled[0], neutralTag: '小法官 A 說法' };
-    const taggedB: DtStage5CourtCard = { ...shuffled[1], neutralTag: '小法官 B 說法' };
+    const taggedA: DtStage5CourtCard = { ...shuffled[0], neutralTag: script.judgeCardTagA };
+    const taggedB: DtStage5CourtCard = { ...shuffled[1], neutralTag: script.judgeCardTagB };
     return {
       id: tpl.id,
       evidenceKey: tpl.evidenceKey,
-      promptText: DT_STAGE5_COURT_PROMPT,
+      promptText: script.courtPromptText,
       sillyQuote: tpl.sillyQuote,
       cards: [taggedA, taggedB],
     };
