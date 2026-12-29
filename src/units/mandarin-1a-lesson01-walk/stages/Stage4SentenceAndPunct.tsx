@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import {
   generateL01Stage4Round,
-  type L01ChoiceOption,
   type L01Stage4Question,
-  type Stage1PunctMark,
 } from '../engine/mandarinL01Engine';
 import type { MandarinL01StageRunProps } from './Stage1ReadingIsland';
 import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
 import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
 import { PromptHeading } from '../../../components/layout/PromptHeading';
+import {
+  CONFIRM_SELECT_PROMPT,
+  ConfirmAnswerBar,
+} from '../../../components/shared/ConfirmAnswerBar';
 
 /**
  * Stage 4 【短句拼圖與小標點】
  * Dual sub-types (2 + 2 per round):
- * - Sub-type A (`sentence-order`): tap-first 3-card sentence ordering (ZERO drag-and-drop).
- * - Sub-type B (`punctuation`): 3-choice Stage-I punctuation (`，。？！`).
+ * - Sub-type A (`sentence-order`): tap-first 3-card sentence ordering + 「排好檢查！」 submit button.
+ * - Sub-type B (`punctuation`): 3-choice Stage-I punctuation (`，。？！`) with Select-Then-Confirm.
  */
 export function Stage4SentenceAndPunct({
   roundKey,
@@ -33,7 +35,8 @@ export function Stage4SentenceAndPunct({
     null,
     null,
   ]);
-  // Sub-type B state (selected wrong option)
+  // Sub-type B state (pre-selected & wrong option)
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [selectedWrongId, setSelectedWrongId] = useState<string | null>(null);
 
   const currentQ = questions[qIndex];
@@ -94,11 +97,22 @@ export function Stage4SentenceAndPunct({
     }
   };
 
-  // Sub-type B handler
-  const handleChoosePunct = (opt: L01ChoiceOption & { mark: Stage1PunctMark }) => {
-    if (solved || currentQ.kind !== 'punctuation') return;
+  // Sub-type B handlers (Select-Then-Confirm)
+  const handleSelectPunct = (optId: string) => {
+    if (solved || currentQ.kind !== 'punctuation' || optId === selectedWrongId) return;
+    setPendingId(optId);
+    setSelectedWrongId(null);
+    setFeedback({ tone: 'idle', message: CONFIRM_SELECT_PROMPT });
+  };
+
+  const handleConfirmPunct = () => {
+    if (solved || currentQ.kind !== 'punctuation' || !pendingId) return;
+    const opt = currentQ.options.find((o) => o.id === pendingId);
+    if (!opt) return;
+
     if (opt.isCorrect) {
       setSolved(true);
+      setPendingId(null);
       setSelectedWrongId(null);
       setFeedback({
         tone: 'success',
@@ -106,6 +120,7 @@ export function Stage4SentenceAndPunct({
       });
     } else {
       setSelectedWrongId(opt.id);
+      setPendingId(null);
       onMisconception('sentence_or_punct_mix');
       setFeedback({
         tone: 'hint',
@@ -124,6 +139,7 @@ export function Stage4SentenceAndPunct({
     setQIndex(nextIdx);
     setSolved(false);
     setSlots([null, null, null]);
+    setPendingId(null);
     setSelectedWrongId(null);
     setFeedback({
       tone: 'idle',
@@ -131,6 +147,17 @@ export function Stage4SentenceAndPunct({
     });
     onProgressChange(nextIdx + 1, questions.length);
   };
+
+  const nextActionButton = (
+    <TouchButton
+      variant="primary"
+      onClick={advance}
+      className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
+      data-testid="next-question-button"
+    >
+      <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
+    </TouchButton>
+  );
 
   return (
     <div
@@ -242,16 +269,21 @@ export function Stage4SentenceAndPunct({
           <div className="grid grid-cols-3 gap-4 xl:gap-6 w-full">
             {currentQ.options.map((opt) => {
               const isWinner = solved && opt.isCorrect;
-              const isWrongPicked = selectedWrongId === opt.id;
+              const isSelected = !solved && pendingId === opt.id;
+              const isWrongPicked = !solved && selectedWrongId === opt.id;
               return (
                 <TouchButton
                   key={opt.id}
-                  variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
-                  onClick={() => handleChoosePunct(opt)}
+                  variant={
+                    isWinner ? 'success' : isSelected ? 'selected' : isWrongPicked ? 'amber' : 'neutral'
+                  }
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelectPunct(opt.id)}
                   disabled={solved}
                   className="w-full min-h-[84px] xl:min-h-[96px] text-[28px] xl:text-[32px]"
                   data-testid={`choice-option-${opt.id}`}
                   data-correct={opt.isCorrect ? 'true' : 'false'}
+                  data-selected={isSelected ? 'true' : 'false'}
                 >
                   <ZhuyinText text={opt.label} className="leading-[1.24]" />
                 </TouchButton>
@@ -261,35 +293,35 @@ export function Stage4SentenceAndPunct({
         </div>
       )}
 
-      {/* Bottom row: feedback + check / next */}
-      <div className="shrink-0 flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <FeedbackBanner tone={feedback.tone} message={feedback.message} />
+      {/* Bottom row: sentence-order keeps 「排好檢查！」; choice sub-type uses ConfirmAnswerBar */}
+      {currentQ.kind === 'sentence-order' ? (
+        <div className="shrink-0 flex items-center gap-3">
+          <div className="flex-1 min-w-0">
+            <FeedbackBanner tone={feedback.tone} message={feedback.message} compact />
+          </div>
+          {!solved ? (
+            <TouchButton
+              variant="primary"
+              disabled={!allFilled}
+              onClick={handleSubmitSentence}
+              className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
+              data-testid="sentence-submit-button"
+            >
+              <ZhuyinText text="排好檢查！" className="leading-[1.2]" />
+            </TouchButton>
+          ) : (
+            nextActionButton
+          )}
         </div>
-
-        {currentQ.kind === 'sentence-order' && !solved && (
-          <TouchButton
-            variant="primary"
-            disabled={!allFilled}
-            onClick={handleSubmitSentence}
-            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
-            data-testid="sentence-submit-button"
-          >
-            <ZhuyinText text="排好檢查！" className="leading-[1.2]" />
-          </TouchButton>
-        )}
-
-        {solved && (
-          <TouchButton
-            variant="primary"
-            onClick={advance}
-            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
-            data-testid="next-question-button"
-          >
-            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
-          </TouchButton>
-        )}
-      </div>
+      ) : (
+        <ConfirmAnswerBar
+          feedback={feedback}
+          canConfirm={Boolean(pendingId)}
+          solved={solved}
+          onConfirm={handleConfirmPunct}
+          nextAction={nextActionButton}
+        />
+      )}
     </div>
   );
 }

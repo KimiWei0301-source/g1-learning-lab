@@ -28,12 +28,14 @@ describe('Unit 9 Clock: Full 5-stage interaction flow, gentle hints, badges, and
     await user.click(screen.getByTestId('lobby-stage-1'));
     expect(screen.getByTestId('stage-1-view')).toBeInTheDocument();
 
-    // Q1: trigger wrong hand first -> gentle amber hint, NO answer advance
+    // Q1: trigger wrong hand first -> pre-selects without grading until confirming
     const wrongHandBtn = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false');
     expect(wrongHandBtn).toBeDefined();
     await user.click(wrongHandBtn!);
+    expect(screen.queryByTestId('gentle-amber-hint')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     expect(screen.queryByTestId('next-question-button')).not.toBeInTheDocument();
 
@@ -44,6 +46,7 @@ describe('Unit 9 Clock: Full 5-stage interaction flow, gentle hints, badges, and
         .find((b) => b.getAttribute('data-correct') === 'true');
       expect(correctBtn).toBeDefined();
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       expect(screen.getByTestId('success-feedback')).toBeInTheDocument();
       await user.click(screen.getByTestId('next-question-button'));
     }
@@ -91,6 +94,7 @@ describe('Unit 9 Clock: Full 5-stage interaction flow, gentle hints, badges, and
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false');
     await user.click(s3Wrong!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
 
     for (let q = 0; q < 4; q += 1) {
@@ -98,6 +102,7 @@ describe('Unit 9 Clock: Full 5-stage interaction flow, gentle hints, badges, and
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();
@@ -111,6 +116,7 @@ describe('Unit 9 Clock: Full 5-stage interaction flow, gentle hints, badges, and
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false');
     await user.click(s4Wrong!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
 
     for (let q = 0; q < 4; q += 1) {
@@ -118,6 +124,7 @@ describe('Unit 9 Clock: Full 5-stage interaction flow, gentle hints, badges, and
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();
@@ -140,25 +147,29 @@ describe('Unit 9 Clock: Full 5-stage interaction flow, gentle hints, badges, and
     }
     expect(new Set(guessCandidates.map((c) => c.className)).size).toBe(1);
     await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'false')!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     for (const card of guessCandidates) {
       expect(card).not.toBeDisabled();
     }
     await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'true')!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
-    // Game 2: SillyAssistantCourtGame (click wrong card first, then silly card)
+    // Game 2: SillyAssistantCourtGame (select & confirm wrong card first, then silly card)
     expect(screen.getByTestId('silly-assistant-court-game')).toBeInTheDocument();
     const truthfulCard = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-is-silly') === 'false');
     await user.click(truthfulCard!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
 
     const sillyCard = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-is-silly') === 'true');
     await user.click(sillyCard!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
     // Game 3: ThreeStepOrderGame (place reversed -> hint -> return & place 0, 1, 2 -> solved)
@@ -208,5 +219,5 @@ describe('Unit 9 Clock: Full 5-stage interaction flow, gentle hints, badges, and
     await user.click(screen.getByTestId('confirm-clear-progress-button'));
     expect(within(drawer).getByText('0 / 5')).toBeInTheDocument();
     expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBeNull();
-  });
+  }, 20_000);
 });

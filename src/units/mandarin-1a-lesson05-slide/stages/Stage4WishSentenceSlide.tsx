@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   generateL05Stage4Round,
-  type L05PatternFillOption,
   type L05SentenceCard,
   type L05Stage4Question,
 } from '../engine/mandarinL05Engine';
@@ -10,10 +9,14 @@ import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
 import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
 import { PromptHeading } from '../../../components/layout/PromptHeading';
+import {
+  CONFIRM_SELECT_PROMPT,
+  ConfirmAnswerBar,
+} from '../../../components/shared/ConfirmAnswerBar';
 
 /**
  * Stage 4 【好想造句滑梯機】
- * Interleaves 2 pattern fill-in questions and 2 single-tap 3-card rainbow sentence ordering challenges.
+ * Interleaves 2 pattern fill-in questions (Select-Then-Confirm) and 2 single-tap 3-card rainbow sentence ordering challenges.
  */
 export function Stage4WishSentenceSlide({
   roundKey,
@@ -24,6 +27,7 @@ export function Stage4WishSentenceSlide({
   const [questions] = useState<L05Stage4Question[]>(() => generateL05Stage4Round());
   const [qIndex, setQIndex] = useState(0);
   const [solved, setSolved] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [selectedWrongId, setSelectedWrongId] = useState<string | null>(null);
   const [slots, setSlots] = useState<(L05SentenceCard | null)[]>([null, null, null]);
   const [feedback, setFeedback] = useState<{ tone: 'idle' | 'hint' | 'success'; message: string }>({
@@ -39,14 +43,26 @@ export function Stage4WishSentenceSlide({
       ? '讀一讀彩虹句子，選出最適合放進空格的語詞！'
       : '點上方彩虹詞卡放進格子，點已放的格子可退回重排！';
 
-  const handleChooseFill = (opt: L05PatternFillOption) => {
-    if (solved || currentQ.kind !== 'pattern-fill') return;
+  const handleSelectFill = (optId: string) => {
+    if (solved || currentQ.kind !== 'pattern-fill' || optId === selectedWrongId) return;
+    setPendingId(optId);
+    setSelectedWrongId(null);
+    setFeedback({ tone: 'idle', message: CONFIRM_SELECT_PROMPT });
+  };
+
+  const handleConfirmFill = () => {
+    if (solved || currentQ.kind !== 'pattern-fill' || !pendingId) return;
+    const opt = currentQ.options.find((o) => o.id === pendingId);
+    if (!opt) return;
+
     if (opt.isCorrect) {
       setSolved(true);
+      setPendingId(null);
       setSelectedWrongId(null);
       setFeedback({ tone: 'success', message: currentQ.successNote });
     } else {
       setSelectedWrongId(opt.id);
+      setPendingId(null);
       onMisconception('l05_sentence_pattern_mix');
       setFeedback({ tone: 'hint', message: currentQ.wrongHint });
     }
@@ -99,6 +115,7 @@ export function Stage4WishSentenceSlide({
     const nextQ = questions[nextIdx];
     setQIndex(nextIdx);
     setSolved(false);
+    setPendingId(null);
     setSelectedWrongId(null);
     setSlots([null, null, null]);
     setFeedback({ tone: 'idle', message: getIdleMsg(nextQ) });
@@ -106,6 +123,17 @@ export function Stage4WishSentenceSlide({
   };
 
   const allSlotsFilled = slots.every((s) => s !== null);
+
+  const nextActionButton = (
+    <TouchButton
+      variant="primary"
+      onClick={advance}
+      className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
+      data-testid="next-question-button"
+    >
+      <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
+    </TouchButton>
+  );
 
   return (
     <div
@@ -134,16 +162,21 @@ export function Stage4WishSentenceSlide({
           <div className="grid grid-cols-3 gap-4 xl:gap-6 max-w-4xl w-full mx-auto">
             {currentQ.options.map((opt) => {
               const isWinner = solved && opt.isCorrect;
-              const isWrongPicked = selectedWrongId === opt.id;
+              const isSelected = !solved && pendingId === opt.id;
+              const isWrongPicked = !solved && selectedWrongId === opt.id;
               return (
                 <TouchButton
                   key={opt.id}
-                  variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
-                  onClick={() => handleChooseFill(opt)}
+                  variant={
+                    isWinner ? 'success' : isSelected ? 'selected' : isWrongPicked ? 'amber' : 'neutral'
+                  }
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelectFill(opt.id)}
                   disabled={solved}
                   className="w-full min-h-[86px] xl:min-h-[100px] text-[26px] xl:text-[32px]"
                   data-testid={`fill-choice-${opt.id}`}
                   data-correct={opt.isCorrect ? 'true' : 'false'}
+                  data-selected={isSelected ? 'true' : 'false'}
                 >
                   <ZhuyinText text={opt.label} className="leading-[1.2]" />
                 </TouchButton>
@@ -226,32 +259,34 @@ export function Stage4WishSentenceSlide({
         </div>
       )}
 
-      <div className="shrink-0 flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <FeedbackBanner tone={feedback.tone} message={feedback.message} />
+      {currentQ.kind === 'sentence-order' ? (
+        <div className="shrink-0 flex items-center gap-3">
+          <div className="flex-1 min-w-0">
+            <FeedbackBanner tone={feedback.tone} message={feedback.message} compact />
+          </div>
+          {!solved ? (
+            <TouchButton
+              variant="primary"
+              onClick={handleCheckSentence}
+              disabled={!allSlotsFilled}
+              className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
+              data-testid="sentence-submit-button"
+            >
+              <ZhuyinText text="排好檢查！" className="leading-[1.2]" />
+            </TouchButton>
+          ) : (
+            nextActionButton
+          )}
         </div>
-        {currentQ.kind === 'sentence-order' && !solved && (
-          <TouchButton
-            variant="primary"
-            onClick={handleCheckSentence}
-            disabled={!allSlotsFilled}
-            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
-            data-testid="sentence-submit-button"
-          >
-            <ZhuyinText text="排好檢查！" className="leading-[1.2]" />
-          </TouchButton>
-        )}
-        {solved && (
-          <TouchButton
-            variant="primary"
-            onClick={advance}
-            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
-            data-testid="next-question-button"
-          >
-            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
-          </TouchButton>
-        )}
-      </div>
+      ) : (
+        <ConfirmAnswerBar
+          feedback={feedback}
+          canConfirm={Boolean(pendingId)}
+          solved={solved}
+          onConfirm={handleConfirmFill}
+          nextAction={nextActionButton}
+        />
+      )}
     </div>
   );
 }

@@ -80,17 +80,20 @@ describe('Math Deep Thinking Hall (math-1a-deep-thinking): Full 5-Stage Flow, 3x
         expect(c.getAttribute('data-eliminated')).toBeNull();
       }
       if (q === 0) {
-        // Trigger gentle amber hint on first wrong
+        // Trigger gentle amber hint on first wrong via Select-Then-Confirm
         const wrongCand = container.querySelector<HTMLButtonElement>(
           'button[data-testid^="two-q-candidate-"][data-correct="false"]',
         )!;
         await user.click(wrongCand);
+        expect(screen.queryByTestId('gentle-amber-hint')).toBeNull();
+        await user.click(screen.getByTestId('confirm-answer-button'));
         expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
       }
       const rightCand = container.querySelector<HTMLButtonElement>(
         'button[data-testid^="two-q-candidate-"][data-correct="true"]',
       )!;
       await user.click(rightCand);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();
@@ -104,12 +107,15 @@ describe('Math Deep Thinking Hall (math-1a-deep-thinking): Full 5-Stage Flow, 3x
           '[data-testid="dt-stage-2-view"] button[data-correct="false"]',
         )!;
         await user.click(wrongBtn);
+        expect(screen.queryByTestId('gentle-amber-hint')).toBeNull();
+        await user.click(screen.getByTestId('confirm-answer-button'));
         expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
       }
       const rightBtn = container.querySelector<HTMLButtonElement>(
         '[data-testid="dt-stage-2-view"] button[data-correct="true"]',
       )!;
       await user.click(rightBtn);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();
@@ -123,12 +129,15 @@ describe('Math Deep Thinking Hall (math-1a-deep-thinking): Full 5-Stage Flow, 3x
           '[data-testid="dt-stage-3-view"] button[data-correct="false"]',
         )!;
         await user.click(wrongBtn);
+        expect(screen.queryByTestId('gentle-amber-hint')).toBeNull();
+        await user.click(screen.getByTestId('confirm-answer-button'));
         expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
       }
       const rightBtn = container.querySelector<HTMLButtonElement>(
         '[data-testid="dt-stage-3-view"] button[data-correct="true"]',
       )!;
       await user.click(rightBtn);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();
@@ -155,12 +164,15 @@ describe('Math Deep Thinking Hall (math-1a-deep-thinking): Full 5-Stage Flow, 3x
           'button[data-is-silly="true"]',
         )!;
         await user.click(wrongCard);
+        expect(screen.queryByTestId('gentle-amber-hint')).toBeNull();
+        await user.click(screen.getByTestId('confirm-answer-button'));
         expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
       }
       const truthfulCard = container.querySelector<HTMLButtonElement>(
         'button[data-is-silly="false"]',
       )!;
       await user.click(truthfulCard);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();

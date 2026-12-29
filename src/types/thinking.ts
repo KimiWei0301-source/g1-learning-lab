@@ -30,6 +30,8 @@ export interface TwoQuestionGuessProps<T> {
   readyToPickMessage?: string;
   successMessage?: string;
   wrongMisconception?: MisconceptionCode;
+  /** Optional in-place next-step action rendered in the bottom bar once solved */
+  solvedAction?: ReactNode;
 }
 
 export interface SillyAssistantCard {
@@ -53,6 +55,8 @@ export interface SillyAssistantCourtProps {
   selectionMode?: 'pick-silly' | 'pick-truthful';
   idleMessage?: string;
   successMessage?: string;
+  /** Optional in-place next-step action rendered in the bottom bar once solved */
+  solvedAction?: ReactNode;
 }
 
 export interface ThreeStepOrderItem {
@@ -76,4 +80,6 @@ export interface ThreeStepOrderProps {
   readyMessage?: string;
   successMessage?: string;
   wrongMisconception?: MisconceptionCode;
+  /** Optional in-place next-step action rendered in the bottom bar once solved */
+  solvedAction?: ReactNode;
 }

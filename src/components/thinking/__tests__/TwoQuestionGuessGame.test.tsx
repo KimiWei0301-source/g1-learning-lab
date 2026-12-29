@@ -86,12 +86,13 @@ describe('TwoQuestionGuessGame (no auto-elimination reasoning)', () => {
       classSet.add(btn.className);
     }
     expect(classSet.size).toBe(1);
+    expect(screen.getByTestId('confirm-answer-button')).toBeDisabled();
 
     // renderCandidate backward-compatible 2nd arg is ALWAYS false
     expect(renderCandidateSpy.mock.calls.every(([, eliminated]) => eliminated === false)).toBe(true);
   });
 
-  it('guides wrong choices with zero-red-X amber clue-contradiction hints without graying out cards, and allows retrying until solved', async () => {
+  it('requires Select-Then-Confirm, guides wrong choices with zero-red-X amber clue-contradiction hints without graying out cards, and allows retrying until solved', async () => {
     const user = userEvent.setup();
     const onAttemptWrong = vi.fn();
     const onSolved = vi.fn();
@@ -114,16 +115,30 @@ describe('TwoQuestionGuessGame (no auto-elimination reasoning)', () => {
     await user.click(screen.getByTestId('two-q-ask-0'));
     await user.click(screen.getByTestId('two-q-ask-1'));
 
-    // 1. Click card contradicting Clue 1 only (blue-round)
+    expect(screen.getByTestId('confirm-answer-button')).toBeDisabled();
+
+    // 1. Pre-select card contradicting Clue 1 only (blue-round) -> NO grading until confirming
     await user.click(screen.getByTestId('two-q-candidate-blue-round'));
+    expect(screen.getByTestId('two-q-candidate-blue-round')).toHaveAttribute('data-selected', 'true');
+    expect(screen.getByTestId('confirm-answer-button')).not.toBeDisabled();
+    expect(onAttemptWrong).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('gentle-amber-hint')).toBeNull();
+
+    // Confirm wrong choice -> triggers amber clue hint & locks same wrong card until switching
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(onAttemptWrong).toHaveBeenCalledTimes(1);
     expect(onAttemptWrong).toHaveBeenLastCalledWith('classify_rule_mix');
     expect(onSolved).not.toHaveBeenCalled();
+    expect(screen.getByTestId('confirm-answer-button')).toBeDisabled();
 
     const hint1 = screen.getByTestId('gentle-amber-hint');
     expect(hint1).toHaveTextContent('第 1 題線索');
     expect(hint1).toHaveTextContent('再對照上面看看喔！');
     expect(hint1.textContent).not.toContain('❌');
+
+    // Re-clicking same wrong card does not re-enable confirm button
+    await user.click(screen.getByTestId('two-q-candidate-blue-round'));
+    expect(screen.getByTestId('confirm-answer-button')).toBeDisabled();
 
     // All 4 cards remain clickable & non-grayed
     for (const c of TEST_CANDIDATES) {
@@ -133,19 +148,23 @@ describe('TwoQuestionGuessGame (no auto-elimination reasoning)', () => {
       expect(btn.className).not.toMatch(/opacity-35|grayscale|cursor-not-allowed/);
     }
 
-    // 2. Click card contradicting Clue 2 only (red-square) — previous wrong card returns to white
+    // 2. Select & confirm card contradicting Clue 2 only (red-square) — previous wrong card returns to white
     await user.click(screen.getByTestId('two-q-candidate-red-square'));
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(onAttemptWrong).toHaveBeenCalledTimes(2);
     expect(screen.getByTestId('gentle-amber-hint')).toHaveTextContent('第 2 題線索');
     expect(screen.getByTestId('two-q-candidate-blue-round').className).toContain('bg-white');
 
-    // 3. Click card contradicting BOTH clues (blue-square)
+    // 3. Select & confirm card contradicting BOTH clues (blue-square)
     await user.click(screen.getByTestId('two-q-candidate-blue-square'));
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(onAttemptWrong).toHaveBeenCalledTimes(3);
     expect(screen.getByTestId('gentle-amber-hint')).toHaveTextContent('兩題線索都不符合');
 
-    // 4. Deduce & click the correct card (red-round) -> solved!
+    // 4. Deduce, select & confirm the correct card (red-round) -> solved!
     await user.click(screen.getByTestId('two-q-candidate-red-round'));
+    expect(onSolved).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(onSolved).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('success-feedback')).toBeInTheDocument();
     expect(screen.getByTestId('two-q-candidate-red-round').className).toContain('bg-emerald-50');

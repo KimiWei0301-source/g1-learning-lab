@@ -30,7 +30,6 @@ export function Stage5RainbowThinkingLab({
 }: MandarinL05StageRunProps) {
   const [challenges] = useState<L05Stage5Challenge[]>(() => generateL05Stage5Round());
   const [qIndex, setQIndex] = useState(0);
-  const [solved, setSolved] = useState(false);
 
   const current = challenges[qIndex];
   const isLast = qIndex === challenges.length - 1;
@@ -42,9 +41,22 @@ export function Stage5RainbowThinkingLab({
     }
     const nextIdx = qIndex + 1;
     setQIndex(nextIdx);
-    setSolved(false);
     onProgressChange(nextIdx + 1, challenges.length);
   };
+
+  const nextActionButton = (
+    <TouchButton
+      variant="primary"
+      onClick={handleAdvance}
+      className="px-5 text-[24px] xl:text-[28px] shrink-0 whitespace-nowrap"
+      data-testid="next-question-button"
+    >
+      <ZhuyinText
+        text={isLast ? '領取彩虹樂園金盃！' : '下一個挑戰 ▶'}
+        className="leading-[1.2]"
+      />
+    </TouchButton>
+  );
 
   return (
     <div
@@ -86,7 +98,8 @@ export function Stage5RainbowThinkingLab({
             wrongChoiceHint="再對照上面兩題線索看看字卡喔！"
             wrongMisconception="l05_thinking_logic_mix"
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => {}}
+            solvedAction={nextActionButton}
           />
         )}
 
@@ -104,7 +117,8 @@ export function Stage5RainbowThinkingLab({
             idleMessage="看看左邊的彩虹線索，點出說錯的那張彩虹牌！"
             successMessage="抓到迷糊小助手了！你觀察得又快又準！"
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => {}}
+            solvedAction={nextActionButton}
           />
         )}
 
@@ -140,26 +154,11 @@ export function Stage5RainbowThinkingLab({
             successMessage="順敘順序排得完全正確！彩虹滑梯開玩囉！"
             wrongMisconception="l05_thinking_logic_mix"
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => {}}
+            solvedAction={nextActionButton}
           />
         )}
       </div>
-
-      {solved && (
-        <div className="shrink-0 flex justify-end max-w-6xl w-full mx-auto">
-          <TouchButton
-            variant="primary"
-            onClick={handleAdvance}
-            className="px-6 text-[26px] xl:text-[28px] whitespace-nowrap"
-            data-testid="next-question-button"
-          >
-            <ZhuyinText
-              text={isLast ? '領取彩虹樂園金盃！' : '下一個挑戰 ▶'}
-              className="leading-[1.2]"
-            />
-          </TouchButton>
-        </div>
-      )}
     </div>
   );
 }

@@ -22,6 +22,7 @@ export function ThreeStepOrderGame({
   readyMessage = '排好三節車廂後，按「開車檢查！」',
   successMessage = '班車順序排得完全正確！準時出發！',
   wrongMisconception = 'order_reversed',
+  solvedAction,
 }: ThreeStepOrderProps) {
   const [slots, setSlots] = useState<[string | null, string | null, string | null]>([
     null,
@@ -161,20 +162,24 @@ export function ThreeStepOrderGame({
         </div>
       </div>
 
-      {/* Bottom row: submit + gentle feedback */}
+      {/* Bottom row: submit (swaps in-place to solvedAction once solved) + gentle feedback */}
       <div className="shrink-0 max-w-6xl w-full mx-auto flex items-center gap-2.5">
         <div className="flex-1 min-w-0">
-          <FeedbackBanner tone={feedback.tone} message={feedback.message} />
+          <FeedbackBanner tone={feedback.tone} message={feedback.message} compact />
         </div>
-        <TouchButton
-          variant="primary"
-          disabled={!allFilled || solved}
-          onClick={handleSubmit}
-          className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
-          data-testid="order-submit-button"
-        >
-          <ZhuyinText text={submitLabel} className="leading-[1.2]" />
-        </TouchButton>
+        {solved && solvedAction ? (
+          solvedAction
+        ) : (
+          <TouchButton
+            variant="primary"
+            disabled={!allFilled || solved}
+            onClick={handleSubmit}
+            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
+            data-testid="order-submit-button"
+          >
+            <ZhuyinText text={submitLabel} className="leading-[1.2]" />
+          </TouchButton>
+        )}
       </div>
     </div>
   );

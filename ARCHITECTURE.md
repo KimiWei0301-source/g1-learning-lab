@@ -16,9 +16,9 @@
 | 支柱／層級 | 主要路徑 | 現有規模（`g1s1` 基線） | 核心共識與不可破壞機制 |
 | :--- | :--- | :--- | :--- |
 | **多學期可插拔核心** | `src/semesters/`（`types.ts`, `registry.ts`, `semesterStorage.ts`, `packs/` 含 `g1s1Pack.ts` / `g1s2Pack.ts` / `g2g3RoadmapPacks.ts`）＋ `src/components/semesters/SemesterPickerModal.tsx` | `g1s1` 啟用、`g1s2` 就緒槽、`g2s1`–`g3s2` 藍圖 | `src/pages/HomePage.tsx` 頂部 `<header>` 內嵌 `h-[56px]` 學期膠囊（`1024×768` `<header>` 嚴格 `<= 64.5px`、`0px` 垂直增高） |
-| **1. 主線學習館** | `src/units/` 數學 U6–U9 與國語 L1–L7 引擎與元件；共用 `src/components/thinking/`（`TwoQuestionGuessGame.tsx`、`SillyAssistantCourtGame.tsx`、`ThreeStepOrderGame.tsx`） | 11 館／55 徽章（南一數 U6–U9 20 枚＋翰林國 L1–L7 77 官方生字 35 枚） | 全線接入 `src/utils/recentQuestionPool.ts` 防膩冷卻（L4–L7 第 3 關採雙層冷卻）；**PR #9 鐵律**：`TwoQuestionGuessGame` 絕不自動淘汰／變暗卡片、禁用「亮著的」 |
+| **1. 主線學習館** | `src/units/` 數學 U6–U9＋★深度思考館 與國語 L1–L7 引擎與元件；共用 `src/components/thinking/`（`TwoQuestionGuessGame.tsx`、`SillyAssistantCourtGame.tsx`、`ThreeStepOrderGame.tsx`）與 `src/components/shared/ConfirmAnswerBar.tsx` | 12 館／60 徽章（南一數 U6–U9＋★深度思考館 25 枚＋翰林國 L1–L7 77 官方生字 35 枚） | 全線接入 `src/utils/recentQuestionPool.ts` 防膩冷卻（L4–L7 第 3 關採雙層冷卻）；數學 U6–U9 導入 16 大軟性換皮池；**PR #9 鐵律**：`TwoQuestionGuessGame` 絕不自動淘汰／變暗卡片、禁用「亮著的」；全站選擇題採 `ConfirmAnswerBar` 先預選再確認 |
 | **2. 考前 3 分鐘圖像記憶圖鑑** | `src/components/atlas/`（數）＋ `src/components/mandarinAtlas/`（國） | 數 4 張 16 槽 ＋ 國 4 張 16 槽（共 8 張 32 槽純向量 SVG） | `viewBox="0 0 800 420"`、防原序洗牌；**拼圖模式未解鎖槽位隱藏答案標籤（國語圖鑑嚴格 0 個 SVG `<text>` 防破梗）** |
-| **3. 星狐小老師費曼特訓室** | `src/components/feynman/`（數）＋ `src/components/mandarinFeynman/`（國） | 數 8 題 ＋ 國 8 題（共 16 題三步費曼＋15 秒親子口說任務） | 共用 `src/components/feynman/StarFoxMascotSvg.tsx`（`confused` / `thinking` / `celebrate`）；國語頁首採分類名防破梗 |
+| **3. 星狐小老師費曼特訓室** | `src/components/feynman/`（數）＋ `src/components/mandarinFeynman/`（國） | 數 8 題 ＋ 國 8 題（共 16 題三步費曼＋15 秒親子口說任務） | 共用 `src/components/feynman/StarFoxMascotSvg.tsx`（`confused` / `thinking` / `celebrate`）；Step 1–2 接入 `ConfirmAnswerBar` 先預選再確認（答對無縫進下一步）；國語頁首採分類名防破梗 |
 | **4. 🏆 期末綜合模擬考＋弱點診斷** | `src/components/mockExam/`（`mockExamEngine.ts`, `mathMockBank.ts`, `mandarinMockBank.ts`, `mockExamStorage.ts`, `MockExamStage.tsx`, `MockExamDiagnosisCard.tsx`, `MockExamMiniVisual.tsx`） | 數 24 題池 ＋ 國 28 題池（共 52 題，每次 2+2+2+2 抽 8 題） | **嚴格不跨科**；考中隱藏單元標籤＋溫和正計時（零紅倒數）；連考 3 份 0 重疊；考後零紅叉 2 欄診斷卡＋同科費曼／圖鑑／主線三合一傳送門 |
 | **家長工具與字型守門** | `src/components/parent/ParentNotesDrawer.tsx`、`src/components/zhuyin/polyphoneDict.ts`、`src/components/zhuyin/ZhuyinText.tsx`（`AntiSpoilerZhuyinText`）、`public/fonts/BpmfGenSenRounded-M-Subset.woff2` | 全站 0 缺字、6,095 IVS、`ParentNotesDrawer` 雙科摘要 | 家長區一律 `.font-parent-plain`（無注音）；「一鍵清除紀錄」僅清除主線鍵（`clearProgress`）、絕不跨鍵清空 |
 
@@ -28,7 +28,7 @@
 
 * **學期偏好鍵（第 8 鍵）**：`g1_learning_lab_active_semester_v1`（`schemaVersion: 1`，損毀／無效／`coming-soon` 一律安全回退 `'g1s1'`）。
 * **`g1s1` 既有 7 鍵（100% byte-for-byte 零遷移永久保留，禁止改名或合併）**：
-  1. `g1_learning_lab_progress_v1`（slot: `progress`，主線 55 徽章）
+  1. `g1_learning_lab_progress_v1`（slot: `progress`，主線 60 徽章）
   2. `g1_learning_lab_visual_atlas_v1`（slot: `mathAtlas`，數學圖鑑 4 張）
   3. `g1_learning_lab_feynman_v1`（slot: `mathFeynman`，數學費曼 8 題）
   4. `g1_learning_lab_recent_pool_v1`（slot: `recentPool`，防膩冷卻抽題池）
@@ -37,9 +37,10 @@
   7. `g1_learning_lab_mock_exam_v1`（slot: `mockExam`，數國雙科模擬考紀錄）
 * **未來學期鍵（`g1s2`–`g3s2`）**：統一產生 `` `g1_learning_lab_${semesterId}_${slot}_v1` ``（6 學期 × 7 槽 ＋ 1 偏好鍵 ＝ **43 組鍵 0 碰撞**）。
 
-## 4. 低中年級注音護眼、防破梗與合規紅線（零放寬）
+## 4. 低中年級注音護眼、防誤觸確認與合規紅線（零放寬）
 
 * **字體與版面**：全站兒童可見注音皆使用 `public/fonts/BpmfGenSenRounded-M-Subset.woff2`（**0 缺字、零 `U+E01E0`**）；`src/components/layout/PromptHeading.tsx`（`PromptHeading`）`34px`（`1024×768` `30–32px`）、兒童注音底線 `>= 22px`、墨黑 `#0F172A`、觸控熱區 `>= 56×56px`、題幹 `<= 30` 漢字、`1024×768` 與 `1440×900` **100% 單屏零捲動**（首頁底部 3 欄延伸條於 `1024×768` 維持 `56px` 零增高）。
+* **全站選擇題防誤觸「先預選 ➔ 再確認答案」鐵律**：所有主線選擇題（數／國）、共用思維遊戲（`TwoQuestionGuessGame`、`SillyAssistantCourtGame`）與雙科費曼 Step 1–2 統一透過 `src/components/shared/ConfirmAnswerBar.tsx` 執行「`idle`（禁用確認鈕）➔ `selected`（靛藍預選框、`aria-pressed="true"`、`data-selected="true"`，不判對錯、不寫迷思、可改選）➔ 按 `data-testid="confirm-answer-button"`「確認答案」才判對錯；答錯亮溫和琥珀提示並鎖定同錯選項直到改選；答對原地切換 `next-question-button` 確保 `1024×768` 零增高」。既有情境提交鈕（`鳴笛發車！`、`小火車出發！`、`排好檢查！`、`ThreeStepOrderGame` 之 `開車檢查！` 等）保留既有文案與 `data-testid`。
 * **破音字詞典治理**：`src/components/zhuyin/polyphoneDict.ts` **僅允許於尾端補鎖新增多字詞條**，禁止修改既有已鎖定規則；非字型收錄符號（如 `▾`）以獨立無襯線 `<span>` 加 `aria-hidden="true"` 呈現。
 * **國語防破梗鐵律**：凡測驗讀音、部首、形近字之目標漢字，皆採「整句預解 IVS（如 `preResolveMandarinFeynmanIvs` / `preResolveMockExamIvs`）＋ `AntiSpoilerZhuyinText`（元件 prop 為 `plainChars`，題庫與 `PromptHeading` 以 `plainTargetChars` 傳入 ➔ `.font-parent-plain` 與 `[data-anti-spoiler="plain-hanzi"]`）」，且題幹與首錯提示嚴禁出現正解字。
 * **硬性禁區（由 `src/__tests__/compliance.test.tsx` 自動守門）**：嚴禁 `speechSynthesis`（零 TTS）、`<ruby>`、SVG `<title>`、未用 `useId()` 隔離之 `<defs>`、巢狀 `<button>`、紅叉懲罰（統一溫和琥珀色引導）、紅色倒數計時、高年級超綱術語（如數學 `圓柱／角柱／直角／周長／面積`、國語 `動詞／副詞／名詞／形容詞／譬喻／擬人／複句／疊字`）。
@@ -51,7 +52,7 @@
 3. **擴充延伸館與家長小筆記**：依學期包掛載該學期的圖像記憶圖鑑、星狐費曼特訓室、不跨科期末模擬考與《家長小筆記》分學期摘要（資料透過 `resolveSemesterStorageKey(semesterId, slot)` 寫入獨立鍵）。
 4. **字型與破音字前置實測**：對所有新增可見漢字實測 `public/fonts/BpmfGenSenRounded-M-Subset.woff2`（若缺字才以 `scripts/build-zhuyin-font.py` 重編子集），並於 `src/components/zhuyin/polyphoneDict.ts` 尾端補鎖新增多字破音詞條。
 5. **啟用學期並通過四道品質門禁**：將目標學期包 `status` 切為 `'active'`，確認以下四道門禁全綠後再開 PR：
-   * `npm test`（目前基線：**31 測試檔／161 項測試全綠**，含 `src/__tests__/compliance.test.tsx` 與 `src/semesters/__tests__/semesterPack.test.tsx` 多鍵隔離測試）
+   * `npm test`（含 `src/__tests__/compliance.test.tsx`、`src/components/shared/__tests__/confirmAnswerGate.test.tsx` 與 `src/semesters/__tests__/semesterPack.test.tsx` 多鍵隔離測試）
    * `npm run build`（`tsc -b && vite build` 0 錯誤）
-   * `npm run verify:layout`（`scripts/verify-layout.mjs`，目前基線：**374 / 374 項（187 畫面 × 2 解析度）雙解析度全綠**，涵蓋 `1024×768` 與 `1440×900`）
+   * `npm run verify:layout`（`scripts/verify-layout.mjs`，目前基線：**406 / 406 項（203 畫面 × 2 解析度，含既有 392 基準＋14 幀防誤觸四態驗證）雙解析度全綠**，涵蓋 `1024×768` 與 `1440×900`）
    * **雙解析度截圖目視驗收**：無捲動、無重疊、無孤字折行、無破梗。

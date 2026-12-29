@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   generateL03Stage4Round,
-  type L03ChoiceOption,
   type L03Stage4Question,
 } from '../engine/mandarinL03Engine';
 import type { MandarinL03StageRunProps } from './Stage1WhistleReading';
@@ -9,11 +8,15 @@ import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
 import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
 import { PromptHeading } from '../../../components/layout/PromptHeading';
+import {
+  CONFIRM_SELECT_PROMPT,
+  ConfirmAnswerBar,
+} from '../../../components/shared/ConfirmAnswerBar';
 
 /**
  * Stage 4 【疊詞節奏過山洞】
  * Dual sub-types (2 + 2 interleaved per round):
- * - Sub-type A (`rhythm`): 3-choice AABB reduplication & train whistle rhythm.
+ * - Sub-type A (`rhythm`): 3-choice AABB reduplication & train whistle rhythm with Select-Then-Confirm.
  * - Sub-type B (`sentence-order`): tap-first 3-card carriage sentence ordering (ZERO drag-and-drop).
  */
 export function Stage4RhythmSentenceTunnel({
@@ -31,6 +34,7 @@ export function Stage4RhythmSentenceTunnel({
     null,
     null,
   ]);
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [selectedWrongId, setSelectedWrongId] = useState<string | null>(null);
 
   const currentQ = questions[qIndex];
@@ -51,10 +55,21 @@ export function Stage4RhythmSentenceTunnel({
   const placedIds = new Set(slots.filter((id): id is string => id !== null));
   const allFilled = slots.every((id) => id !== null);
 
-  const handleChooseRhythm = (opt: L03ChoiceOption) => {
-    if (solved || currentQ.kind !== 'rhythm') return;
+  const handleSelectRhythm = (optId: string) => {
+    if (solved || currentQ.kind !== 'rhythm' || optId === selectedWrongId) return;
+    setPendingId(optId);
+    setSelectedWrongId(null);
+    setFeedback({ tone: 'idle', message: CONFIRM_SELECT_PROMPT });
+  };
+
+  const handleConfirmRhythm = () => {
+    if (solved || currentQ.kind !== 'rhythm' || !pendingId) return;
+    const opt = currentQ.options.find((o) => o.id === pendingId);
+    if (!opt) return;
+
     if (opt.isCorrect) {
       setSolved(true);
+      setPendingId(null);
       setSelectedWrongId(null);
       setFeedback({
         tone: 'success',
@@ -62,6 +77,7 @@ export function Stage4RhythmSentenceTunnel({
       });
     } else {
       setSelectedWrongId(opt.id);
+      setPendingId(null);
       onMisconception('l03_reduplication_order_mix');
       setFeedback({
         tone: 'hint',
@@ -119,6 +135,7 @@ export function Stage4RhythmSentenceTunnel({
     setQIndex(nextIdx);
     setSolved(false);
     setSlots([null, null, null]);
+    setPendingId(null);
     setSelectedWrongId(null);
     setFeedback({
       tone: 'idle',
@@ -126,6 +143,17 @@ export function Stage4RhythmSentenceTunnel({
     });
     onProgressChange(nextIdx + 1, questions.length);
   };
+
+  const nextActionButton = (
+    <TouchButton
+      variant="primary"
+      onClick={advance}
+      className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
+      data-testid="next-question-button"
+    >
+      <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
+    </TouchButton>
+  );
 
   return (
     <div
@@ -141,16 +169,21 @@ export function Stage4RhythmSentenceTunnel({
           <div className="grid grid-cols-3 gap-4 xl:gap-6 w-full">
             {currentQ.options.map((opt) => {
               const isWinner = solved && opt.isCorrect;
-              const isWrongPicked = selectedWrongId === opt.id;
+              const isSelected = !solved && pendingId === opt.id;
+              const isWrongPicked = !solved && selectedWrongId === opt.id;
               return (
                 <TouchButton
                   key={opt.id}
-                  variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
-                  onClick={() => handleChooseRhythm(opt)}
+                  variant={
+                    isWinner ? 'success' : isSelected ? 'selected' : isWrongPicked ? 'amber' : 'neutral'
+                  }
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelectRhythm(opt.id)}
                   disabled={solved}
                   className="w-full min-h-[116px] xl:min-h-[136px] text-[28px] xl:text-[34px]"
                   data-testid={`choice-option-${opt.id}`}
                   data-correct={opt.isCorrect ? 'true' : 'false'}
+                  data-selected={isSelected ? 'true' : 'false'}
                 >
                   <ZhuyinText text={opt.label} className="leading-[1.24]" />
                 </TouchButton>
@@ -232,34 +265,34 @@ export function Stage4RhythmSentenceTunnel({
         </div>
       )}
 
-      <div className="shrink-0 flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <FeedbackBanner tone={feedback.tone} message={feedback.message} />
+      {currentQ.kind === 'sentence-order' ? (
+        <div className="shrink-0 flex items-center gap-3">
+          <div className="flex-1 min-w-0">
+            <FeedbackBanner tone={feedback.tone} message={feedback.message} compact />
+          </div>
+          {!solved ? (
+            <TouchButton
+              variant="primary"
+              disabled={!allFilled}
+              onClick={handleSubmitSentence}
+              className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
+              data-testid="sentence-submit-button"
+            >
+              <ZhuyinText text="排好檢查！" className="leading-[1.2]" />
+            </TouchButton>
+          ) : (
+            nextActionButton
+          )}
         </div>
-
-        {currentQ.kind === 'sentence-order' && !solved && (
-          <TouchButton
-            variant="primary"
-            disabled={!allFilled}
-            onClick={handleSubmitSentence}
-            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
-            data-testid="sentence-submit-button"
-          >
-            <ZhuyinText text="排好檢查！" className="leading-[1.2]" />
-          </TouchButton>
-        )}
-
-        {solved && (
-          <TouchButton
-            variant="primary"
-            onClick={advance}
-            className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
-            data-testid="next-question-button"
-          >
-            <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
-          </TouchButton>
-        )}
-      </div>
+      ) : (
+        <ConfirmAnswerBar
+          feedback={feedback}
+          canConfirm={Boolean(pendingId)}
+          solved={solved}
+          onConfirm={handleConfirmRhythm}
+          nextAction={nextActionButton}
+        />
+      )}
     </div>
   );
 }

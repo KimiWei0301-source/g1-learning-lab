@@ -25,7 +25,6 @@ export function Stage1DetectiveTwoQ({
 }: Stage1DetectiveTwoQProps) {
   const [questions] = useState<DtStage1Question[]>(() => generateStage1DetectiveRound());
   const [index, setIndex] = useState(0);
-  const [solved, setSolved] = useState(false);
 
   const current = questions[index];
   const isLast = index === questions.length - 1;
@@ -40,8 +39,18 @@ export function Stage1DetectiveTwoQ({
       return;
     }
     setIndex((i) => i + 1);
-    setSolved(false);
   };
+
+  const nextAction = (
+    <TouchButton
+      variant="primary"
+      onClick={handleAdvance}
+      className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
+      data-testid="next-question-button"
+    >
+      <ZhuyinText text={isLast ? '領取金星徽章！' : '下一題 ▶'} className="leading-[1.2]" />
+    </TouchButton>
+  );
 
   return (
     <div
@@ -82,22 +91,10 @@ export function Stage1DetectiveTwoQ({
           successMessage="太棒了！你用兩題線索就鎖定唯一目標！"
           wrongMisconception={current.misconception}
           onAttemptWrong={onMisconception}
-          onSolved={() => setSolved(true)}
+          onSolved={() => undefined}
+          solvedAction={nextAction}
         />
       </div>
-
-      {solved && (
-        <div className="shrink-0 flex justify-end max-w-6xl w-full mx-auto">
-          <TouchButton
-            variant="primary"
-            onClick={handleAdvance}
-            className="px-6 text-[26px] xl:text-[28px] whitespace-nowrap"
-            data-testid="next-question-button"
-          >
-            <ZhuyinText text={isLast ? '領取金星徽章！' : '下一題 ▶'} className="leading-[1.2]" />
-          </TouchButton>
-        </div>
-      )}
     </div>
   );
 }

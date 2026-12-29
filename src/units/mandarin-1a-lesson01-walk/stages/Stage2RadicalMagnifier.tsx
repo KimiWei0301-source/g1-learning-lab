@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import {
   generateL01Stage2Round,
-  type L01ChoiceOption,
   type L01Stage2Question,
 } from '../engine/mandarinL01Engine';
 import type { MandarinL01StageRunProps } from './Stage1ReadingIsland';
 import { RadicalMagnifierCard } from '../components/RadicalMagnifierCard';
 import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
-import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
 import { PromptHeading } from '../../../components/layout/PromptHeading';
+import {
+  CONFIRM_SELECT_PROMPT,
+  ConfirmAnswerBar,
+} from '../../../components/shared/ConfirmAnswerBar';
 
 /**
  * Stage 2 【左右部件放大鏡】
@@ -26,6 +28,7 @@ export function Stage2RadicalMagnifier({
   const [questions] = useState<L01Stage2Question[]>(() => generateL01Stage2Round());
   const [qIndex, setQIndex] = useState(0);
   const [solved, setSolved] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [selectedWrongId, setSelectedWrongId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'idle' | 'hint' | 'success'; message: string }>({
     tone: 'idle',
@@ -35,10 +38,21 @@ export function Stage2RadicalMagnifier({
   const currentQ = questions[qIndex];
   const isLast = qIndex === questions.length - 1;
 
-  const handleChoose = (opt: L01ChoiceOption) => {
-    if (solved) return;
+  const handleSelect = (optId: string) => {
+    if (solved || optId === selectedWrongId) return;
+    setPendingId(optId);
+    setSelectedWrongId(null);
+    setFeedback({ tone: 'idle', message: CONFIRM_SELECT_PROMPT });
+  };
+
+  const handleConfirm = () => {
+    if (solved || !pendingId) return;
+    const opt = currentQ.options.find((o) => o.id === pendingId);
+    if (!opt) return;
+
     if (opt.isCorrect) {
       setSolved(true);
+      setPendingId(null);
       setSelectedWrongId(null);
       setFeedback({
         tone: 'success',
@@ -46,6 +60,7 @@ export function Stage2RadicalMagnifier({
       });
     } else {
       setSelectedWrongId(opt.id);
+      setPendingId(null);
       onMisconception('left_right_radical_swap');
       setFeedback({
         tone: 'hint',
@@ -62,6 +77,7 @@ export function Stage2RadicalMagnifier({
     const nextIdx = qIndex + 1;
     setQIndex(nextIdx);
     setSolved(false);
+    setPendingId(null);
     setSelectedWrongId(null);
     setFeedback({
       tone: 'idle',
@@ -86,16 +102,21 @@ export function Stage2RadicalMagnifier({
         <div className="grid grid-cols-3 gap-4 xl:gap-6 max-w-4xl w-full mx-auto">
           {currentQ.options.map((opt) => {
             const isWinner = solved && opt.isCorrect;
-            const isWrongPicked = selectedWrongId === opt.id;
+            const isSelected = !solved && pendingId === opt.id;
+            const isWrongPicked = !solved && selectedWrongId === opt.id;
             return (
               <TouchButton
                 key={opt.id}
-                variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
-                onClick={() => handleChoose(opt)}
+                variant={
+                  isWinner ? 'success' : isSelected ? 'selected' : isWrongPicked ? 'amber' : 'neutral'
+                }
+                aria-pressed={isSelected}
+                onClick={() => handleSelect(opt.id)}
                 disabled={solved}
                 className="w-full min-h-[104px] xl:min-h-[124px]"
                 data-testid={`choice-option-${opt.id}`}
                 data-correct={opt.isCorrect ? 'true' : 'false'}
+                data-selected={isSelected ? 'true' : 'false'}
               >
                 <span
                   className="font-parent-plain text-[54px] xl:text-[64px] font-extrabold leading-none select-none"
@@ -110,11 +131,12 @@ export function Stage2RadicalMagnifier({
         </div>
       </div>
 
-      <div className="shrink-0 flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <FeedbackBanner tone={feedback.tone} message={feedback.message} />
-        </div>
-        {solved && (
+      <ConfirmAnswerBar
+        feedback={feedback}
+        canConfirm={Boolean(pendingId)}
+        solved={solved}
+        onConfirm={handleConfirm}
+        nextAction={
           <TouchButton
             variant="primary"
             onClick={advance}
@@ -123,8 +145,8 @@ export function Stage2RadicalMagnifier({
           >
             <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
           </TouchButton>
-        )}
-      </div>
+        }
+      />
     </div>
   );
 }

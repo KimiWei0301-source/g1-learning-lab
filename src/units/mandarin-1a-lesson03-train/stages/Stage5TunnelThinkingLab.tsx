@@ -30,7 +30,6 @@ export function Stage5TunnelThinkingLab({
 }: MandarinL03StageRunProps) {
   const [challenges] = useState<L03Stage5Challenge[]>(() => generateL03Stage5Round());
   const [qIndex, setQIndex] = useState(0);
-  const [solved, setSolved] = useState(false);
 
   const current = challenges[qIndex];
   const isLast = qIndex === challenges.length - 1;
@@ -42,9 +41,22 @@ export function Stage5TunnelThinkingLab({
     }
     const nextIdx = qIndex + 1;
     setQIndex(nextIdx);
-    setSolved(false);
     onProgressChange(nextIdx + 1, challenges.length);
   };
+
+  const nextActionButton = (
+    <TouchButton
+      variant="primary"
+      onClick={handleAdvance}
+      className="px-5 text-[24px] xl:text-[28px] shrink-0 whitespace-nowrap"
+      data-testid="next-question-button"
+    >
+      <ZhuyinText
+        text={isLast ? '領取隧道站長金盃！' : '下一個挑戰 ▶'}
+        className="leading-[1.2]"
+      />
+    </TouchButton>
+  );
 
   return (
     <div
@@ -86,7 +98,8 @@ export function Stage5TunnelThinkingLab({
             wrongChoiceHint="再對照上面看看字卡喔！"
             wrongMisconception="l03_thinking_logic_mix"
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => {}}
+            solvedAction={nextActionButton}
           />
         )}
 
@@ -104,7 +117,8 @@ export function Stage5TunnelThinkingLab({
             idleMessage="看看左邊的山洞線索，點出說錯的那張車廂牌！"
             successMessage="抓到迷糊小助手了！你看得又快又準！"
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => {}}
+            solvedAction={nextActionButton}
           />
         )}
 
@@ -140,26 +154,11 @@ export function Stage5TunnelThinkingLab({
             successMessage="順敘順序排得完全正確！小火車過山洞囉！"
             wrongMisconception="l03_thinking_logic_mix"
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => {}}
+            solvedAction={nextActionButton}
           />
         )}
       </div>
-
-      {solved && (
-        <div className="shrink-0 flex justify-end max-w-6xl w-full mx-auto">
-          <TouchButton
-            variant="primary"
-            onClick={handleAdvance}
-            className="px-6 text-[26px] xl:text-[28px] whitespace-nowrap"
-            data-testid="next-question-button"
-          >
-            <ZhuyinText
-              text={isLast ? '領取隧道站長金盃！' : '下一個挑戰 ▶'}
-              className="leading-[1.2]"
-            />
-          </TouchButton>
-        </div>
-      )}
     </div>
   );
 }

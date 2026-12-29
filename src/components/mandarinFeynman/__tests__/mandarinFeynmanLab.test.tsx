@@ -412,14 +412,19 @@ describe('StarFox Mandarin Feynman Lab (L1-L7): Pure Engine, Anti-Spoiler, 3-Ste
       }
     }
 
-    // Tap WRONG option first -> stays on Step 1, amber hint (also keeps 「和」 plain, ZERO red X)
+    // Tap WRONG option first -> pre-selects without grading until confirming
+    expect(screen.getByTestId('confirm-answer-button')).toBeDisabled();
     const step1WrongBtn = within(screen.getByTestId('mandarin-feynman-options-grid'))
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false')!;
     await user.click(step1WrongBtn);
+    expect(step1WrongBtn).toHaveAttribute('data-selected', 'true');
+    expect(screen.queryByTestId('gentle-amber-hint')).toBeNull();
 
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('mandarin-feynman-stage')).toHaveAttribute('data-step', '1');
     expect(step1WrongBtn).toHaveAttribute('data-picked-wrong', 'true');
+    expect(screen.getByTestId('confirm-answer-button')).toBeDisabled();
     const step1Hint = screen.getByTestId('gentle-amber-hint');
     expect(stripZhuyinAnnotations(step1Hint.textContent ?? '')).toContain(
       mission5.step1Options[1].amberHint!,
@@ -429,11 +434,13 @@ describe('StarFox Mandarin Feynman Lab (L1-L7): Pure Engine, Anti-Spoiler, 3-Ste
     expect(hintPlainHe).toHaveClass('font-parent-plain');
     expect(hintPlainHe).toHaveAttribute('data-anti-spoiler', 'plain-hanzi');
 
-    // Tap CORRECT option -> Step 2 (thinking StarFox)
+    // Select & confirm CORRECT option -> Step 2 (thinking StarFox)
     const step1RightBtn = within(screen.getByTestId('mandarin-feynman-options-grid'))
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'true')!;
     await user.click(step1RightBtn);
+    expect(screen.getByTestId('mandarin-feynman-stage')).toHaveAttribute('data-step', '1');
+    await user.click(screen.getByTestId('confirm-answer-button'));
 
     expect(screen.getByTestId('mandarin-feynman-stage')).toHaveAttribute('data-step', '2');
     expect(screen.getByTestId('starfox-mascot')).toHaveAttribute('data-mood', 'thinking');
@@ -441,11 +448,14 @@ describe('StarFox Mandarin Feynman Lab (L1-L7): Pure Engine, Anti-Spoiler, 3-Ste
       stripZhuyinAnnotations(screen.getByTestId('mandarin-feynman-core-prompt').textContent ?? ''),
     ).toBe(mission5.step2FoxQuote);
 
-    // Step 2: tap WRONG first -> stays on Step 2, amber hint, zero red X
+    // Step 2: select & confirm WRONG first -> stays on Step 2, amber hint, zero red X
+    expect(screen.getByTestId('confirm-answer-button')).toBeDisabled();
     const step2WrongBtn = within(screen.getByTestId('mandarin-feynman-options-grid'))
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false')!;
     await user.click(step2WrongBtn);
+    expect(screen.queryByTestId('gentle-amber-hint')).toBeNull();
+    await user.click(screen.getByTestId('confirm-answer-button'));
 
     expect(screen.getByTestId('mandarin-feynman-stage')).toHaveAttribute('data-step', '2');
     expect(step2WrongBtn).toHaveAttribute('data-picked-wrong', 'true');
@@ -453,11 +463,13 @@ describe('StarFox Mandarin Feynman Lab (L1-L7): Pure Engine, Anti-Spoiler, 3-Ste
       mission5.step2Options[1].amberHint!,
     );
 
-    // Step 2: tap CORRECT -> Step 3 (celebrate StarFox + 15s speaking task with plain 「和」)
+    // Step 2: select & confirm CORRECT -> Step 3 (celebrate StarFox + 15s speaking task with plain 「和」)
     const step2RightBtn = within(screen.getByTestId('mandarin-feynman-options-grid'))
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'true')!;
     await user.click(step2RightBtn);
+    expect(screen.getByTestId('mandarin-feynman-stage')).toHaveAttribute('data-step', '2');
+    await user.click(screen.getByTestId('confirm-answer-button'));
 
     expect(screen.getByTestId('mandarin-feynman-stage')).toHaveAttribute('data-step', '3');
     expect(screen.getByTestId('starfox-mascot')).toHaveAttribute('data-mood', 'celebrate');

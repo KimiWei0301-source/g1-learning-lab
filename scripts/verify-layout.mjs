@@ -12,14 +12,13 @@
  * - All interactive touch targets >= 56x56px, zero clipping, zero overlap
  * - Zero nested <button>, zero <ruby>/<rt>, zero SVG <title>, zero console/HTTP errors
  *
- * Full-Site Coverage: 184 unique views x 2 resolutions = 368 screenshots
- * (Home Math 2x2 + 3-col 56px Visual Atlas / StarFox Feynman Lab / Final Mock Exam entries,
- *  Home Mandarin L1-L7 + 3-col 56px Extensions 0 ∕ 4, 0 ∕ 8 & 8題挑戰/最高 X ∕ 8, Dual-Subject
- *  ParentNotes Math U6-U9 + Mandarin L1-L7 w/ Atlas, Feynman & Mock Exam summaries + 15-sec listening
- *  checkpoints, all Math U6-U9 Lobbies/20 Stages/Visual Atlas/Feynman Lab, all Mandarin L1-L7
- *  Lobbies/35 Stages/Mandarin Visual Atlas/Mandarin StarFox Feynman Lab, and Grade-1 Math & Mandarin
- *  Final Mock Exam active stages w/ anti-spoiler tones/forms, 2-column Diagnosis Cards w/ 3-in-1
- *  portals, Wrong-Question Gentle Reviews, updated 3-col Home bars, and ParentNotes Mock Exam summaries).
+ * Full-Site Coverage: 203 unique views x 2 resolutions = 406 screenshots
+ * (392 baseline views across Home Math 3x2 + Deep Thinking Hall + 3-col 56px extensions,
+ *  Home Mandarin L1-L7 + 3-col 56px extensions, Dual-Subject ParentNotes Math U6-U9/DT +
+ *  Mandarin L1-L7, Math U6-U9 + Deep Thinking Lobbies/25 Stages/Visual Atlas/Feynman Lab,
+ *  Mandarin L1-L7 Lobbies/35 Stages/Mandarin Visual Atlas/Mandarin StarFox Feynman Lab, and
+ *  Grade-1 Math & Mandarin Final Mock Exam + Diagnosis + Wrong Review, PLUS 7 dedicated
+ *  Select-Then-Confirm idle/pre-select/solved views verifying zero premature grading).
  */
 
 import { spawn } from 'node:child_process';
@@ -431,6 +430,25 @@ async function auditView(
   return { ok: true, viewName, viewport: viewport.name, errors: [], report };
 }
 
+async function selectAndConfirm(page, optionLocator) {
+  await optionLocator.click();
+  await page.getByTestId('confirm-answer-button').click();
+}
+
+async function assertNoHintBeforeConfirm(page, viewport, viewName, failures) {
+  const hintCount = await page.getByTestId('gentle-amber-hint').count();
+  const confirmDisabled = await page.getByTestId('confirm-answer-button').isDisabled();
+  if (hintCount > 0 || confirmDisabled) {
+    failures.push({
+      viewport: viewport.name,
+      viewName,
+      errors: [
+        `Expected pre-select state with 0 amber hints and enabled confirm button (hints=${hintCount}, confirmDisabled=${confirmDisabled})`,
+      ],
+    });
+  }
+}
+
 async function auditThinkingStage5(page, viewport, prefix, failures, { captureClear = false } = {}) {
   let checkedCount = 0;
   const check = async (name) => {
@@ -500,8 +518,10 @@ async function auditThinkingStage5(page, viewport, prefix, failures, { captureCl
   }
   await check(`${prefix}-two-q`);
 
-  // Click a wrong candidate first -> verify amber contradiction hint & all 4 cards remain enabled + full brightness
+  // Pre-select a wrong candidate -> verify zero hint before confirm -> confirm -> verify amber hint & all 4 cards remain enabled + full brightness
   await page.locator('button[data-testid^="two-q-candidate-"][data-correct="false"]').first().click();
+  await assertNoHintBeforeConfirm(page, viewport, `${prefix}-two-q-hint`, failures);
+  await page.getByTestId('confirm-answer-button').click();
   await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
   const afterWrongCards = await page.evaluate(() =>
     Array.from(document.querySelectorAll('button[data-testid^="two-q-candidate-"]')).map((el) => {
@@ -527,15 +547,18 @@ async function auditThinkingStage5(page, viewport, prefix, failures, { captureCl
   }
   await check(`${prefix}-two-q-hint`);
 
-  // Now click the correct candidate to solve and advance
-  await page.locator('button[data-testid^="two-q-candidate-"][data-correct="true"]').first().click();
+  // Now select + confirm the correct candidate to solve and advance
+  await selectAndConfirm(
+    page,
+    page.locator('button[data-testid^="two-q-candidate-"][data-correct="true"]').first(),
+  );
   await page.getByTestId('next-question-button').click();
 
-  // Game 2: SillyAssistantCourtGame (click wrong card first to show amber hint!)
+  // Game 2: SillyAssistantCourtGame (select + confirm wrong card first to show amber hint!)
   await page.getByTestId('silly-assistant-court-game').waitFor({ state: 'visible' });
-  await page.locator('button[data-is-silly="false"]').first().click();
+  await selectAndConfirm(page, page.locator('button[data-is-silly="false"]').first());
   await check(`${prefix}-silly`);
-  await page.locator('button[data-is-silly="true"]').first().click();
+  await selectAndConfirm(page, page.locator('button[data-is-silly="true"]').first());
   await page.getByTestId('next-question-button').click();
 
   // Game 3: ThreeStepOrderGame (place 1 card so both filled & empty slot styles render)
@@ -770,7 +793,7 @@ async function main() {
         await runCheck('05h-parent-notes-m1l7', { expectParentPlain: true });
         await page.getByTestId('close-parent-notes-button').click();
 
-        // ==================== UNIT 6 (9 views: 06..13) ====================
+        // ==================== UNIT 6 (12 views: 06..13 incl. 4-state confirm gate) ====================
         await page.getByTestId('enter-unit06-button').click();
         await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
         await runCheck('06-u6-lobby');
@@ -778,19 +801,27 @@ async function main() {
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('u6-stage-1-view').waitFor({ state: 'visible' });
         await page.getByTestId('ten-frame-slot-0').click();
+        await runCheck('07a-u6-stage1-idle');
         await page.locator('button[data-correct="false"]').first().click();
+        await assertNoHintBeforeConfirm(page, viewport, '07b-u6-stage1-preselect', failures);
+        await runCheck('07b-u6-stage1-preselect');
+        await page.getByTestId('confirm-answer-button').click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('07-u6-stage1-combine');
+        await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
+        await page.getByTestId('next-question-button').waitFor({ state: 'visible' });
+        await runCheck('07c-u6-stage1-solved');
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('u6-stage-2-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('08-u6-stage2-add-more');
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-3').click();
         await page.getByTestId('u6-stage-3-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('09-u6-stage3-zero-eq');
         await page.getByTestId('back-button').click();
 
@@ -801,16 +832,16 @@ async function main() {
         for (let step = 0; step < 4 && (!u6Comm || !u6Make10); step += 1) {
           const kind = await page.getByTestId('u6-stage-4-view').getAttribute('data-question-kind');
           if (kind === 'commutative' && !u6Comm) {
-            await page.locator('button[data-correct="false"]').first().click();
+            await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
             await runCheck('10a-u6-stage4-commutative');
             u6Comm = true;
           } else if (kind === 'make-ten' && !u6Make10) {
-            await page.locator('button[data-correct="false"]').first().click();
+            await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
             await runCheck('10b-u6-stage4-make-ten');
             u6Make10 = true;
           }
           if (!u6Comm || !u6Make10) {
-            await page.locator('button[data-correct="true"]').first().click();
+            await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
             await page.getByTestId('next-question-button').click();
           }
         }
@@ -830,20 +861,20 @@ async function main() {
         await page.getByTestId('u7-stage-1-view').waitFor({ state: 'visible' });
         await page.getByTestId('lab-solid-can').click();
         await page.getByTestId('lab-test-roll-button').click();
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('15-u7-stage1-ramp-stack');
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('u7-stage-2-view').waitFor({ state: 'visible' });
         await page.getByTestId('stamp-press-button').click();
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('16-u7-stage2-stamp');
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-3').click();
         await page.getByTestId('u7-stage-3-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('17-u7-stage3-rotate-hint');
         await page.getByTestId('back-button').click();
 
@@ -863,7 +894,7 @@ async function main() {
             capturedClassify = true;
           }
           if (!capturedCollage || !capturedClassify) {
-            await page.locator('button[data-correct="true"]').first().click();
+            await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
             await page.getByTestId('next-question-button').click();
           }
         }
@@ -882,26 +913,26 @@ async function main() {
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('u8-stage-1-view').waitFor({ state: 'visible' });
         await page.getByTestId('pit-slot-0').click();
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('23-u8-stage1-f1-pit');
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('u8-stage-2-view').waitFor({ state: 'visible' });
         await page.getByTestId('compare-align-all-button').click();
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('24-u8-stage2-baseball-compare');
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-3').click();
         await page.getByTestId('u8-stage-3-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('25-u8-stage3-zero-eq');
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-4').click();
         await page.getByTestId('u8-stage-4-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('26-u8-stage4-referee');
         await page.getByTestId('back-button').click();
 
@@ -917,7 +948,7 @@ async function main() {
 
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('stage-1-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('31-u9-stage1-clock-tech');
         await page.getByTestId('back-button').click();
 
@@ -929,13 +960,13 @@ async function main() {
 
         await page.getByTestId('lobby-stage-3').click();
         await page.getByTestId('stage-3-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('33-u9-stage3-half-hour');
         await page.getByTestId('back-button').click();
 
         await page.getByTestId('lobby-stage-4').click();
         await page.getByTestId('stage-4-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await runCheck('34-u9-stage4-daily-schedule');
         await page.getByTestId('back-button').click();
 
@@ -944,13 +975,13 @@ async function main() {
           captureClear: true,
         });
 
-        // ==================== MATH DEEP THINKING HALL (8 views: 36..38b) ====================
+        // ==================== MATH DEEP THINKING HALL (9 views: 36..38b incl. pre-select) ====================
         await page.goto(BASE_URL, { waitUntil: 'networkidle' });
         await page.getByTestId('enter-deep-thinking-button').click();
         await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
         await runCheck('36-dt-lobby');
 
-        // Stage 1: TwoQuestionGuessGame (strict PR #9 equal brightness + zero auto-elimination)
+        // Stage 1: TwoQuestionGuessGame (strict PR #9 equal brightness + zero auto-elimination + Select-Then-Confirm)
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('dt-stage-1-view').waitFor({ state: 'visible' });
         await page.getByTestId('two-q-ask-0').click();
@@ -989,22 +1020,31 @@ async function main() {
         }
         await runCheck('37a-dt-stage1-two-q');
         await page.locator('button[data-testid^="two-q-candidate-"][data-correct="false"]').first().click();
+        await assertNoHintBeforeConfirm(page, viewport, '37a2-dt-stage1-preselect', failures);
+        await runCheck('37a2-dt-stage1-preselect');
+        await page.getByTestId('confirm-answer-button').click();
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('37b-dt-stage1-two-q-hint');
         await page.getByTestId('back-button').click();
 
-        // Stage 2: Reverse Thinking (first wrong -> amber hint)
+        // Stage 2: Reverse Thinking (first wrong -> confirm -> amber hint)
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('dt-stage-2-view').waitFor({ state: 'visible' });
-        await page.locator('[data-testid="dt-stage-2-view"] button[data-correct="false"]').first().click();
+        await selectAndConfirm(
+          page,
+          page.locator('[data-testid="dt-stage-2-view"] button[data-correct="false"]').first(),
+        );
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('37c-dt-stage2-reverse');
         await page.getByTestId('back-button').click();
 
-        // Stage 3: Time Arithmetic (first wrong -> amber hint + clock shift arc)
+        // Stage 3: Time Arithmetic (first wrong -> confirm -> amber hint + clock shift arc)
         await page.getByTestId('lobby-stage-3').click();
         await page.getByTestId('dt-stage-3-view').waitFor({ state: 'visible' });
-        await page.locator('[data-testid="dt-stage-3-view"] button[data-correct="false"]').first().click();
+        await selectAndConfirm(
+          page,
+          page.locator('[data-testid="dt-stage-3-view"] button[data-correct="false"]').first(),
+        );
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('37d-dt-stage3-time');
         await page.getByTestId('back-button').click();
@@ -1016,15 +1056,15 @@ async function main() {
         await runCheck('37e-dt-stage4-order');
         await page.getByTestId('back-button').click();
 
-        // Stage 5: SillyAssistantCourtGame (pick-truthful mode w/ 3-part courtroom evidence + stage clear)
+        // Stage 5: SillyAssistantCourtGame (pick-truthful mode w/ 3-part courtroom evidence + Select-Then-Confirm + stage clear)
         await page.getByTestId('lobby-stage-5').click();
         await page.getByTestId('dt-stage-5-view').waitFor({ state: 'visible' });
         await page.getByTestId('dt-silly-quote').waitFor({ state: 'visible' });
-        await page.locator('button[data-is-silly="true"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-is-silly="true"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('38a-dt-stage5-court');
         for (let step = 0; step < 3; step += 1) {
-          await page.locator('button[data-is-silly="false"]').first().click();
+          await selectAndConfirm(page, page.locator('button[data-is-silly="false"]').first());
           await page.getByTestId('next-question-button').click();
         }
         await page.getByTestId('stage-clear-view').waitFor({ state: 'visible' });
@@ -1108,7 +1148,7 @@ async function main() {
           await page.getByTestId('visual-atlas-hub').waitFor({ state: 'visible' });
         }
 
-        // ==================== STARFOX FEYNMAN LAB (7 views: 49..55) ====================
+        // ==================== STARFOX FEYNMAN LAB (8 views: 49..55 incl. pre-select) ====================
         await page.goto(BASE_URL, { waitUntil: 'networkidle' });
         const homeFeynmanInitial = await page.getByTestId('home-feynman-progress').textContent();
         if (!homeFeynmanInitial || !homeFeynmanInitial.includes('0 ∕ 8')) {
@@ -1131,20 +1171,32 @@ async function main() {
         await page.getByTestId('feynman-card-math-u9-half-next-hour').click();
         await page.getByTestId('feynman-stage').waitFor({ state: 'visible' });
 
-        // Step 1: tap wrong option first to verify non-spoiler amber hint & confused StarFox
+        // Step 1: pre-select wrong -> verify zero hint -> confirm -> non-spoiler amber hint & confused StarFox
         await page.locator('[data-testid="feynman-options-grid"] button[data-correct="false"]').click();
+        await assertNoHintBeforeConfirm(page, viewport, '51a-feynman-step1-preselect', failures);
+        await runCheck('51a-feynman-step1-preselect');
+        await page.getByTestId('confirm-answer-button').click();
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('51-feynman-step1-amber-hint');
 
-        // Step 1 correct -> immediately enters Step 2 (thinking StarFox); tap wrong first for amber hint
-        await page.locator('[data-testid="feynman-options-grid"] button[data-correct="true"]').click();
+        // Step 1 correct -> confirm -> enters Step 2 (thinking StarFox); select + confirm wrong for amber hint
+        await selectAndConfirm(
+          page,
+          page.locator('[data-testid="feynman-options-grid"] button[data-correct="true"]'),
+        );
         await page.locator('[data-testid="feynman-stage"][data-step="2"]').waitFor({ state: 'visible' });
-        await page.locator('[data-testid="feynman-options-grid"] button[data-correct="false"]').click();
+        await selectAndConfirm(
+          page,
+          page.locator('[data-testid="feynman-options-grid"] button[data-correct="false"]'),
+        );
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('52-feynman-step2-amber-hint');
 
-        // Step 2 correct -> immediately enters Step 3 (celebrate StarFox + 15-sec speaking task)
-        await page.locator('[data-testid="feynman-options-grid"] button[data-correct="true"]').click();
+        // Step 2 correct -> confirm -> enters Step 3 (celebrate StarFox + 15-sec speaking task)
+        await selectAndConfirm(
+          page,
+          page.locator('[data-testid="feynman-options-grid"] button[data-correct="true"]'),
+        );
         await page.getByTestId('feynman-step3-card').waitFor({ state: 'visible' });
         await runCheck('53-feynman-step3-speak-task');
 
@@ -1229,10 +1281,13 @@ async function main() {
         await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
         await runCheck('57-m1l1-lobby');
 
-        // Stage 1: Reading Island (verify >=1 anti-spoiler plain Hanzi card + amber hint)
+        // Stage 1: Reading Island (verify >=1 anti-spoiler plain Hanzi card + pre-select + amber hint)
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('m1l1-stage-1-view').waitFor({ state: 'visible' });
         await page.locator('button[data-correct="false"]').first().click();
+        await assertNoHintBeforeConfirm(page, viewport, '58a-m1l1-stage1-preselect', failures);
+        await runCheck('58a-m1l1-stage1-preselect', { expectAntiSpoilerMin: 1 });
+        await page.getByTestId('confirm-answer-button').click();
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('58-m1l1-stage1-reading', { expectAntiSpoilerMin: 1 });
         await page.getByTestId('back-button').click();
@@ -1240,7 +1295,7 @@ async function main() {
         // Stage 2: Radical Magnifier (verify 3 anti-spoiler plain Hanzi buttons + amber hint)
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('m1l1-stage-2-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('59-m1l1-stage2-radicals', { expectAntiSpoilerMin: 3 });
         await page.getByTestId('back-button').click();
@@ -1248,7 +1303,7 @@ async function main() {
         // Stage 3: Direction Trail (DinoDirectionTrail + amber hint)
         await page.getByTestId('lobby-stage-3').click();
         await page.getByTestId('m1l1-stage-3-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('60-m1l1-stage3-directions');
         await page.getByTestId('back-button').click();
@@ -1271,12 +1326,12 @@ async function main() {
               await page.getByTestId('next-question-button').click();
             }
           } else if (qKind === 'punctuation' && !capturedPunct) {
-            await page.locator('button[data-correct="false"]').first().click();
+            await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
             await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
             await runCheck('61b-m1l1-stage4-punct');
             capturedPunct = true;
             if (!capturedSentOrder) {
-              await page.locator('button[data-correct="true"]').first().click();
+              await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
               await page.getByTestId('next-question-button').click();
             }
           }
@@ -1299,7 +1354,7 @@ async function main() {
         // L2 Stage 1: Neutral Tone Wind Station (verify >=1 anti-spoiler plain Hanzi card + amber hint)
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('m1l2-stage-1-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('64-m1l2-stage1-reading', { expectAntiSpoilerMin: 1 });
         await page.getByTestId('back-button').click();
@@ -1307,7 +1362,7 @@ async function main() {
         // L2 Stage 2: Action Radical Detective (verify 3 anti-spoiler plain Hanzi buttons + amber hint)
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('m1l2-stage-2-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('65-m1l2-stage2-radicals', { expectAntiSpoilerMin: 3 });
         await page.getByTestId('back-button').click();
@@ -1315,7 +1370,7 @@ async function main() {
         // L2 Stage 3: Sprite Wind Field Vocabulary (SpriteWindField + amber hint)
         await page.getByTestId('lobby-stage-3').click();
         await page.getByTestId('m1l2-stage-3-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('66-m1l2-stage3-field');
         await page.getByTestId('back-button').click();
@@ -1338,12 +1393,12 @@ async function main() {
               await page.getByTestId('next-question-button').click();
             }
           } else if (qKind === 'fill-punct' && !capturedL2Fill) {
-            await page.locator('button[data-correct="false"]').first().click();
+            await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
             await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
             await runCheck('67b-m1l2-stage4-fill');
             capturedL2Fill = true;
             if (!capturedL2Sent) {
-              await page.locator('button[data-correct="true"]').first().click();
+              await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
               await page.getByTestId('next-question-button').click();
             }
           }
@@ -1366,7 +1421,7 @@ async function main() {
         // L3 Stage 1: Whistle Reading Station (verify >=1 anti-spoiler plain Hanzi card + amber hint)
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('m1l3-stage-1-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('70-m1l3-stage1-reading', { expectAntiSpoilerMin: 1 });
         await page.getByTestId('back-button').click();
@@ -1374,10 +1429,10 @@ async function main() {
         // L3 Stage 2: Pictograph Morph Magic (capture both unrevealed ? amber hint & golden Hanzi reveal)
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('m1l3-stage-2-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('71a-m1l3-stage2-morph-hint', { expectAntiSpoilerMin: 3 });
-        await page.locator('button[data-correct="true"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
         await page.getByTestId('pictograph-revealed-hanzi').waitFor({ state: 'visible' });
         await runCheck('71b-m1l3-stage2-morph-reveal', { expectAntiSpoilerMin: 3 });
         await page.getByTestId('back-button').click();
@@ -1400,12 +1455,12 @@ async function main() {
         for (let step = 0; step < 4 && (!capturedL3Rhythm || !capturedL3Sent); step += 1) {
           const qKind = await page.getByTestId('m1l3-stage-4-view').getAttribute('data-question-kind');
           if (qKind === 'rhythm' && !capturedL3Rhythm) {
-            await page.locator('button[data-correct="false"]').first().click();
+            await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
             await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
             await runCheck('73a-m1l3-stage4-rhythm');
             capturedL3Rhythm = true;
             if (!capturedL3Sent) {
-              await page.locator('button[data-correct="true"]').first().click();
+              await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
               await page.getByTestId('next-question-button').click();
             }
           } else if (qKind === 'sentence-order' && !capturedL3Sent) {
@@ -1438,7 +1493,7 @@ async function main() {
         // L4 Stage 1: Starry Reading Station (verify >=1 anti-spoiler plain Hanzi card + amber hint)
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('m1l4-stage-1-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('76-m1l4-stage1-reading', { expectAntiSpoilerMin: 1 });
         await page.getByTestId('back-button').click();
@@ -1447,10 +1502,10 @@ async function main() {
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('m1l4-stage-2-view').waitFor({ state: 'visible' });
         await page.getByTestId('magnifier-mystery-box').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('77a-m1l4-stage2-magnifier-hint', { expectAntiSpoilerMin: 4 });
-        await page.locator('button[data-correct="true"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
         await page.getByTestId('magnifier-revealed-hanzi').waitFor({ state: 'visible' });
         await runCheck('77b-m1l4-stage2-magnifier-reveal', { expectAntiSpoilerMin: 4 });
         await page.getByTestId('back-button').click();
@@ -1459,10 +1514,10 @@ async function main() {
         await page.getByTestId('lobby-stage-3').click();
         await page.getByTestId('m1l4-stage-3-view').waitFor({ state: 'visible' });
         await page.getByTestId('starry-bubble-mystery').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('78a-m1l4-stage3-bubble-hint');
-        await page.locator('button[data-correct="true"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
         await page.getByTestId('starry-bubble-filled').waitFor({ state: 'visible' });
         await runCheck('78b-m1l4-stage3-bubble-solved');
         await page.getByTestId('back-button').click();
@@ -1475,12 +1530,12 @@ async function main() {
         for (let step = 0; step < 4 && (!capturedL4Punct || !capturedL4Sent); step += 1) {
           const qKind = await page.getByTestId('m1l4-stage-4-view').getAttribute('data-question-kind');
           if (qKind === 'punct-fill' && !capturedL4Punct) {
-            await page.locator('button[data-correct="false"]').first().click();
+            await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
             await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
             await runCheck('79a-m1l4-stage4-punct');
             capturedL4Punct = true;
             if (!capturedL4Sent) {
-              await page.locator('button[data-correct="true"]').first().click();
+              await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
               await page.getByTestId('next-question-button').click();
             }
           } else if (qKind === 'sentence-order' && !capturedL4Sent) {
@@ -1513,7 +1568,7 @@ async function main() {
         // L5 Stage 1: Rainbow Reading Station (verify >=1 anti-spoiler plain Hanzi card + amber hint)
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('m1l5-stage-1-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('82-m1l5-stage1-reading', { expectAntiSpoilerMin: 1 });
         await page.getByTestId('back-button').click();
@@ -1522,10 +1577,10 @@ async function main() {
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('m1l5-stage-2-view').waitFor({ state: 'visible' });
         await page.getByTestId('palette-mystery-box').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('83a-m1l5-stage2-palette-hint', { expectAntiSpoilerMin: 3 });
-        await page.locator('button[data-correct="true"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
         await page.getByTestId('palette-revealed-hanzi').waitFor({ state: 'visible' });
         await runCheck('83b-m1l5-stage2-palette-reveal', { expectAntiSpoilerMin: 3 });
         await page.getByTestId('back-button').click();
@@ -1536,10 +1591,10 @@ async function main() {
         await page.locator('[data-testid="rainbow-slide-adventure"][data-solved="false"]').waitFor({
           state: 'visible',
         });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('84a-m1l5-stage3-slide-hint');
-        await page.locator('button[data-correct="true"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
         await page.locator('[data-testid="rainbow-slide-adventure"][data-solved="true"]').waitFor({
           state: 'visible',
         });
@@ -1554,12 +1609,12 @@ async function main() {
         for (let step = 0; step < 4 && (!capturedL5Fill || !capturedL5Sent); step += 1) {
           const qKind = await page.getByTestId('m1l5-stage-4-view').getAttribute('data-question-kind');
           if (qKind === 'pattern-fill' && !capturedL5Fill) {
-            await page.locator('button[data-correct="false"]').first().click();
+            await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
             await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
             await runCheck('85a-m1l5-stage4-fill');
             capturedL5Fill = true;
             if (!capturedL5Sent) {
-              await page.locator('button[data-correct="true"]').first().click();
+              await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
               await page.getByTestId('next-question-button').click();
             }
           } else if (qKind === 'sentence-order' && !capturedL5Sent) {
@@ -1592,7 +1647,7 @@ async function main() {
         // L6 Stage 1: Swing Reading Station (verify >=1 anti-spoiler plain Hanzi card + amber hint)
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('m1l6-stage-1-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('88-m1l6-stage1-reading', { expectAntiSpoilerMin: 1 });
         await page.getByTestId('back-button').click();
@@ -1601,10 +1656,10 @@ async function main() {
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('m1l6-stage-2-view').waitFor({ state: 'visible' });
         await page.getByTestId('puzzle-mystery-box').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('89a-m1l6-stage2-puzzle-hint', { expectAntiSpoilerMin: 3 });
-        await page.locator('button[data-correct="true"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
         await page.getByTestId('puzzle-revealed-hanzi').waitFor({ state: 'visible' });
         await runCheck('89b-m1l6-stage2-puzzle-reveal', { expectAntiSpoilerMin: 3 });
         await page.getByTestId('back-button').click();
@@ -1615,10 +1670,10 @@ async function main() {
         await page.locator('[data-testid="cloud-swing-stage"][data-solved="false"]').waitFor({
           state: 'visible',
         });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('90a-m1l6-stage3-swing-hint');
-        await page.locator('button[data-correct="true"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
         await page.locator('[data-testid="cloud-swing-stage"][data-solved="true"]').waitFor({
           state: 'visible',
         });
@@ -1633,12 +1688,12 @@ async function main() {
         for (let step = 0; step < 4 && (!capturedL6Fill || !capturedL6Sent); step += 1) {
           const qKind = await page.getByTestId('m1l6-stage-4-view').getAttribute('data-question-kind');
           if (qKind === 'pattern-fill' && !capturedL6Fill) {
-            await page.locator('button[data-correct="false"]').first().click();
+            await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
             await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
             await runCheck('91a-m1l6-stage4-fill');
             capturedL6Fill = true;
             if (!capturedL6Sent) {
-              await page.locator('button[data-correct="true"]').first().click();
+              await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
               await page.getByTestId('next-question-button').click();
             }
           } else if (qKind === 'sentence-order' && !capturedL6Sent) {
@@ -1671,7 +1726,7 @@ async function main() {
         // L7 Stage 1: Valley Reading Station (verify >=1 anti-spoiler plain Hanzi card + amber hint)
         await page.getByTestId('lobby-stage-1').click();
         await page.getByTestId('m1l7-stage-1-view').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('94-m1l7-stage1-reading', { expectAntiSpoilerMin: 1 });
         await page.getByTestId('back-button').click();
@@ -1680,10 +1735,10 @@ async function main() {
         await page.getByTestId('lobby-stage-2').click();
         await page.getByTestId('m1l7-stage-2-view').waitFor({ state: 'visible' });
         await page.getByTestId('vault-mystery-box').waitFor({ state: 'visible' });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('95a-m1l7-stage2-vault-hint', { expectAntiSpoilerMin: 3 });
-        await page.locator('button[data-correct="true"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
         await page.getByTestId('vault-revealed-hanzi').waitFor({ state: 'visible' });
         await runCheck('95b-m1l7-stage2-vault-reveal', { expectAntiSpoilerMin: 3 });
         await page.getByTestId('back-button').click();
@@ -1694,10 +1749,10 @@ async function main() {
         await page.locator('[data-testid="canyon-echo-stage"][data-solved="false"]').waitFor({
           state: 'visible',
         });
-        await page.locator('button[data-correct="false"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('96a-m1l7-stage3-echo-hint');
-        await page.locator('button[data-correct="true"]').first().click();
+        await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
         await page.locator('[data-testid="canyon-echo-stage"][data-solved="true"]').waitFor({
           state: 'visible',
         });
@@ -1712,12 +1767,12 @@ async function main() {
         for (let step = 0; step < 4 && (!capturedL7Fill || !capturedL7Sent); step += 1) {
           const qKind = await page.getByTestId('m1l7-stage-4-view').getAttribute('data-question-kind');
           if (qKind === 'pattern-fill' && !capturedL7Fill) {
-            await page.locator('button[data-correct="false"]').first().click();
+            await selectAndConfirm(page, page.locator('button[data-correct="false"]').first());
             await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
             await runCheck('97a-m1l7-stage4-fill');
             capturedL7Fill = true;
             if (!capturedL7Sent) {
-              await page.locator('button[data-correct="true"]').first().click();
+              await selectAndConfirm(page, page.locator('button[data-correct="true"]').first());
               await page.getByTestId('next-question-button').click();
             }
           } else if (qKind === 'sentence-order' && !capturedL7Sent) {
@@ -1847,7 +1902,7 @@ async function main() {
           }
         }
 
-        // ==================== MANDARIN STARFOX FEYNMAN LAB (8 views: 109..116) ====================
+        // ==================== MANDARIN STARFOX FEYNMAN LAB (9 views: 109..116 incl. pre-select) ====================
         // Return from Mandarin Visual Atlas Hub -> Home Mandarin tab (keeps 1 ∕ 4 atlas & 0 ∕ 8 feynman)
         await page.getByTestId('back-button').click();
         await page.getByTestId('enter-mandarin-feynman-button').waitFor({ state: 'visible' });
@@ -1873,32 +1928,43 @@ async function main() {
         await page.getByTestId('mandarin-feynman-filter-tones').click();
         await runCheck('110-mandarin-feynman-hub-filter-tones', { expectAntiSpoilerMin: 2 });
 
-        // 111. Mission #5 (你和我怎麼念) Step 1 wrong tap -> warm amber hint + anti-spoiler plain 「和」
+        // 111. Mission #5 (你和我怎麼念) Step 1 pre-select -> confirm wrong -> warm amber hint + anti-spoiler plain 「和」
         await page.getByTestId('mandarin-feynman-card-mandarin-feynman-he-sound').click();
         await page.getByTestId('mandarin-feynman-stage').waitFor({ state: 'visible' });
         await page
           .locator('[data-testid="mandarin-feynman-options-grid"] button[data-correct="false"]')
           .click();
+        await assertNoHintBeforeConfirm(
+          page,
+          viewport,
+          '111a-mandarin-feynman-m5-step1-preselect',
+          failures,
+        );
+        await runCheck('111a-mandarin-feynman-m5-step1-preselect', { expectAntiSpoilerMin: 3 });
+        await page.getByTestId('confirm-answer-button').click();
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('111-mandarin-feynman-m5-step1-hint', { expectAntiSpoilerMin: 3 });
 
-        // 112. Step 1 correct -> Step 2 wrong tap -> warm amber hint + anti-spoiler plain 「和」
-        await page
-          .locator('[data-testid="mandarin-feynman-options-grid"] button[data-correct="true"]')
-          .click();
+        // 112. Step 1 correct -> confirm -> Step 2 wrong -> confirm -> warm amber hint + anti-spoiler plain 「和」
+        await selectAndConfirm(
+          page,
+          page.locator('[data-testid="mandarin-feynman-options-grid"] button[data-correct="true"]'),
+        );
         await page
           .locator('[data-testid="mandarin-feynman-stage"][data-step="2"]')
           .waitFor({ state: 'visible' });
-        await page
-          .locator('[data-testid="mandarin-feynman-options-grid"] button[data-correct="false"]')
-          .click();
+        await selectAndConfirm(
+          page,
+          page.locator('[data-testid="mandarin-feynman-options-grid"] button[data-correct="false"]'),
+        );
         await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
         await runCheck('112-mandarin-feynman-m5-step2-hint', { expectAntiSpoilerMin: 2 });
 
-        // 113. Step 2 correct -> Step 3 15-sec speaking task + anti-spoiler plain 「和」
-        await page
-          .locator('[data-testid="mandarin-feynman-options-grid"] button[data-correct="true"]')
-          .click();
+        // 113. Step 2 correct -> confirm -> Step 3 15-sec speaking task + anti-spoiler plain 「和」
+        await selectAndConfirm(
+          page,
+          page.locator('[data-testid="mandarin-feynman-options-grid"] button[data-correct="true"]'),
+        );
         await page.getByTestId('mandarin-feynman-step3-card').waitFor({ state: 'visible' });
         await runCheck('113-mandarin-feynman-m5-step3-speak', { expectAntiSpoilerMin: 2 });
 
