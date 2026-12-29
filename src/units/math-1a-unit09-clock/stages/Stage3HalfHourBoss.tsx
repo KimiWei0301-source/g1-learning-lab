@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   generateStage3Round,
-  type ChoiceOption,
   type Stage3Question,
 } from '../engine/clockEngine';
 import { getMisconceptionHint } from '../data/clockData';
@@ -9,8 +8,11 @@ import type { StageRunProps } from './Stage1ClockTechnician';
 import { InteractiveTrainClock, type ClockHintMode } from '../components/InteractiveTrainClock';
 import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
-import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
 import { PromptHeading } from '../../../components/layout/PromptHeading';
+import {
+  CONFIRM_SELECT_PROMPT,
+  ConfirmAnswerBar,
+} from '../../../components/shared/ConfirmAnswerBar';
 
 export function Stage3HalfHourBoss({
   roundKey,
@@ -21,6 +23,7 @@ export function Stage3HalfHourBoss({
   const [questions] = useState<Stage3Question[]>(() => generateStage3Round());
   const [qIndex, setQIndex] = useState(0);
   const [solved, setSolved] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [selectedWrongId, setSelectedWrongId] = useState<string | null>(null);
   const [hintMode, setHintMode] = useState<ClockHintMode>('none');
   const [feedback, setFeedback] = useState<{ tone: 'idle' | 'hint' | 'success'; message: string }>({
@@ -31,10 +34,21 @@ export function Stage3HalfHourBoss({
   const currentQ = questions[qIndex];
   const isLast = qIndex === questions.length - 1;
 
-  const handleChooseOption = (option: ChoiceOption) => {
-    if (solved) return;
+  const handleSelect = (optId: string) => {
+    if (solved || optId === selectedWrongId) return;
+    setPendingId(optId);
+    setSelectedWrongId(null);
+    setFeedback({ tone: 'idle', message: CONFIRM_SELECT_PROMPT });
+  };
+
+  const handleConfirm = () => {
+    if (solved || !pendingId) return;
+    const option = currentQ.options.find((o) => o.id === pendingId);
+    if (!option) return;
+
     if (option.isCorrect) {
       setSolved(true);
+      setPendingId(null);
       setSelectedWrongId(null);
       setHintMode('half_next_hour');
       setFeedback({
@@ -43,6 +57,7 @@ export function Stage3HalfHourBoss({
       });
     } else {
       setSelectedWrongId(option.id);
+      setPendingId(null);
       const code = option.misconception ?? 'half_next_hour';
       onMisconception(code);
       setHintMode(code === 'half_next_hour' ? 'half_next_hour' : 'hand_pulse');
@@ -61,6 +76,7 @@ export function Stage3HalfHourBoss({
     const nextIdx = qIndex + 1;
     setQIndex(nextIdx);
     setSolved(false);
+    setPendingId(null);
     setSelectedWrongId(null);
     setHintMode('none');
     setFeedback({ tone: 'idle', message: '看看短針剛走過哪個數字，再選出對的時刻！' });
@@ -85,16 +101,21 @@ export function Stage3HalfHourBoss({
         <div className="col-span-6 flex flex-col gap-3 justify-center">
           {currentQ.options.map((opt) => {
             const isWinner = solved && opt.isCorrect;
-            const isWrongPicked = selectedWrongId === opt.id;
+            const isSelected = !solved && pendingId === opt.id;
+            const isWrongPicked = !solved && selectedWrongId === opt.id;
             return (
               <TouchButton
                 key={opt.id}
-                variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
-                onClick={() => handleChooseOption(opt)}
+                variant={
+                  isWinner ? 'success' : isSelected ? 'selected' : isWrongPicked ? 'amber' : 'neutral'
+                }
+                aria-pressed={isSelected}
+                onClick={() => handleSelect(opt.id)}
                 disabled={solved}
                 className="w-full min-h-[72px] xl:min-h-[82px] text-[28px] xl:text-[32px]"
                 data-testid={`choice-option-${opt.id}`}
                 data-correct={opt.isCorrect ? 'true' : 'false'}
+                data-selected={isSelected ? 'true' : 'false'}
               >
                 <ZhuyinText text={opt.label} className="leading-[1.2]" />
               </TouchButton>
@@ -103,11 +124,12 @@ export function Stage3HalfHourBoss({
         </div>
       </div>
 
-      <div className="shrink-0 flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <FeedbackBanner tone={feedback.tone} message={feedback.message} />
-        </div>
-        {solved && (
+      <ConfirmAnswerBar
+        feedback={feedback}
+        canConfirm={Boolean(pendingId)}
+        solved={solved}
+        onConfirm={handleConfirm}
+        nextAction={
           <TouchButton
             variant="primary"
             onClick={advanceQuestion}
@@ -116,8 +138,8 @@ export function Stage3HalfHourBoss({
           >
             <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
           </TouchButton>
-        )}
-      </div>
+        }
+      />
     </div>
   );
 }

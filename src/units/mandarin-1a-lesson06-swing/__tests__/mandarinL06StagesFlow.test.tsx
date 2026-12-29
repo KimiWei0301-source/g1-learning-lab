@@ -141,12 +141,16 @@ describe('Mandarin 1A Lesson 6 《秋千》: Full 5-stage flow, Word Family Puzz
       if (q === 0) {
         const wrongBtn = container.querySelector<HTMLButtonElement>('button[data-correct="false"]')!;
         await user.click(wrongBtn);
+        expect(screen.queryByTestId('gentle-amber-hint')).toBeNull();
+        expect(screen.getByTestId('confirm-answer-button')).toBeEnabled();
+        await user.click(screen.getByTestId('confirm-answer-button'));
         const hintEl = screen.getByTestId('gentle-amber-hint');
         expect(hintEl).toBeInTheDocument();
         expect(hintEl.textContent).not.toContain(targetChar);
       }
       const correctBtn = container.querySelector<HTMLButtonElement>('button[data-correct="true"]')!;
       await user.click(correctBtn);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();
@@ -169,6 +173,7 @@ describe('Mandarin 1A Lesson 6 《秋千》: Full 5-stage flow, Word Family Puzz
       if (q === 0) {
         const wrongBtn = container.querySelector<HTMLButtonElement>('button[data-correct="false"]')!;
         await user.click(wrongBtn);
+        await user.click(screen.getByTestId('confirm-answer-button'));
         const hintEl = screen.getByTestId('gentle-amber-hint');
         expect(hintEl).toBeInTheDocument();
         expect(hintEl.textContent).not.toContain(answerChar);
@@ -176,6 +181,7 @@ describe('Mandarin 1A Lesson 6 《秋千》: Full 5-stage flow, Word Family Puzz
 
       const correctBtn = container.querySelector<HTMLButtonElement>('button[data-correct="true"]')!;
       await user.click(correctBtn);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       // Post-solve: golden-teal reveal appears with answerChar
       expect(screen.getByTestId('puzzle-revealed-hanzi')).toHaveTextContent(answerChar);
       await user.click(screen.getByTestId('next-question-button'));
@@ -190,10 +196,12 @@ describe('Mandarin 1A Lesson 6 《秋千》: Full 5-stage flow, Word Family Puzz
       if (q === 0) {
         const wrongBtn = container.querySelector<HTMLButtonElement>('button[data-correct="false"]')!;
         await user.click(wrongBtn);
+        await user.click(screen.getByTestId('confirm-answer-button'));
         expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
       }
       const correctBtn = container.querySelector<HTMLButtonElement>('button[data-correct="true"]')!;
       await user.click(correctBtn);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       expect(screen.getByTestId('cloud-swing-stage')).toHaveAttribute('data-solved', 'true');
       await user.click(screen.getByTestId('next-question-button'));
     }
@@ -208,10 +216,12 @@ describe('Mandarin 1A Lesson 6 《秋千》: Full 5-stage flow, Word Family Puzz
         if (q === 0) {
           const wrongBtn = container.querySelector<HTMLButtonElement>('button[data-correct="false"]')!;
           await user.click(wrongBtn);
+          await user.click(screen.getByTestId('confirm-answer-button'));
           expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
         }
         const correctBtn = container.querySelector<HTMLButtonElement>('button[data-correct="true"]')!;
         await user.click(correctBtn);
+        await user.click(screen.getByTestId('confirm-answer-button'));
       } else {
         // Click-to-place & click-slot-to-return + wrong order amber hint
         await user.click(screen.getByTestId('sent-card-2'));
@@ -253,8 +263,9 @@ describe('Mandarin 1A Lesson 6 《秋千》: Full 5-stage flow, Word Family Puzz
     expect(new Set(guessCandidates.map((c) => c.className)).size).toBe(1);
     expect(screen.getByTestId('two-question-guess-game').textContent).not.toContain('亮著的');
 
-    // Pick wrong candidate -> gentle amber hint -> all 4 cards remain enabled & un-eliminated -> pick target
+    // Pick wrong candidate -> confirm -> gentle amber hint -> all 4 cards remain enabled & un-eliminated -> pick target -> confirm
     await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'false')!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     expect(screen.getByTestId('gentle-amber-hint').textContent).not.toContain('亮著的');
     for (const card of guessCandidates) {
@@ -262,15 +273,18 @@ describe('Mandarin 1A Lesson 6 《秋千》: Full 5-stage flow, Word Family Puzz
       expect(card).not.toHaveAttribute('data-eliminated');
     }
     await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'true')!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
     // Game 2: Silly Assistant Court
     expect(screen.getByTestId('silly-assistant-court-game')).toBeInTheDocument();
     const truthfulCard = container.querySelector<HTMLButtonElement>('button[data-is-silly="false"]')!;
     await user.click(truthfulCard);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     const sillyCard = container.querySelector<HTMLButtonElement>('button[data-is-silly="true"]')!;
     await user.click(sillyCard);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
     // Game 3: Three-Step Chronological Order

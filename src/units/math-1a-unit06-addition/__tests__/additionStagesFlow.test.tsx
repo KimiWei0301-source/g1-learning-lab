@@ -77,11 +77,13 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
     await user.click(screen.getByTestId('ten-frame-slot-1'));
     expect(screen.getByTestId('ten-frame-slot-1')).toHaveAttribute('data-egg', 'orange');
 
-    // Trigger first-wrong choice -> gentle amber hint without advancing
+    // Trigger first-wrong choice -> pre-selects without grading until confirming
     const s1Wrong = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false');
     await user.click(s1Wrong!);
+    expect(screen.queryByTestId('gentle-amber-hint')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     expect(screen.queryByTestId('next-question-button')).not.toBeInTheDocument();
 
@@ -90,6 +92,7 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       expect(screen.getByTestId('success-feedback')).toBeInTheDocument();
       await user.click(screen.getByTestId('next-question-button'));
     }
@@ -113,6 +116,7 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false');
     await user.click(s2Wrong!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
 
     for (let q = 0; q < 4; q += 1) {
@@ -120,6 +124,7 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();
@@ -133,6 +138,7 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false');
     await user.click(s3Wrong!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
 
     for (let q = 0; q < 4; q += 1) {
@@ -140,6 +146,7 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();
@@ -165,6 +172,7 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
           .getAllByRole('button')
           .find((b) => b.getAttribute('data-correct') === 'false');
         await user.click(s4Wrong!);
+        await user.click(screen.getByTestId('confirm-answer-button'));
         expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
       }
 
@@ -172,6 +180,7 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
 
       if (kind === 'commutative') {
         expect(screen.getByTestId('dino-scene-card')).toHaveAttribute('data-swapped', 'true');
@@ -203,11 +212,13 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
     }
     expect(new Set(guessCandidates.map((c) => c.className)).size).toBe(1);
     await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'false')!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     for (const card of guessCandidates) {
       expect(card).not.toBeDisabled();
     }
     await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'true')!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
     // Game 2: SillyAssistantCourtGame
@@ -216,11 +227,13 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-is-silly') === 'false');
     await user.click(truthful!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     const silly = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-is-silly') === 'true');
     await user.click(silly!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
     // Game 3: ThreeStepOrderGame
@@ -274,5 +287,5 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
     // Return Home -> global badge counter shows 10 / 20 (5 U6 + 0 U7 + 2 U8 + 3 U9)
     await user.click(screen.getByTestId('back-button'));
     expect(screen.getByTestId('total-badge-count')).toHaveTextContent('10 ∕ 25');
-  });
+  }, 20_000);
 });

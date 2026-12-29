@@ -289,25 +289,33 @@ describe('StarFox Feynman Lab (U6-U9): Pure Engine, 3-Step Flow, Filters & Isola
       mission.starFoxSillyQuote,
     );
 
-    // Tap WRONG option first -> stays on Step 1, retains selection, shows warm amber hint (ZERO red X)
+    // Tap WRONG option first -> pre-selects without grading until confirming
+    expect(screen.getByTestId('confirm-answer-button')).toBeDisabled();
     const step1WrongBtn = within(screen.getByTestId('feynman-options-grid'))
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false')!;
     await user.click(step1WrongBtn);
+    expect(step1WrongBtn).toHaveAttribute('data-selected', 'true');
+    expect(screen.queryByTestId('gentle-amber-hint')).toBeNull();
+    expect(screen.getByTestId('confirm-answer-button')).not.toBeDisabled();
 
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('feynman-stage')).toHaveAttribute('data-step', '1');
     expect(step1WrongBtn).toHaveAttribute('data-picked-wrong', 'true');
+    expect(screen.getByTestId('confirm-answer-button')).toBeDisabled();
     const step1Hint = screen.getByTestId('gentle-amber-hint');
     expect(stripZhuyinAnnotations(step1Hint.textContent ?? '')).toContain(
       mission.step1Options[1].amberHint!,
     );
     expect(step1Hint.textContent).not.toContain('❌');
 
-    // Tap CORRECT option -> immediately enters Step 2 (thinking StarFox)
+    // Select & confirm CORRECT option -> smoothly enters Step 2 (thinking StarFox)
     const step1RightBtn = within(screen.getByTestId('feynman-options-grid'))
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'true')!;
     await user.click(step1RightBtn);
+    expect(screen.getByTestId('feynman-stage')).toHaveAttribute('data-step', '1');
+    await user.click(screen.getByTestId('confirm-answer-button'));
 
     expect(screen.getByTestId('feynman-stage')).toHaveAttribute('data-step', '2');
     expect(screen.getByTestId('starfox-mascot')).toHaveAttribute('data-mood', 'thinking');
@@ -315,11 +323,14 @@ describe('StarFox Feynman Lab (U6-U9): Pure Engine, 3-Step Flow, Filters & Isola
       mission.step2FoxQuote,
     );
 
-    // Step 2: tap WRONG option first -> stays on Step 2, amber hint, zero red X
+    // Step 2: select & confirm WRONG option first -> stays on Step 2, amber hint, zero red X
+    expect(screen.getByTestId('confirm-answer-button')).toBeDisabled();
     const step2WrongBtn = within(screen.getByTestId('feynman-options-grid'))
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false')!;
     await user.click(step2WrongBtn);
+    expect(screen.queryByTestId('gentle-amber-hint')).toBeNull();
+    await user.click(screen.getByTestId('confirm-answer-button'));
 
     expect(screen.getByTestId('feynman-stage')).toHaveAttribute('data-step', '2');
     expect(step2WrongBtn).toHaveAttribute('data-picked-wrong', 'true');
@@ -329,11 +340,13 @@ describe('StarFox Feynman Lab (U6-U9): Pure Engine, 3-Step Flow, Filters & Isola
     );
     expect(step2Hint.textContent).not.toContain('❌');
 
-    // Tap CORRECT Step 2 option -> immediately enters Step 3 (celebrate StarFox + 15s speaking task)
+    // Select & confirm CORRECT Step 2 option -> smoothly enters Step 3 (celebrate StarFox + 15s speaking task)
     const step2RightBtn = within(screen.getByTestId('feynman-options-grid'))
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'true')!;
     await user.click(step2RightBtn);
+    expect(screen.getByTestId('feynman-stage')).toHaveAttribute('data-step', '2');
+    await user.click(screen.getByTestId('confirm-answer-button'));
 
     expect(screen.getByTestId('feynman-stage')).toHaveAttribute('data-step', '3');
     expect(screen.getByTestId('starfox-mascot')).toHaveAttribute('data-mood', 'celebrate');

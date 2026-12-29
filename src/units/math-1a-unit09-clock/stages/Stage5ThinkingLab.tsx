@@ -23,7 +23,6 @@ export function Stage5ThinkingLab({
 }: StageRunProps) {
   const [challenges] = useState<Stage5Challenge[]>(() => generateStage5Round());
   const [qIndex, setQIndex] = useState(0);
-  const [solved, setSolved] = useState(false);
 
   const current = challenges[qIndex];
   const isLast = qIndex === challenges.length - 1;
@@ -35,9 +34,19 @@ export function Stage5ThinkingLab({
     }
     const nextIdx = qIndex + 1;
     setQIndex(nextIdx);
-    setSolved(false);
     onProgressChange(nextIdx + 1, challenges.length);
   };
+
+  const nextAction = (
+    <TouchButton
+      variant="primary"
+      onClick={handleAdvance}
+      className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
+      data-testid="next-question-button"
+    >
+      <ZhuyinText text={isLast ? '領取特級徽章！' : '下一個挑戰 ▶'} className="leading-[1.2]" />
+    </TouchButton>
+  );
 
   return (
     <div
@@ -79,7 +88,8 @@ export function Stage5ThinkingLab({
             askFirstHint="先點上面兩張問題卡問完站長，就能鎖定答案喔！"
             wrongChoiceHint="再對照上面看看時鐘喔！"
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => undefined}
+            solvedAction={nextAction}
           />
         )}
 
@@ -95,7 +105,8 @@ export function Stage5ThinkingLab({
             }
             cards={current.cards}
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => undefined}
+            solvedAction={nextAction}
           />
         )}
 
@@ -126,23 +137,11 @@ export function Stage5ThinkingLab({
             submitLabel="開車檢查！"
             wrongHint={getMisconceptionHint('order_reversed')}
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => undefined}
+            solvedAction={nextAction}
           />
         )}
       </div>
-
-      {solved && (
-        <div className="shrink-0 flex justify-end max-w-6xl w-full mx-auto">
-          <TouchButton
-            variant="primary"
-            onClick={handleAdvance}
-            className="px-6 text-[26px] xl:text-[28px] whitespace-nowrap"
-            data-testid="next-question-button"
-          >
-            <ZhuyinText text={isLast ? '領取特級徽章！' : '下一個挑戰 ▶'} className="leading-[1.2]" />
-          </TouchButton>
-        </div>
-      )}
     </div>
   );
 }

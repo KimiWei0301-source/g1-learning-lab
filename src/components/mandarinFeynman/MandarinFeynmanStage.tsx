@@ -5,6 +5,10 @@ import { AntiSpoilerZhuyinText, ZhuyinText } from '../zhuyin/ZhuyinText';
 import { countChineseChars } from '../zhuyin/polyphoneDict';
 import { StarFoxMascotSvg } from '../feynman/StarFoxMascotSvg';
 import {
+  CONFIRM_SELECT_PROMPT,
+  ConfirmAnswerBar,
+} from '../shared/ConfirmAnswerBar';
+import {
   evaluateMandarinFeynmanChoice,
   getNextMandarinFeynmanMissionId,
   preResolveMandarinFeynmanIvs,
@@ -39,6 +43,7 @@ const STEP_LABELS: readonly { step: FeynmanStep; label: string }[] = [
  * - Directly reuses StarFoxMascotSvg (confused / thinking / celebrate) & AntiSpoilerZhuyinText
  * - Applies preResolveMandarinFeynmanIvs + plainTargetChars across Step 1-3 so target Hanzi
  *   (especially #5 「和」 & #6 「嗎」 and #1-4 lookalikes/radicals) NEVER leak Zhuyin spoilers
+ * - Step 1-2 use Select-Then-Confirm via ConfirmAnswerBar while preserving anti-spoiler banners
  * - Keeps Bopomofo syllables (ㄏㄜˊ / ㄏㄢˋ / ㄇㄚˇ) & short quoted Hanzi (「和」) unbroken across line wraps
  * - Header uses spoiler-free `國語費曼特訓室｜${categoryLabel}`
  */
@@ -56,6 +61,7 @@ export function MandarinFeynmanStage({
   const [step2Choices] = useState<[MandarinFeynmanChoiceOption, MandarinFeynmanChoiceOption]>(() =>
     shuffleMandarinFeynmanOptions(mission.step2Options),
   );
+  const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
   const [selectedWrongId, setSelectedWrongId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     tone: 'idle' | 'hint' | 'success';
@@ -119,11 +125,19 @@ export function MandarinFeynmanStage({
     );
   };
 
-  const handleChooseOption = (option: MandarinFeynmanChoiceOption) => {
-    if (step === 3) return;
-    const evaluation = evaluateMandarinFeynmanChoice(mission.id, step, option.id);
+  const handleSelectOption = (optionId: string) => {
+    if (step === 3 || optionId === selectedWrongId) return;
+    setPendingOptionId(optionId);
+    setSelectedWrongId(null);
+    setFeedback({ tone: 'idle', message: CONFIRM_SELECT_PROMPT });
+  };
+
+  const handleConfirmOption = () => {
+    if (step === 3 || !pendingOptionId) return;
+    const evaluation = evaluateMandarinFeynmanChoice(mission.id, step, pendingOptionId);
 
     if (evaluation.isCorrect) {
+      setPendingOptionId(null);
       setSelectedWrongId(null);
       if (step === 1) {
         setStep(2);
@@ -139,8 +153,9 @@ export function MandarinFeynmanStage({
         });
       }
     } else {
-      // Preserve child's selection + show option-specific gentle amber hint (ZERO red X, ZERO answer leak)
-      setSelectedWrongId(option.id);
+      // Preserve child's wrong choice highlight + show option-specific gentle amber hint (ZERO red X, ZERO answer leak)
+      setSelectedWrongId(pendingOptionId);
+      setPendingOptionId(null);
       setFeedback({
         tone: 'hint',
         message: evaluation.feedbackText,
@@ -156,6 +171,46 @@ export function MandarinFeynmanStage({
   };
 
   const activeChoices = step === 1 ? step1Choices : step2Choices;
+
+  const antiSpoilerBanner =
+    feedback.tone === 'hint' ? (
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="gentle-amber-hint"
+        className="min-h-[56px] w-full rounded-2xl border-2 border-amber-400 bg-amber-100/95 px-3.5 py-1.5 flex items-center justify-center gap-2.5 text-amber-950 text-[24px] xl:text-[28px] font-bold leading-[1.28] shadow-sm text-center"
+      >
+        <span
+          aria-hidden="true"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-400 text-amber-950 text-lg font-extrabold"
+        >
+          !
+        </span>
+        <span>{renderAntiSpoiler(feedback.message)}</span>
+      </div>
+    ) : feedback.tone === 'success' ? (
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="success-feedback"
+        className="min-h-[56px] w-full rounded-2xl border-2 border-emerald-400 bg-emerald-100/95 px-3.5 py-1.5 flex items-center justify-center gap-2.5 text-emerald-950 text-[24px] xl:text-[28px] font-bold leading-[1.28] shadow-sm text-center"
+      >
+        <span
+          aria-hidden="true"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white text-lg font-extrabold"
+        >
+          ★
+        </span>
+        <span>{renderAntiSpoiler(feedback.message)}</span>
+      </div>
+    ) : (
+      <div
+        aria-live="polite"
+        className="min-h-[56px] w-full rounded-2xl border-2 border-dashed border-amber-300/90 bg-white/75 px-3.5 py-1.5 flex items-center justify-center text-slate-700 text-[24px] xl:text-[28px] font-bold leading-[1.28] text-center"
+      >
+        <ZhuyinText text={feedback.message} className="leading-[1.28]" />
+      </div>
+    );
 
   return (
     <StageLayout
@@ -209,7 +264,7 @@ export function MandarinFeynmanStage({
           })}
         </section>
 
-        {/* STEP 1 & STEP 2: StarFox Speech Bubble + Mini Visual + 2 Shuffled Choice Cards + Anti-Spoiler Banner */}
+        {/* STEP 1 & STEP 2: StarFox Speech Bubble + Mini Visual + 2 Shuffled Choice Cards + Anti-Spoiler ConfirmAnswerBar */}
         {step !== 3 ? (
           <>
             <section className="flex-1 min-h-0 grid grid-cols-12 gap-3 xl:gap-4 items-stretch">
@@ -258,20 +313,25 @@ export function MandarinFeynmanStage({
               data-testid="mandarin-feynman-options-grid"
             >
               {activeChoices.map((opt, idx) => {
+                const isSelected = pendingOptionId === opt.id;
                 const isPickedWrong = selectedWrongId === opt.id;
                 return (
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => handleChooseOption(opt)}
+                    aria-pressed={isSelected}
+                    onClick={() => handleSelectOption(opt.id)}
                     data-testid={`mandarin-feynman-option-${idx}`}
                     data-option-id={opt.id}
                     data-correct={opt.isCorrect ? 'true' : 'false'}
+                    data-selected={isSelected ? 'true' : 'false'}
                     data-picked-wrong={isPickedWrong ? 'true' : 'false'}
                     className={`min-w-[56px] min-h-[96px] xl:min-h-[112px] w-full rounded-2xl xl:rounded-3xl border-2 px-4 py-3 xl:px-6 xl:py-4 flex items-center justify-center text-center transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
-                      isPickedWrong
-                        ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-300 shadow-sm'
-                        : 'bg-white border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/40 shadow-sm hover:shadow-md'
+                      isSelected
+                        ? 'bg-indigo-50 border-indigo-600 ring-4 ring-indigo-200 shadow-md'
+                        : isPickedWrong
+                          ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-300 shadow-sm'
+                          : 'bg-white border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/40 shadow-sm hover:shadow-md'
                     }`}
                   >
                     <span className="text-[24px] xl:text-[28px] font-extrabold text-[#0F172A] leading-[1.28]">
@@ -282,46 +342,14 @@ export function MandarinFeynmanStage({
               })}
             </section>
 
-            {/* Anti-Spoiler Gentle Feedback / Amber Guidance Banner (ZERO red X, ZERO Zhuyin leak) */}
+            {/* Anti-Spoiler Gentle Feedback + Confirm Answer Bar (ZERO red X, ZERO Zhuyin leak) */}
             <section className="shrink-0">
-              {feedback.tone === 'hint' ? (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  data-testid="gentle-amber-hint"
-                  className="min-h-[56px] w-full rounded-2xl border-2 border-amber-400 bg-amber-100/95 px-3.5 py-1.5 flex items-center justify-center gap-2.5 text-amber-950 text-[24px] xl:text-[28px] font-bold leading-[1.28] shadow-sm text-center"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-400 text-amber-950 text-lg font-extrabold"
-                  >
-                    !
-                  </span>
-                  <span>{renderAntiSpoiler(feedback.message)}</span>
-                </div>
-              ) : feedback.tone === 'success' ? (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  data-testid="success-feedback"
-                  className="min-h-[56px] w-full rounded-2xl border-2 border-emerald-400 bg-emerald-100/95 px-3.5 py-1.5 flex items-center justify-center gap-2.5 text-emerald-950 text-[24px] xl:text-[28px] font-bold leading-[1.28] shadow-sm text-center"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white text-lg font-extrabold"
-                  >
-                    ★
-                  </span>
-                  <span>{renderAntiSpoiler(feedback.message)}</span>
-                </div>
-              ) : (
-                <div
-                  aria-live="polite"
-                  className="min-h-[56px] w-full rounded-2xl border-2 border-dashed border-amber-300/90 bg-white/75 px-3.5 py-1.5 flex items-center justify-center text-slate-700 text-[24px] xl:text-[28px] font-bold leading-[1.28] text-center"
-                >
-                  <ZhuyinText text={feedback.message} className="leading-[1.28]" />
-                </div>
-              )}
+              <ConfirmAnswerBar
+                feedbackNode={antiSpoilerBanner}
+                canConfirm={Boolean(pendingOptionId)}
+                solved={false}
+                onConfirm={handleConfirmOption}
+              />
             </section>
           </>
         ) : (

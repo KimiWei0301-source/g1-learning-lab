@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import type { TwoQuestionGuessProps } from '../../types/thinking';
 import { ZhuyinText } from '../zhuyin/ZhuyinText';
-import { FeedbackBanner } from '../layout/FeedbackBanner';
 import { PromptHeading } from '../layout/PromptHeading';
+import { CONFIRM_SELECT_PROMPT, ConfirmAnswerBar } from '../shared/ConfirmAnswerBar';
 
 /**
  * Shared Grade-1 Thinking Game 1: 【2 問猜猜看】
  * Data-driven across subjects (Math / Mandarin / Life).
  * Players ask 2 yes/no questions; both clue results stay clearly visible at the top while all
  * 4 candidate cards remain identically bright and clickable so children deduce the answer themselves.
+ * Candidate selection uses Select-Then-Confirm (pre-select -> press 「確認答案」 to grade).
  */
 export function TwoQuestionGuessGame<T>({
   promptText,
@@ -26,8 +27,10 @@ export function TwoQuestionGuessGame<T>({
   readyToPickMessage = '兩題都問完了！對照線索選出對的列車！',
   successMessage = '太棒了！你用兩題就找到準點列車！',
   wrongMisconception = 'hand_swap',
+  solvedAction,
 }: TwoQuestionGuessProps<T>) {
   const [askedIds, setAskedIds] = useState<string[]>([]);
+  const [pendingCandidateId, setPendingCandidateId] = useState<string | null>(null);
   const [lastWrongId, setLastWrongId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'idle' | 'hint' | 'success'; message: string }>({
     tone: 'idle',
@@ -85,16 +88,28 @@ export function TwoQuestionGuessGame<T>({
       setFeedback({ tone: 'hint', message: askFirstHint });
       return;
     }
+    if (candidateId === lastWrongId) return;
 
-    if (candidateId === targetId) {
+    setPendingCandidateId(candidateId);
+    setLastWrongId(null);
+    setFeedback({ tone: 'idle', message: CONFIRM_SELECT_PROMPT });
+  };
+
+  const handleConfirm = () => {
+    if (solved || askedIds.length < 2 || !pendingCandidateId) return;
+
+    if (pendingCandidateId === targetId) {
       setSolved(true);
       setLastWrongId(null);
+      setPendingCandidateId(null);
       setFeedback({ tone: 'success', message: successMessage });
       onSolved();
     } else {
-      setLastWrongId(candidateId);
+      const wrongId = pendingCandidateId;
+      setLastWrongId(wrongId);
+      setPendingCandidateId(null);
       onAttemptWrong(wrongMisconception);
-      setFeedback({ tone: 'hint', message: buildWrongChoiceMessage(candidateId) });
+      setFeedback({ tone: 'hint', message: buildWrongChoiceMessage(wrongId) });
     }
   };
 
@@ -153,27 +168,32 @@ export function TwoQuestionGuessGame<T>({
         })}
       </div>
 
-      {/* 4 candidate cards — never auto-eliminate, dim, or disable based on asked clues */}
+      {/* 4 candidate cards — never auto-eliminate, dim, or disable based on asked clues (PR #9) */}
       <div className="flex-1 min-h-0 grid grid-cols-4 gap-2.5 xl:gap-3.5 max-w-6xl w-full mx-auto items-stretch">
         {candidates.map((cand) => {
           const isWinner = solved && cand.id === targetId;
+          const isSelected = !solved && pendingCandidateId === cand.id;
           const isLastWrong = !solved && lastWrongId === cand.id;
           return (
             <button
               key={cand.id}
               type="button"
               disabled={solved}
+              aria-pressed={isSelected}
               onClick={() => handleSelectCandidate(cand.id)}
               data-testid={`two-q-candidate-${cand.id}`}
               data-correct={cand.id === targetId ? 'true' : 'false'}
-              className={`min-w-[56px] min-h-[56px] rounded-2xl border-2 p-2 xl:p-3 flex flex-col items-center justify-center gap-1.5 transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              data-selected={isSelected ? 'true' : 'false'}
+              className={`min-w-[56px] min-h-[56px] rounded-2xl border-2 p-2 xl:p-3 flex flex-col items-center justify-center gap-1.5 transition-all opacity-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 isWinner
                   ? 'bg-emerald-50 border-emerald-500 ring-4 ring-emerald-200 shadow-md scale-[1.02] cursor-default'
-                  : isLastWrong
-                    ? 'bg-amber-50 border-amber-500 ring-2 ring-amber-200 shadow-sm cursor-pointer'
-                    : solved
-                      ? 'bg-white border-amber-300 shadow-sm cursor-default'
-                      : 'bg-white border-amber-300 hover:border-orange-500 hover:bg-amber-50/70 shadow-sm cursor-pointer'
+                  : isSelected
+                    ? 'bg-indigo-50 border-indigo-600 ring-4 ring-indigo-200 shadow-md cursor-pointer'
+                    : isLastWrong
+                      ? 'bg-amber-50 border-amber-500 ring-2 ring-amber-200 shadow-sm cursor-pointer'
+                      : solved
+                        ? 'bg-white border-amber-300 shadow-sm cursor-default'
+                        : 'bg-white border-amber-300 hover:border-orange-500 hover:bg-amber-50/70 shadow-sm cursor-pointer'
               }`}
             >
               {renderCandidate(cand, false)}
@@ -185,9 +205,14 @@ export function TwoQuestionGuessGame<T>({
         })}
       </div>
 
-      <div className="shrink-0 max-w-6xl w-full mx-auto">
-        <FeedbackBanner tone={feedback.tone} message={feedback.message} />
-      </div>
+      <ConfirmAnswerBar
+        className="max-w-6xl mx-auto"
+        feedback={feedback}
+        canConfirm={askedIds.length >= 2 && Boolean(pendingCandidateId)}
+        solved={solved}
+        onConfirm={handleConfirm}
+        nextAction={solvedAction}
+      />
     </div>
   );
 }

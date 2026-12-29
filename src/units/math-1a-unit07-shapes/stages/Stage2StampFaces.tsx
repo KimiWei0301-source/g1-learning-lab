@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import {
   generateStage2Round,
-  type PlaneShapeKind,
   type Stage2StampQuestion,
-  type U7ChoiceOption,
 } from '../engine/shapesEngine';
 import { getUnit07MisconceptionHint } from '../data/shapesData';
 import type { U7StageRunProps } from './Stage1RollAndStack';
 import { StampPadVisual } from '../components/ShapeStampAndTangramPad';
 import { ZhuyinText } from '../../../components/zhuyin/ZhuyinText';
 import { TouchButton } from '../../../components/layout/TouchButton';
-import { FeedbackBanner } from '../../../components/layout/FeedbackBanner';
 import { PromptHeading } from '../../../components/layout/PromptHeading';
+import {
+  CONFIRM_SELECT_PROMPT,
+  ConfirmAnswerBar,
+} from '../../../components/shared/ConfirmAnswerBar';
 
 export function Stage2StampFaces({
   roundKey,
@@ -22,6 +23,7 @@ export function Stage2StampFaces({
   const [questions] = useState<Stage2StampQuestion[]>(() => generateStage2Round());
   const [qIndex, setQIndex] = useState(0);
   const [solved, setSolved] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [selectedWrongId, setSelectedWrongId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'idle' | 'hint' | 'success'; message: string }>({
     tone: 'idle',
@@ -31,10 +33,21 @@ export function Stage2StampFaces({
   const currentQ = questions[qIndex];
   const isLast = qIndex === questions.length - 1;
 
-  const handleChoose = (opt: U7ChoiceOption<PlaneShapeKind>) => {
-    if (solved) return;
+  const handleSelect = (optId: string) => {
+    if (solved || optId === selectedWrongId) return;
+    setPendingId(optId);
+    setSelectedWrongId(null);
+    setFeedback({ tone: 'idle', message: CONFIRM_SELECT_PROMPT });
+  };
+
+  const handleConfirm = () => {
+    if (solved || !pendingId) return;
+    const opt = currentQ.options.find((o) => o.id === pendingId);
+    if (!opt) return;
+
     if (opt.isCorrect) {
       setSolved(true);
+      setPendingId(null);
       setSelectedWrongId(null);
       setFeedback({
         tone: 'success',
@@ -42,6 +55,7 @@ export function Stage2StampFaces({
       });
     } else {
       setSelectedWrongId(opt.id);
+      setPendingId(null);
       const code = opt.misconception ?? 'stamp_face_error';
       onMisconception(code);
       setFeedback({
@@ -59,6 +73,7 @@ export function Stage2StampFaces({
     const nextIdx = qIndex + 1;
     setQIndex(nextIdx);
     setSolved(false);
+    setPendingId(null);
     setSelectedWrongId(null);
     setFeedback({
       tone: 'idle',
@@ -88,16 +103,21 @@ export function Stage2StampFaces({
         <div className="col-span-5 flex flex-col gap-3 justify-center">
           {currentQ.options.map((opt) => {
             const isWinner = solved && opt.isCorrect;
-            const isWrongPicked = selectedWrongId === opt.id;
+            const isSelected = !solved && pendingId === opt.id;
+            const isWrongPicked = !solved && selectedWrongId === opt.id;
             return (
               <TouchButton
                 key={opt.id}
-                variant={isWinner ? 'success' : isWrongPicked ? 'amber' : 'neutral'}
-                onClick={() => handleChoose(opt)}
+                variant={
+                  isWinner ? 'success' : isSelected ? 'selected' : isWrongPicked ? 'amber' : 'neutral'
+                }
+                aria-pressed={isSelected}
+                onClick={() => handleSelect(opt.id)}
                 disabled={solved}
                 className="w-full min-h-[72px] xl:min-h-[82px] text-[28px] xl:text-[32px]"
                 data-testid={`choice-option-${opt.id}`}
                 data-correct={opt.isCorrect ? 'true' : 'false'}
+                data-selected={isSelected ? 'true' : 'false'}
               >
                 <ZhuyinText text={opt.label} className="leading-[1.2]" />
               </TouchButton>
@@ -106,11 +126,12 @@ export function Stage2StampFaces({
         </div>
       </div>
 
-      <div className="shrink-0 flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <FeedbackBanner tone={feedback.tone} message={feedback.message} />
-        </div>
-        {solved && (
+      <ConfirmAnswerBar
+        feedback={feedback}
+        canConfirm={Boolean(pendingId)}
+        solved={solved}
+        onConfirm={handleConfirm}
+        nextAction={
           <TouchButton
             variant="primary"
             onClick={advance}
@@ -119,8 +140,8 @@ export function Stage2StampFaces({
           >
             <ZhuyinText text={isLast ? '領取徽章！' : '下一題 ▶'} className="leading-[1.2]" />
           </TouchButton>
-        )}
-      </div>
+        }
+      />
     </div>
   );
 }

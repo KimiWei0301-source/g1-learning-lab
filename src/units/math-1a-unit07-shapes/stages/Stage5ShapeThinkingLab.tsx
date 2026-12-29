@@ -25,7 +25,6 @@ export function Stage5ShapeThinkingLab({
 }: U7StageRunProps) {
   const [challenges] = useState<U7Stage5Challenge[]>(() => generateStage5Round());
   const [qIndex, setQIndex] = useState(0);
-  const [solved, setSolved] = useState(false);
 
   const current = challenges[qIndex];
   const isLast = qIndex === challenges.length - 1;
@@ -37,9 +36,19 @@ export function Stage5ShapeThinkingLab({
     }
     const nextIdx = qIndex + 1;
     setQIndex(nextIdx);
-    setSolved(false);
     onProgressChange(nextIdx + 1, challenges.length);
   };
+
+  const nextAction = (
+    <TouchButton
+      variant="primary"
+      onClick={handleAdvance}
+      className="px-5 text-[26px] xl:text-[28px] shrink-0 whitespace-nowrap"
+      data-testid="next-question-button"
+    >
+      <ZhuyinText text={isLast ? '領取道館冠軍金星！' : '下一個挑戰 ▶'} className="leading-[1.2]" />
+    </TouchButton>
+  );
 
   return (
     <div
@@ -83,7 +92,8 @@ export function Stage5ShapeThinkingLab({
             wrongChoiceHint="再對照上面看看精靈喔！"
             wrongMisconception="classify_rule_mix"
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => undefined}
+            solvedAction={nextAction}
           />
         )}
 
@@ -103,7 +113,8 @@ export function Stage5ShapeThinkingLab({
             idleMessage="看看左邊圖卡，點出說錯的那張精靈牌！"
             successMessage="抓到迷糊小助手了！你的形狀觀念超清楚！"
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => undefined}
+            solvedAction={nextAction}
           />
         )}
 
@@ -139,23 +150,11 @@ export function Stage5ShapeThinkingLab({
             successMessage="蓋印實驗順序全對！形狀道館挑戰成功！"
             wrongMisconception="stamp_face_error"
             onAttemptWrong={onMisconception}
-            onSolved={() => setSolved(true)}
+            onSolved={() => undefined}
+            solvedAction={nextAction}
           />
         )}
       </div>
-
-      {solved && (
-        <div className="shrink-0 flex justify-end max-w-6xl w-full mx-auto">
-          <TouchButton
-            variant="primary"
-            onClick={handleAdvance}
-            className="px-6 text-[26px] xl:text-[28px] whitespace-nowrap"
-            data-testid="next-question-button"
-          >
-            <ZhuyinText text={isLast ? '領取道館冠軍金星！' : '下一個挑戰 ▶'} className="leading-[1.2]" />
-          </TouchButton>
-        </div>
-      )}
     </div>
   );
 }

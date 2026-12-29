@@ -4,6 +4,7 @@ export type TouchButtonVariant =
   | 'primary'
   | 'secondary'
   | 'neutral'
+  | 'selected'
   | 'amber'
   | 'success'
   | 'indigo'
@@ -21,6 +22,8 @@ const VARIANT_CLASSES: Record<TouchButtonVariant, string> = {
     'bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white border-2 border-sky-700 shadow-md',
   neutral:
     'bg-white hover:bg-amber-50 active:scale-[0.98] text-[#0F172A] border-2 border-amber-300 shadow-sm',
+  selected:
+    'bg-indigo-50 hover:bg-indigo-100/80 active:scale-[0.98] text-indigo-950 border-2 border-indigo-600 ring-4 ring-indigo-200 shadow-md',
   amber:
     'bg-amber-100 hover:bg-amber-200 active:scale-[0.98] text-amber-950 border-2 border-amber-400 shadow-sm',
   success:

@@ -1870,6 +1870,8 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         c.sillyReasoning,
         c.wrongHint,
       ]),
+      '確認答案',
+      '選好了！按右邊「確認答案」送出喔！',
     ];
     for (const s of sampleAll) {
       expect(convertToZhuyinIvs(s)).not.toContain(String.fromCodePoint(0xe01e0));
@@ -1948,12 +1950,14 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     );
     expect(step1Correct).not.toBeNull();
     await user.click(step1Correct!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     assertDomClean('FeynmanStage Step 2');
     const step2Correct = container.querySelector<HTMLButtonElement>(
       '[data-testid="feynman-options-grid"] button[data-correct="true"]',
     );
     expect(step2Correct).not.toBeNull();
     await user.click(step2Correct!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     assertDomClean('FeynmanStage Step 3');
     await user.click(screen.getByTestId('feynman-complete-button'));
     assertDomClean('FeynmanStage Step 3 Star Earned');
@@ -2009,12 +2013,14 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     );
     expect(mandarinStep1Correct).not.toBeNull();
     await user.click(mandarinStep1Correct!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     assertDomClean('MandarinFeynmanStage Step 2');
     const mandarinStep2Correct = container.querySelector<HTMLButtonElement>(
       '[data-testid="mandarin-feynman-options-grid"] button[data-correct="true"]',
     );
     expect(mandarinStep2Correct).not.toBeNull();
     await user.click(mandarinStep2Correct!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     assertDomClean('MandarinFeynmanStage Step 3');
     await user.click(screen.getByTestId('mandarin-feynman-complete-button'));
     assertDomClean('MandarinFeynmanStage Step 3 Star Earned');

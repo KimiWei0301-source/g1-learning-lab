@@ -3,6 +3,8 @@ import { ZhuyinText } from '../zhuyin/ZhuyinText';
 export interface FeedbackBannerProps {
   tone: 'idle' | 'hint' | 'success';
   message: string;
+  /** Slightly tighter 24px text at 1024x768 when paired side-by-side with ConfirmAnswerBar */
+  compact?: boolean;
 }
 
 /**
@@ -10,11 +12,13 @@ export interface FeedbackBannerProps {
  * - Never displays cold red X or point deduction.
  * - Uses warm amber guidance on misconceptions, warm emerald on correct answers.
  */
-export function FeedbackBanner({ tone, message }: FeedbackBannerProps) {
+export function FeedbackBanner({ tone, message, compact = false }: FeedbackBannerProps) {
+  const textSizeClass = compact ? 'text-[24px] xl:text-[28px]' : 'text-[26px] xl:text-[28px]';
+
   if (tone === 'idle') {
     return (
       <div
-        className="min-h-[56px] w-full rounded-2xl border-2 border-dashed border-amber-300/90 bg-white/75 px-3.5 py-1.5 flex items-center justify-center text-slate-700 text-[26px] xl:text-[28px] font-bold leading-[1.28] text-center"
+        className={`min-h-[56px] w-full rounded-2xl border-2 border-dashed border-amber-300/90 bg-white/75 px-3.5 py-1.5 flex items-center justify-center text-slate-700 ${textSizeClass} font-bold leading-[1.28] text-center`}
         aria-live="polite"
       >
         <ZhuyinText text={message} className="leading-[1.28]" />
@@ -28,7 +32,7 @@ export function FeedbackBanner({ tone, message }: FeedbackBannerProps) {
         role="status"
         aria-live="polite"
         data-testid="gentle-amber-hint"
-        className="min-h-[56px] w-full rounded-2xl border-2 border-amber-400 bg-amber-100/95 px-3.5 py-1.5 flex items-center justify-center gap-2.5 text-amber-950 text-[26px] xl:text-[28px] font-bold leading-[1.28] shadow-sm text-center"
+        className={`min-h-[56px] w-full rounded-2xl border-2 border-amber-400 bg-amber-100/95 px-3.5 py-1.5 flex items-center justify-center gap-2.5 text-amber-950 ${textSizeClass} font-bold leading-[1.28] shadow-sm text-center`}
       >
         <span
           aria-hidden="true"
@@ -46,7 +50,7 @@ export function FeedbackBanner({ tone, message }: FeedbackBannerProps) {
       role="status"
       aria-live="polite"
       data-testid="success-feedback"
-      className="min-h-[56px] w-full rounded-2xl border-2 border-emerald-400 bg-emerald-100/95 px-3.5 py-1.5 flex items-center justify-center gap-2.5 text-emerald-950 text-[26px] xl:text-[28px] font-bold leading-[1.28] shadow-sm text-center"
+      className={`min-h-[56px] w-full rounded-2xl border-2 border-emerald-400 bg-emerald-100/95 px-3.5 py-1.5 flex items-center justify-center gap-2.5 text-emerald-950 ${textSizeClass} font-bold leading-[1.28] shadow-sm text-center`}
     >
       <span
         aria-hidden="true"

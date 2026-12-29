@@ -128,6 +128,8 @@ describe('Mandarin 1A Lesson 3 《火車過山洞》: Full 5-stage flow, Pictogr
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false')!;
     await user.click(s1Wrong);
+    expect(screen.queryByTestId('gentle-amber-hint')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     expect(screen.queryByTestId('next-question-button')).not.toBeInTheDocument();
 
@@ -136,6 +138,7 @@ describe('Mandarin 1A Lesson 3 《火車過山洞》: Full 5-stage flow, Pictogr
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true')!;
       await user.click(correctBtn);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       expect(screen.getByTestId('success-feedback')).toBeInTheDocument();
       await user.click(screen.getByTestId('next-question-button'));
     }
@@ -155,11 +158,12 @@ describe('Mandarin 1A Lesson 3 《火車過山洞》: Full 5-stage flow, Pictogr
       expect(el).toHaveClass('font-parent-plain');
     }
 
-    // Wrong pick keeps `?` unrevealed and triggers gentle amber hint
+    // Wrong pick keeps `?` unrevealed and triggers gentle amber hint after confirming
     const s2Wrong = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false')!;
     await user.click(s2Wrong);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     expect(screen.getByTestId('pictograph-morph-card')).toHaveAttribute('data-revealed', 'false');
 
@@ -168,6 +172,7 @@ describe('Mandarin 1A Lesson 3 《火車過山洞》: Full 5-stage flow, Pictogr
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true')!;
       await user.click(correctBtn);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       expect(screen.getByTestId('pictograph-morph-card')).toHaveAttribute('data-revealed', 'true');
       expect(screen.getByTestId('pictograph-revealed-hanzi')).toBeInTheDocument();
       await user.click(screen.getByTestId('next-question-button'));
@@ -216,12 +221,14 @@ describe('Mandarin 1A Lesson 3 《火車過山洞》: Full 5-stage flow, Pictogr
           .getAllByRole('button')
           .find((b) => b.getAttribute('data-correct') === 'false')!;
         await user.click(rWrong);
+        await user.click(screen.getByTestId('confirm-answer-button'));
         expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
 
         const rRight = screen
           .getAllByRole('button')
           .find((b) => b.getAttribute('data-correct') === 'true')!;
         await user.click(rRight);
+        await user.click(screen.getByTestId('confirm-answer-button'));
         await user.click(screen.getByTestId('next-question-button'));
       } else {
         sawSentence = true;
@@ -266,6 +273,7 @@ describe('Mandarin 1A Lesson 3 《火車過山洞》: Full 5-stage flow, Pictogr
     expect(new Set(guessCandidates.map((c) => c.className)).size).toBe(1);
 
     await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'false')!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     const hintAfterWrong = screen.getByTestId('gentle-amber-hint');
     expect(hintAfterWrong).toBeInTheDocument();
     expect(hintAfterWrong.textContent).not.toContain('亮著的');
@@ -275,6 +283,7 @@ describe('Mandarin 1A Lesson 3 《火車過山洞》: Full 5-stage flow, Pictogr
     }
 
     await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'true')!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
     // Game 2: SillyAssistantCourtGame
@@ -283,11 +292,13 @@ describe('Mandarin 1A Lesson 3 《火車過山洞》: Full 5-stage flow, Pictogr
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-is-silly') === 'false')!;
     await user.click(truthful);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     const silly = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-is-silly') === 'true')!;
     await user.click(silly);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
     // Game 3: ThreeStepOrderGame
@@ -352,5 +363,5 @@ describe('Mandarin 1A Lesson 3 《火車過山洞》: Full 5-stage flow, Pictogr
     );
     await user.click(screen.getByTestId('subject-tab-math'));
     expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
-  });
+  }, 20_000);
 });

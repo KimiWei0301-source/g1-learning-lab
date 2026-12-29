@@ -99,11 +99,13 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
     await user.click(screen.getByTestId('lab-test-stack-button'));
     expect(screen.getByTestId('shape-ramp-stack-lab')).toHaveAttribute('data-test-action', 'stack');
 
-    // Trigger first-wrong choice -> gentle amber hint without advancing
+    // Trigger first-wrong choice -> pre-selects without grading until confirming
     const s1Wrong = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false');
     await user.click(s1Wrong!);
+    expect(screen.queryByTestId('gentle-amber-hint')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     expect(screen.queryByTestId('next-question-button')).not.toBeInTheDocument();
 
@@ -112,6 +114,7 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       expect(screen.getByTestId('success-feedback')).toBeInTheDocument();
       await user.click(screen.getByTestId('next-question-button'));
     }
@@ -129,6 +132,7 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false');
     await user.click(s2Wrong!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
 
     for (let q = 0; q < 4; q += 1) {
@@ -136,6 +140,7 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();
@@ -145,11 +150,13 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
     expect(screen.getByTestId('u7-stage-3-view')).toBeInTheDocument();
     expect(screen.getByTestId('rotated-shape-pad')).toHaveAttribute('data-straightened', 'false');
 
-    // First wrong smoothly straightens the shape to 0 deg + gentle amber hint
+    // First wrong smoothly straightens the shape to 0 deg ONLY after confirming + gentle amber hint
     const s3Wrong = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-correct') === 'false');
     await user.click(s3Wrong!);
+    expect(screen.getByTestId('rotated-shape-pad')).toHaveAttribute('data-straightened', 'false');
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     expect(screen.getByTestId('rotated-shape-pad')).toHaveAttribute('data-straightened', 'true');
 
@@ -158,6 +165,7 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();
@@ -189,6 +197,7 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
           .getAllByRole('button')
           .find((b) => b.getAttribute('data-correct') === 'false');
         await user.click(s4Wrong!);
+        await user.click(screen.getByTestId('confirm-answer-button'));
         expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
       }
 
@@ -196,6 +205,7 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
         .getAllByRole('button')
         .find((b) => b.getAttribute('data-correct') === 'true');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(sawCollage).toBe(true);
@@ -220,11 +230,13 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
     }
     expect(new Set(guessCandidates.map((c) => c.className)).size).toBe(1);
     await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'false')!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     for (const card of guessCandidates) {
       expect(card).not.toBeDisabled();
     }
     await user.click(guessCandidates.find((b) => b.getAttribute('data-correct') === 'true')!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
     // Game 2: SillyAssistantCourtGame
@@ -233,11 +245,13 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-is-silly') === 'false');
     await user.click(truthful!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     const silly = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-is-silly') === 'true');
     await user.click(silly!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
     // Game 3: ThreeStepOrderGame
@@ -296,5 +310,5 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
     // Return Home -> global badge counter shows 11 / 20 (2 U6 + 5 U7 + 1 U8 + 3 U9)
     await user.click(screen.getByTestId('back-button'));
     expect(screen.getByTestId('total-badge-count')).toHaveTextContent('11 ∕ 25');
-  });
+  }, 20_000);
 });

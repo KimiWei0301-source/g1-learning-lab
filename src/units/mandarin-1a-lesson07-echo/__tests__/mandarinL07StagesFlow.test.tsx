@@ -62,11 +62,15 @@ describe('Mandarin 1A Lesson 7 《回音》 Full 5-Stage Flow & Isolation', () =
         const wrongBtn = container.querySelector<HTMLButtonElement>('button[data-correct="false"]');
         expect(wrongBtn).not.toBeNull();
         await user.click(wrongBtn!);
+        expect(screen.queryByTestId('gentle-amber-hint')).toBeNull();
+        expect(screen.getByTestId('confirm-answer-button')).toBeEnabled();
+        await user.click(screen.getByTestId('confirm-answer-button'));
         expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
       }
       const correctBtn = container.querySelector<HTMLButtonElement>('button[data-correct="true"]');
       expect(correctBtn).not.toBeNull();
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       await user.click(screen.getByTestId('next-question-button'));
     }
     expect(screen.getByTestId('stage-clear-view')).toBeInTheDocument();
@@ -83,10 +87,12 @@ describe('Mandarin 1A Lesson 7 《回音》 Full 5-Stage Flow & Isolation', () =
       if (q === 0) {
         const wrongBtn = container.querySelector<HTMLButtonElement>('button[data-correct="false"]');
         await user.click(wrongBtn!);
+        await user.click(screen.getByTestId('confirm-answer-button'));
         expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
       }
       const correctBtn = container.querySelector<HTMLButtonElement>('button[data-correct="true"]');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       expect(screen.getByTestId('vault-revealed-hanzi')).toBeInTheDocument();
       await user.click(screen.getByTestId('next-question-button'));
     }
@@ -100,10 +106,12 @@ describe('Mandarin 1A Lesson 7 《回音》 Full 5-Stage Flow & Isolation', () =
       if (q === 0) {
         const wrongBtn = container.querySelector<HTMLButtonElement>('button[data-correct="false"]');
         await user.click(wrongBtn!);
+        await user.click(screen.getByTestId('confirm-answer-button'));
         expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
       }
       const correctBtn = container.querySelector<HTMLButtonElement>('button[data-correct="true"]');
       await user.click(correctBtn!);
+      await user.click(screen.getByTestId('confirm-answer-button'));
       expect(screen.getByTestId('canyon-echo-stage')).toHaveAttribute('data-solved', 'true');
       expect(screen.getByTestId('canyon-echo-celebration')).toBeInTheDocument();
       await user.click(screen.getByTestId('next-question-button'));
@@ -118,6 +126,7 @@ describe('Mandarin 1A Lesson 7 《回音》 Full 5-Stage Flow & Isolation', () =
       if (kind === 'pattern-fill') {
         const correctBtn = container.querySelector<HTMLButtonElement>('button[data-correct="true"]');
         await user.click(correctBtn!);
+        await user.click(screen.getByTestId('confirm-answer-button'));
       } else {
         await user.click(screen.getByTestId('sent-card-0'));
         await user.click(screen.getByTestId('sent-card-1'));
@@ -149,14 +158,17 @@ describe('Mandarin 1A Lesson 7 《回音》 Full 5-Stage Flow & Isolation', () =
     const targetCard = allCandCards.find((b) => b.getAttribute('data-correct') === 'true');
     expect(targetCard).toBeDefined();
     await user.click(targetCard!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
-    // Game 2: SillyAssistantCourtGame — click truthful first for amber hint, then silly card
+    // Game 2: SillyAssistantCourtGame — click truthful first -> confirm for amber hint, then silly card -> confirm
     const truthCard = container.querySelector<HTMLButtonElement>('button[data-is-silly="false"]');
     await user.click(truthCard!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     expect(screen.getByTestId('gentle-amber-hint')).toBeInTheDocument();
     const sillyCard = container.querySelector<HTMLButtonElement>('button[data-is-silly="true"]');
     await user.click(sillyCard!);
+    await user.click(screen.getByTestId('confirm-answer-button'));
     await user.click(screen.getByTestId('next-question-button'));
 
     // Game 3: ThreeStepOrderGame

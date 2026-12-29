@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { StageLayout } from '../layout/StageLayout';
 import { PromptHeading } from '../layout/PromptHeading';
-import { FeedbackBanner } from '../layout/FeedbackBanner';
 import { TouchButton } from '../layout/TouchButton';
 import { ZhuyinText } from '../zhuyin/ZhuyinText';
+import {
+  CONFIRM_SELECT_PROMPT,
+  ConfirmAnswerBar,
+} from '../shared/ConfirmAnswerBar';
 import {
   evaluateFeynmanChoice,
   getNextFeynmanMissionId,
@@ -33,8 +36,8 @@ const STEP_LABELS: readonly { step: FeynmanStep; label: string }[] = [
 
 /**
  * Single-screen 3-step Grade-1 StarFox Feynman Teaching Stage:
- * - Step 1: Spot where StarFox got confused (2 shuffled cards, first-wrong amber guidance, zero red X)
- * - Step 2: Teach StarFox the right rule (2 shuffled cards, first-wrong amber guidance, zero red X)
+ * - Step 1: Spot where StarFox got confused (2 shuffled cards, Select-Then-Confirm, first-wrong amber guidance, zero red X)
+ * - Step 2: Teach StarFox the right rule (2 shuffled cards, Select-Then-Confirm, first-wrong amber guidance, zero red X)
  * - Step 3: 15-second parent-child speaking task card -> earn golden teacher star
  */
 export function FeynmanStage({
@@ -51,6 +54,7 @@ export function FeynmanStage({
   const [step2Choices] = useState<[FeynmanChoiceOption, FeynmanChoiceOption]>(() =>
     shuffleFeynmanOptions(mission.step2Options),
   );
+  const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
   const [selectedWrongId, setSelectedWrongId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     tone: 'idle' | 'hint' | 'success';
@@ -65,11 +69,19 @@ export function FeynmanStage({
   const correctStep2Option =
     mission.step2Options.find((o) => o.isCorrect) ?? mission.step2Options[0];
 
-  const handleChooseOption = (option: FeynmanChoiceOption) => {
-    if (step === 3) return;
-    const evaluation = evaluateFeynmanChoice(mission.id, step, option.id);
+  const handleSelectOption = (optionId: string) => {
+    if (step === 3 || optionId === selectedWrongId) return;
+    setPendingOptionId(optionId);
+    setSelectedWrongId(null);
+    setFeedback({ tone: 'idle', message: CONFIRM_SELECT_PROMPT });
+  };
+
+  const handleConfirmOption = () => {
+    if (step === 3 || !pendingOptionId) return;
+    const evaluation = evaluateFeynmanChoice(mission.id, step, pendingOptionId);
 
     if (evaluation.isCorrect) {
+      setPendingOptionId(null);
       setSelectedWrongId(null);
       if (step === 1) {
         setStep(2);
@@ -85,8 +97,9 @@ export function FeynmanStage({
         });
       }
     } else {
-      // Preserve child's selection + show option-specific gentle amber guidance (ZERO red X, ZERO answer leak)
-      setSelectedWrongId(option.id);
+      // Preserve child's wrong choice highlight + show gentle amber guidance (ZERO red X, ZERO answer leak)
+      setSelectedWrongId(pendingOptionId);
+      setPendingOptionId(null);
       setFeedback({
         tone: 'hint',
         message: evaluation.feedbackText,
@@ -155,7 +168,7 @@ export function FeynmanStage({
           })}
         </section>
 
-        {/* STEP 1 & STEP 2: StarFox Speech Bubble + Mini Visual + 2 Shuffled Choice Cards + Feedback */}
+        {/* STEP 1 & STEP 2: StarFox Speech Bubble + Mini Visual + 2 Shuffled Choice Cards + ConfirmAnswerBar */}
         {step !== 3 ? (
           <>
             <section className="flex-1 min-h-0 grid grid-cols-12 gap-3 xl:gap-4 items-stretch">
@@ -199,26 +212,31 @@ export function FeynmanStage({
               </div>
             </section>
 
-            {/* 2 Large Shuffled Neutral Choice Cards (>= 56x56px, 26-28px) */}
+            {/* 2 Large Shuffled Neutral Choice Cards (>= 56x56px, 24-28px) */}
             <section
               className="shrink-0 grid grid-cols-2 gap-3 xl:gap-4"
               data-testid="feynman-options-grid"
             >
               {activeChoices.map((opt, idx) => {
+                const isSelected = pendingOptionId === opt.id;
                 const isPickedWrong = selectedWrongId === opt.id;
                 return (
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => handleChooseOption(opt)}
+                    aria-pressed={isSelected}
+                    onClick={() => handleSelectOption(opt.id)}
                     data-testid={`feynman-option-${idx}`}
                     data-option-id={opt.id}
                     data-correct={opt.isCorrect ? 'true' : 'false'}
+                    data-selected={isSelected ? 'true' : 'false'}
                     data-picked-wrong={isPickedWrong ? 'true' : 'false'}
                     className={`min-w-[56px] min-h-[96px] xl:min-h-[112px] w-full rounded-2xl xl:rounded-3xl border-2 px-4 py-3 xl:px-6 xl:py-4 flex items-center justify-center text-center transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
-                      isPickedWrong
-                        ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-300 shadow-sm'
-                        : 'bg-white border-slate-300 hover:border-orange-400 hover:bg-amber-50/50 shadow-sm hover:shadow-md'
+                      isSelected
+                        ? 'bg-indigo-50 border-indigo-600 ring-4 ring-indigo-200 shadow-md'
+                        : isPickedWrong
+                          ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-300 shadow-sm'
+                          : 'bg-white border-slate-300 hover:border-orange-400 hover:bg-amber-50/50 shadow-sm hover:shadow-md'
                     }`}
                   >
                     <span className="text-[24px] xl:text-[28px] font-extrabold text-[#0F172A] leading-[1.28]">
@@ -229,9 +247,14 @@ export function FeynmanStage({
               })}
             </section>
 
-            {/* Gentle Feedback / Amber Guidance Banner */}
+            {/* Gentle Feedback + Confirm Answer Bar */}
             <section className="shrink-0">
-              <FeedbackBanner tone={feedback.tone} message={feedback.message} />
+              <ConfirmAnswerBar
+                feedback={feedback}
+                canConfirm={Boolean(pendingOptionId)}
+                solved={false}
+                onConfirm={handleConfirmOption}
+              />
             </section>
           </>
         ) : (
