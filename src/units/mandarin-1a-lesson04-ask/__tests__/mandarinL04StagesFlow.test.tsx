@@ -98,7 +98,7 @@ describe('Mandarin 1A Lesson 4 《請問》: Full 5-stage flow, Look-Alike Magni
     const { container } = render(<App />);
 
     // Math tab keeps 6 ∕ 20
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
 
     // Switch to Mandarin tab -> 4 ∕ 20 (dynamic) with symmetrical 4 single-<button> cards
     await user.click(screen.getByTestId('subject-tab-mandarin'));

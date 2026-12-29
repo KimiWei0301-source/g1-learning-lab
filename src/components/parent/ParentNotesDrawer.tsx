@@ -273,13 +273,15 @@ export function ParentNotesDrawer({
             </TouchButton>
           </div>
 
-          {/* Unit / Lesson tabs row within active subject (1-row 4 Math tabs; 1-row scalable L1-L7 grid for Mandarin) */}
+          {/* Unit / Lesson tabs row within active subject (1-row 5 Math tabs; 1-row scalable L1-L7 grid for Mandarin) */}
           <div
             className={`shrink-0 grid ${
-              activeSubject === 'mandarin' && visibleUnits.length >= 5 ? 'gap-1' : 'gap-1.5'
+              visibleUnits.length >= 5 ? 'gap-1' : 'gap-1.5'
             } ${
               activeSubject === 'math'
-                ? 'grid-cols-4'
+                ? visibleUnits.length >= 5
+                  ? 'grid-cols-5'
+                  : 'grid-cols-4'
                 : visibleUnits.length <= 2
                   ? 'grid-cols-2'
                   : visibleUnits.length === 3
@@ -298,6 +300,7 @@ export function ParentNotesDrawer({
             {visibleUnits.map((u) => {
               const isSelected = u.unitId === activeUnit.unitId;
               const isStackedMandarin = activeSubject === 'mandarin' && visibleUnits.length >= 5;
+              const isCompactMath = activeSubject === 'math' && visibleUnits.length >= 5;
               const spaceIdx = u.tabLabel.indexOf(' ');
               const codePart = spaceIdx > 0 ? u.tabLabel.slice(0, spaceIdx) : u.tabLabel;
               const titlePart = spaceIdx > 0 ? u.tabLabel.slice(spaceIdx + 1) : '';
@@ -317,7 +320,9 @@ export function ParentNotesDrawer({
                   className={
                     isStackedMandarin
                       ? 'w-full px-1 py-1 flex-col gap-0.5 leading-tight'
-                      : 'w-full text-xs xl:text-sm px-2 whitespace-nowrap'
+                      : isCompactMath
+                        ? 'w-full text-xs px-1 whitespace-nowrap'
+                        : 'w-full text-xs xl:text-sm px-2 whitespace-nowrap'
                   }
                   data-testid={`parent-tab-${u.unitId}`}
                 >
@@ -417,25 +422,27 @@ export function ParentNotesDrawer({
                     })}
                   </div>
                 </div>
-                <div className="flex flex-col gap-0.5">
-                  {activeUnitFeynmanMissions.map((mission) => {
-                    const done = resolvedFeynmanProgress.missions[mission.id]?.completed ?? false;
-                    return (
-                      <p
-                        key={mission.id}
-                        className="text-[11px] text-slate-700 leading-tight"
-                        data-testid={`parent-feynman-checkpoint-${mission.id}`}
-                      >
-                        <span
-                          className={`font-bold mr-1 ${done ? 'text-emerald-700' : 'text-amber-700'}`}
+                {activeUnitFeynmanMissions.length > 0 && (
+                  <div className="flex flex-col gap-0.5">
+                    {activeUnitFeynmanMissions.map((mission) => {
+                      const done = resolvedFeynmanProgress.missions[mission.id]?.completed ?? false;
+                      return (
+                        <p
+                          key={mission.id}
+                          className="text-[11px] text-slate-700 leading-tight"
+                          data-testid={`parent-feynman-checkpoint-${mission.id}`}
                         >
-                          {done ? '★' : '○'} {mission.cardTitle}（15秒聽講）：
-                        </span>
-                        {mission.parentCheckPoint}
-                      </p>
-                    );
-                  })}
-                </div>
+                          <span
+                            className={`font-bold mr-1 ${done ? 'text-emerald-700' : 'text-amber-700'}`}
+                          >
+                            {done ? '★' : '○'} {mission.cardTitle}（15秒聽講）：
+                          </span>
+                          {mission.parentCheckPoint}
+                        </p>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
             </>
           ) : (

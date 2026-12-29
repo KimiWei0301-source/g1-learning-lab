@@ -91,8 +91,8 @@ describe('Mandarin 1A Lesson 3 《火車過山洞》: Full 5-stage flow, Pictogr
     const user = userEvent.setup();
     const { container } = render(<App />);
 
-    // Default Math tab maintains 6 ∕ 20
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    // Default Math tab maintains 6 ∕ 25
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
 
     // Switch to Mandarin tab -> displays 3 ∕ 15 (dynamic) with L1, L2 & L3 single-<button> cards
     await user.click(screen.getByTestId('subject-tab-mandarin'));
@@ -345,12 +345,12 @@ describe('Mandarin 1A Lesson 3 《火車過山洞》: Full 5-stage flow, Pictogr
 
     await user.click(screen.getByTestId('close-parent-notes-button'));
 
-    // Back Home -> Mandarin tab displays 8 ∕ 15 (L1 2 + L2 1 + L3 5); Math stays 6 ∕ 20
+    // Back Home -> Mandarin tab displays 8 ∕ 15 (L1 2 + L2 1 + L3 5); Math stays 6 ∕ 25
     await user.click(screen.getByTestId('back-button'));
     expect(screen.getByTestId('total-badge-count')).toHaveTextContent(
       `8 ∕ ${MANDARIN_BADGE_CAPACITY}`,
     );
     await user.click(screen.getByTestId('subject-tab-math'));
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
   });
 });

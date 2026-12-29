@@ -110,13 +110,13 @@ describe('Pluggable G1-G3 SemesterPack Architecture (g1s1-g3s2)', () => {
     expect(g1s1.fullLabel).toBe('一年級上學期');
     expect(g1s1.status).toBe('active');
     expect(g1s1.bopomofoPolicy).toBe('always');
-    expect(g1s1.summaryBadges).toEqual(['數學＋國語', '55 徽章', '雙科模擬考']);
+    expect(g1s1.summaryBadges).toEqual(['數學＋國語', '60 徽章', '雙科模擬考']);
 
     const g1s1Math = g1s1.subjects.find((s) => s.id === 'math');
     const g1s1Mandarin = g1s1.subjects.find((s) => s.id === 'mandarin');
     const g1s1Life = g1s1.subjects.find((s) => s.id === 'life');
     expect(g1s1Math?.enabled).toBe(true);
-    expect(g1s1Math?.unitIds).toHaveLength(4);
+    expect(g1s1Math?.unitIds).toHaveLength(5);
     expect(g1s1Math?.atlasCount).toBe(4);
     expect(g1s1Math?.feynmanCount).toBe(8);
     expect(g1s1Math?.mockExamEnabled).toBe(true);
@@ -322,7 +322,7 @@ describe('Pluggable G1-G3 SemesterPack Architecture (g1s1-g3s2)', () => {
       expect(within(modal).getByTestId(`semester-card-${id}`)).toBeInTheDocument();
     }
     expect(within(modal).getByTestId('semester-card-g1s1')).toHaveTextContent('使用中');
-    expect(within(modal).getByTestId('semester-card-g1s1')).toHaveTextContent('55 徽章');
+    expect(within(modal).getByTestId('semester-card-g1s1')).toHaveTextContent('60 徽章');
     expect(within(modal).getByTestId('semester-card-g1s2')).toHaveTextContent('即將推出');
 
     // Click 一下 (g1s2): stays in modal & HomePage, displays gentle preview, ZERO mutation to g1s1 progress

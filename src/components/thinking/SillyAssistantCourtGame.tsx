@@ -15,6 +15,7 @@ export function SillyAssistantCourtGame({
   cards,
   onAttemptWrong,
   onSolved,
+  selectionMode = 'pick-silly',
   idleMessage = '看看時鐘，點出說錯的那張廣播牌！',
   successMessage = '抓到迷糊小助手了！你看得真仔細！',
 }: SillyAssistantCourtProps) {
@@ -25,12 +26,15 @@ export function SillyAssistantCourtGame({
     message: idleMessage,
   });
 
+  const isTargetCard = (card: SillyAssistantCourtProps['cards'][number]): boolean =>
+    selectionMode === 'pick-truthful' ? !card.isSilly : card.isSilly;
+
   const handleChoose = (cardId: string) => {
     if (solvedId) return;
     const card = cards.find((c) => c.id === cardId);
     if (!card) return;
 
-    if (card.isSilly) {
+    if (isTargetCard(card)) {
       setSolvedId(card.id);
       setSelectedWrongId(null);
       setFeedback({ tone: 'success', message: successMessage });
@@ -62,6 +66,7 @@ export function SillyAssistantCourtGame({
           {cards.map((card) => {
             const isSolvedCard = solvedId === card.id;
             const isPickedWrong = selectedWrongId === card.id;
+            const isCorrectChoice = isTargetCard(card);
             return (
               <button
                 key={card.id}
@@ -70,6 +75,7 @@ export function SillyAssistantCourtGame({
                 onClick={() => handleChoose(card.id)}
                 data-testid={`silly-card-${card.id}`}
                 data-is-silly={card.isSilly ? 'true' : 'false'}
+                data-correct={isCorrectChoice ? 'true' : 'false'}
                 className={`min-w-[56px] min-h-[104px] w-full rounded-2xl border-2 px-4 py-3 xl:px-5 xl:py-4 text-left flex flex-col justify-center gap-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                   isSolvedCard
                     ? 'bg-emerald-50 border-emerald-500 ring-4 ring-emerald-200 shadow-md'

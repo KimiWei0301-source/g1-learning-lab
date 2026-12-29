@@ -49,6 +49,8 @@ export interface SillyAssistantCourtProps {
   cards: readonly [SillyAssistantCard, SillyAssistantCard];
   onAttemptWrong: (misconception: MisconceptionCode) => void;
   onSolved: () => void;
+  /** Default 'pick-silly' preserves all existing 11 units; 'pick-truthful' selects the correct rebuttal card */
+  selectionMode?: 'pick-silly' | 'pick-truthful';
   idleMessage?: string;
   successMessage?: string;
 }

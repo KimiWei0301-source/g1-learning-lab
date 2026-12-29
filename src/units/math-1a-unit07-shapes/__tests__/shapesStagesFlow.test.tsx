@@ -65,7 +65,7 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
     expect(screen.getByTestId('home-card-unit07')).toBeInTheDocument();
     expect(screen.getByTestId('home-card-unit08')).toBeInTheDocument();
     expect(screen.getByTestId('home-card-unit09')).toBeInTheDocument();
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
 
     // From Home, Parent Notes defaults to Unit 6 (2 / 5) per confirmed preference
     await user.click(screen.getByTestId('open-parent-notes-button'));
@@ -295,6 +295,6 @@ describe('Unit 7 Shapes: Full 5-stage flow, manipulatives, U6/U8/U9 backward com
 
     // Return Home -> global badge counter shows 11 / 20 (2 U6 + 5 U7 + 1 U8 + 3 U9)
     await user.click(screen.getByTestId('back-button'));
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('11 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('11 ∕ 25');
   });
 });

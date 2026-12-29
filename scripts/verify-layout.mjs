@@ -635,14 +635,41 @@ async function main() {
           if (!mathExtBox || mathExtBox.height > 57) {
             failures.push({
               viewport: viewport.name,
-              viewName: '01-home-2x2-quad',
+              viewName: '01-home-3x2-math',
               errors: [
                 `Expected 3-col Math extensions row height <= 57px (0px delta) at 1024x768, got ${mathExtBox?.height}`,
               ],
             });
           }
         }
-        await runCheck('01-home-2x2-quad');
+        const dtCardBox = await page.getByTestId('home-card-deep-thinking').boundingBox();
+        const u9CardBox = await page.getByTestId('home-card-unit09').boundingBox();
+        const u6CardBox = await page.getByTestId('home-card-unit06').boundingBox();
+        const badgeCounterText = await page.getByTestId('total-badge-count').textContent();
+        if (!badgeCounterText || !badgeCounterText.includes('0 ∕ 25')) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '01-home-3x2-math',
+            errors: [`Expected Math total badge counter "0 ∕ 25", got "${badgeCounterText}"`],
+          });
+        }
+        if (
+          !dtCardBox ||
+          !u9CardBox ||
+          !u6CardBox ||
+          dtCardBox.width < u9CardBox.width * 1.85 ||
+          Math.abs(dtCardBox.y - u9CardBox.y) > 4 ||
+          dtCardBox.y <= u6CardBox.y + 40
+        ) {
+          failures.push({
+            viewport: viewport.name,
+            viewName: '01-home-3x2-math',
+            errors: [
+              `Expected col-span-2 Deep Thinking card in Row 2 beside U9: dt=${JSON.stringify(dtCardBox)}, u9=${JSON.stringify(u9CardBox)}, u6=${JSON.stringify(u6CardBox)}`,
+            ],
+          });
+        }
+        await runCheck('01-home-3x2-math');
 
         // 01b-01d. 2x3 SemesterPickerModal (g1s1 active + g1s2 next-up gentle preview + g3s1 roadmap preview)
         await page.getByTestId('semester-picker-trigger').click();
@@ -689,7 +716,7 @@ async function main() {
         await page.getByTestId('semester-card-g1s1').click();
         await page.getByTestId('semester-picker-modal').waitFor({ state: 'hidden' });
 
-        // 02-05. Parent Notes Drawer (4 tabs, plain font isolation + semester banner)
+        // 02-05a. Parent Notes Drawer (5 Math tabs + Mandarin L1-L7 tabs, plain font isolation + semester banner)
         await page.getByTestId('open-parent-notes-button').click();
         await page.getByTestId('parent-notes-drawer').waitFor({ state: 'visible' });
         await page.getByTestId('parent-semester-banner').waitFor({ state: 'visible' });
@@ -716,6 +743,8 @@ async function main() {
         await runCheck('04-parent-notes-u8', { expectParentPlain: true });
         await page.getByTestId('parent-tab-math-1a-unit09-clock').click();
         await runCheck('05-parent-notes-u9', { expectParentPlain: true });
+        await page.getByTestId('parent-tab-math-1a-deep-thinking').click();
+        await runCheck('05a-parent-notes-deep-thinking', { expectParentPlain: true });
         await page.getByTestId('parent-subject-mandarin').click();
         await page.getByTestId('parent-mandarin-atlas-summary').waitFor({ state: 'visible' });
         await page.getByTestId('parent-mandarin-feynman-summary').waitFor({ state: 'visible' });
@@ -914,6 +943,92 @@ async function main() {
         totalChecked += await auditThinkingStage5(page, viewport, '35-u9-stage5', failures, {
           captureClear: true,
         });
+
+        // ==================== MATH DEEP THINKING HALL (8 views: 36..38b) ====================
+        await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+        await page.getByTestId('enter-deep-thinking-button').click();
+        await page.getByTestId('unit-lobby-page').waitFor({ state: 'visible' });
+        await runCheck('36-dt-lobby');
+
+        // Stage 1: TwoQuestionGuessGame (strict PR #9 equal brightness + zero auto-elimination)
+        await page.getByTestId('lobby-stage-1').click();
+        await page.getByTestId('dt-stage-1-view').waitFor({ state: 'visible' });
+        await page.getByTestId('two-q-ask-0').click();
+        await page.getByTestId('two-q-ask-1').click();
+        await page.getByTestId('two-q-answer-0').waitFor({ state: 'visible' });
+        await page.getByTestId('two-q-answer-1').waitFor({ state: 'visible' });
+        const dtS1Cards = await page.evaluate(() =>
+          Array.from(document.querySelectorAll('button[data-testid^="two-q-candidate-"]')).map(
+            (el) => {
+              const st = getComputedStyle(el);
+              return {
+                testId: el.getAttribute('data-testid'),
+                disabled: el.disabled,
+                eliminatedAttr: el.getAttribute('data-eliminated'),
+                opacity: st.opacity,
+                filter: st.filter,
+                backgroundColor: st.backgroundColor,
+              };
+            },
+          ),
+        );
+        const dtS1Errors = [];
+        if (dtS1Cards.length !== 4) {
+          dtS1Errors.push(`Expected 4 candidates on DT Stage 1, got ${dtS1Cards.length}`);
+        }
+        for (const c of dtS1Cards) {
+          if (c.disabled || c.eliminatedAttr !== null || c.opacity !== '1' || c.filter !== 'none') {
+            dtS1Errors.push(`DT Stage 1 PR #9 violation: ${JSON.stringify(c)}`);
+          }
+        }
+        if (new Set(dtS1Cards.map((c) => c.backgroundColor)).size !== 1) {
+          dtS1Errors.push(`DT Stage 1 candidates lack equal background: ${JSON.stringify(dtS1Cards)}`);
+        }
+        if (dtS1Errors.length > 0) {
+          failures.push({ viewport: viewport.name, viewName: '37a-dt-stage1-two-q', errors: dtS1Errors });
+        }
+        await runCheck('37a-dt-stage1-two-q');
+        await page.locator('button[data-testid^="two-q-candidate-"][data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('37b-dt-stage1-two-q-hint');
+        await page.getByTestId('back-button').click();
+
+        // Stage 2: Reverse Thinking (first wrong -> amber hint)
+        await page.getByTestId('lobby-stage-2').click();
+        await page.getByTestId('dt-stage-2-view').waitFor({ state: 'visible' });
+        await page.locator('[data-testid="dt-stage-2-view"] button[data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('37c-dt-stage2-reverse');
+        await page.getByTestId('back-button').click();
+
+        // Stage 3: Time Arithmetic (first wrong -> amber hint + clock shift arc)
+        await page.getByTestId('lobby-stage-3').click();
+        await page.getByTestId('dt-stage-3-view').waitFor({ state: 'visible' });
+        await page.locator('[data-testid="dt-stage-3-view"] button[data-correct="false"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('37d-dt-stage3-time');
+        await page.getByTestId('back-button').click();
+
+        // Stage 4: ThreeStepOrderGame (place 1 card so both filled & empty slots render)
+        await page.getByTestId('lobby-stage-4').click();
+        await page.getByTestId('dt-stage-4-view').waitFor({ state: 'visible' });
+        await page.getByTestId('order-card-0').click();
+        await runCheck('37e-dt-stage4-order');
+        await page.getByTestId('back-button').click();
+
+        // Stage 5: SillyAssistantCourtGame (pick-truthful mode w/ 3-part courtroom evidence + stage clear)
+        await page.getByTestId('lobby-stage-5').click();
+        await page.getByTestId('dt-stage-5-view').waitFor({ state: 'visible' });
+        await page.getByTestId('dt-silly-quote').waitFor({ state: 'visible' });
+        await page.locator('button[data-is-silly="true"]').first().click();
+        await page.getByTestId('gentle-amber-hint').waitFor({ state: 'visible' });
+        await runCheck('38a-dt-stage5-court');
+        for (let step = 0; step < 3; step += 1) {
+          await page.locator('button[data-is-silly="false"]').first().click();
+          await page.getByTestId('next-question-button').click();
+        }
+        await page.getByTestId('stage-clear-view').waitFor({ state: 'visible' });
+        await runCheck('38b-dt-stage5-clear');
 
         // ==================== VISUAL MEMORY ATLAS (10 views: 39..48) ====================
         await page.goto(BASE_URL, { waitUntil: 'networkidle' });

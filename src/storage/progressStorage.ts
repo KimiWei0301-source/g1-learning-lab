@@ -46,6 +46,12 @@ const ALL_MISCONCEPTIONS: readonly MisconceptionCode[] = [
   'half_read_as_six',
   'period_mismatch',
   'order_reversed',
+  // Math 1A Deep Thinking Hall (跨單元深度思考館)
+  'dt_two_q_logic_mix',
+  'dt_reverse_op_mix',
+  'dt_time_shift_mix',
+  'dt_causal_order_mix',
+  'dt_court_trap_mix',
   // Mandarin 1A Lesson 1 (一起走)
   'tone_or_reading_mix',
   'left_right_radical_swap',
@@ -115,6 +121,11 @@ export function createEmptyUnitProgress(): UnitProgressRecord {
       half_read_as_six: 0,
       period_mismatch: 0,
       order_reversed: 0,
+      dt_two_q_logic_mix: 0,
+      dt_reverse_op_mix: 0,
+      dt_time_shift_mix: 0,
+      dt_causal_order_mix: 0,
+      dt_court_trap_mix: 0,
       tone_or_reading_mix: 0,
       left_right_radical_swap: 0,
       direction_word_swap: 0,
@@ -163,6 +174,7 @@ export function createEmptyProgress(): G1LearningProgress {
       'math-1a-unit07-shapes': createEmptyUnitProgress(),
       'math-1a-unit08-subtraction': createEmptyUnitProgress(),
       'math-1a-unit09-clock': createEmptyUnitProgress(),
+      'math-1a-deep-thinking': createEmptyUnitProgress(),
       'mandarin-1a-lesson01-walk': createEmptyUnitProgress(),
       'mandarin-1a-lesson02-wind': createEmptyUnitProgress(),
       'mandarin-1a-lesson03-train': createEmptyUnitProgress(),
@@ -218,8 +230,8 @@ function sanitizeUnitRecord(raw: unknown): UnitProgressRecord {
 
 /**
  * Loads g1_learning_lab_progress_v1 with 100% backward compatibility:
- * legacy payloads containing Math U6–U9 and Mandarin L1–L6 keep all existing progress intact
- * while cleanly hydrating newly registered units such as `mandarin-1a-lesson07-echo`.
+ * legacy payloads containing Math U6–U9 and Mandarin L1–L7 keep all existing progress intact
+ * while cleanly hydrating newly registered units such as `math-1a-deep-thinking`.
  */
 export function loadProgress(): G1LearningProgress {
   try {
@@ -239,6 +251,7 @@ export function loadProgress(): G1LearningProgress {
         'math-1a-unit07-shapes': sanitizeUnitRecord(unitsRaw['math-1a-unit07-shapes']),
         'math-1a-unit08-subtraction': sanitizeUnitRecord(unitsRaw['math-1a-unit08-subtraction']),
         'math-1a-unit09-clock': sanitizeUnitRecord(unitsRaw['math-1a-unit09-clock']),
+        'math-1a-deep-thinking': sanitizeUnitRecord(unitsRaw['math-1a-deep-thinking']),
         'mandarin-1a-lesson01-walk': sanitizeUnitRecord(unitsRaw['mandarin-1a-lesson01-walk']),
         'mandarin-1a-lesson02-wind': sanitizeUnitRecord(unitsRaw['mandarin-1a-lesson02-wind']),
         'mandarin-1a-lesson03-train': sanitizeUnitRecord(unitsRaw['mandarin-1a-lesson03-train']),

@@ -176,7 +176,7 @@ export function HomePage({
 
       {/* Main single-screen dashboard */}
       <main className="flex-1 min-h-0 overflow-hidden px-4 xl:px-8 py-1.5 xl:py-2.5 flex flex-col justify-between gap-1.5 xl:gap-2.5 max-w-[1360px] w-full mx-auto">
-        {/* Welcome banner + Per-Subject Badge Counter (Math X ∕ 20, Mandarin X ∕ 35) */}
+        {/* Welcome banner + Per-Subject Badge Counter (Math X ∕ 25, Mandarin X ∕ 35) */}
         <section className="shrink-0 rounded-2xl xl:rounded-3xl bg-white/90 border-2 border-amber-300 shadow-sm px-4 xl:px-5 py-1.5 xl:py-2 flex items-center justify-between gap-3">
           <p
             className="min-w-0 text-[30px] xl:text-[34px] font-extrabold text-[#0F172A] leading-[1.28]"
@@ -562,10 +562,19 @@ export function HomePage({
               })}
             </div>
           ) : subjectUnits.length > 0 ? (
-            <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-2.5 xl:gap-3.5 items-stretch">
+            <div
+              className={`flex-1 min-h-0 grid ${
+                subjectUnits.length >= 5
+                  ? 'grid-cols-3 grid-rows-2 gap-2.5 xl:gap-3.5'
+                  : 'grid-cols-2 grid-rows-2 gap-2.5 xl:gap-3.5'
+              } items-stretch`}
+              data-testid="math-units-grid"
+            >
               {subjectUnits.map((unit) => {
                 const unitProgress = progress.units[unit.id];
                 const unlockedCount = unitProgress?.unlockedStages.length ?? 0;
+                const isThreeColMath = subjectUnits.length >= 5;
+                const isDeepThinking = unit.id === 'math-1a-deep-thinking';
 
                 const theme =
                   unit.id === 'math-1a-unit06-addition'
@@ -601,22 +610,39 @@ export function HomePage({
                             stripClass: 'border-rose-200',
                             btnVariant: 'secondary' as const,
                           }
-                        : {
-                            cardTestId: 'home-card-unit09',
-                            btnTestId: 'enter-unit09-button',
-                            cardClass:
-                              'bg-gradient-to-br from-amber-50/90 via-white to-sky-50/80 border-amber-300',
-                            metaClass: 'bg-amber-100 text-amber-950 border-amber-300',
-                            pillClass: 'border-amber-300 text-orange-600',
-                            stripClass: 'border-amber-200',
-                            btnVariant: 'primary' as const,
-                          };
+                        : isDeepThinking
+                          ? {
+                              cardTestId: 'home-card-deep-thinking',
+                              btnTestId: 'enter-deep-thinking-button',
+                              cardClass:
+                                'bg-gradient-to-br from-amber-100/95 via-yellow-50/95 to-orange-100/85 border-amber-400 shadow-md',
+                              metaClass: 'bg-amber-400/90 text-amber-950 border-amber-500',
+                              pillClass: 'border-amber-400 text-amber-800',
+                              stripClass: 'border-amber-300 bg-white/95',
+                              btnVariant: 'primary' as const,
+                            }
+                          : {
+                              cardTestId: 'home-card-unit09',
+                              btnTestId: 'enter-unit09-button',
+                              cardClass:
+                                'bg-gradient-to-br from-amber-50/90 via-white to-sky-50/80 border-amber-300',
+                              metaClass: 'bg-amber-100 text-amber-950 border-amber-300',
+                              pillClass: 'border-amber-300 text-orange-600',
+                              stripClass: 'border-amber-200',
+                              btnVariant: 'primary' as const,
+                            };
 
                 return (
                   <div
                     key={unit.id}
                     data-testid={theme.cardTestId}
-                    className={`rounded-2xl xl:rounded-3xl border-2 px-3.5 py-2 xl:px-4 xl:py-3 flex flex-col justify-between gap-1.5 xl:gap-2 shadow-sm min-w-0 min-h-0 ${theme.cardClass}`}
+                    className={`${
+                      isDeepThinking && isThreeColMath ? 'col-span-2' : ''
+                    } rounded-2xl xl:rounded-3xl border-2 ${
+                      isThreeColMath && !isDeepThinking
+                        ? 'px-3 py-1.5 xl:px-4 xl:py-2.5 gap-1 xl:gap-1.5'
+                        : 'px-3.5 py-1.5 xl:px-5 xl:py-2.5 gap-1.5 xl:gap-2'
+                    } flex flex-col justify-between shadow-sm min-w-0 min-h-0 ${theme.cardClass}`}
                   >
                     {/* Top row: unit number pill + badge counter pill */}
                     <div className="flex items-center justify-between gap-2 min-w-0">
@@ -632,20 +658,40 @@ export function HomePage({
                       </span>
                     </div>
 
-                    {/* Hero row: badge icon + title + themeTitle */}
-                    <div className="flex items-center gap-2.5 xl:gap-3 min-w-0">
+                    {/* Hero row: badge icon + title (+ themeTitle on flagship wide card & xl+) */}
+                    <div className="flex items-center gap-2 xl:gap-3 min-w-0">
                       <UnitBadgeIcon
                         unitId={unit.id}
                         badgeId={unit.heroBadgeId}
                         unlocked
-                        sizeClass="w-11 h-11 xl:w-14 xl:h-14"
+                        sizeClass={
+                          isDeepThinking
+                            ? 'w-11 h-11 xl:w-14 xl:h-14'
+                            : isThreeColMath
+                              ? 'w-9 h-9 xl:w-12 xl:h-12'
+                              : 'w-11 h-11 xl:w-14 xl:h-14'
+                        }
                       />
                       <div className="min-w-0 flex-1">
-                        <h2 className="text-[24px] xl:text-[28px] font-extrabold text-[#0F172A] leading-[1.24]">
-                          <ZhuyinText text={`《${unit.title}》`} className="leading-[1.24]" />
+                        <h2
+                          className={`${
+                            isDeepThinking
+                              ? 'text-[24px] xl:text-[28px]'
+                              : isThreeColMath
+                                ? 'text-[22px] xl:text-[23px]'
+                                : 'text-[24px] xl:text-[28px]'
+                          } font-extrabold text-[#0F172A] leading-[1.22]`}
+                        >
+                          <ZhuyinText text={`《${unit.title}》`} className="leading-[1.22]" />
                         </h2>
-                        <p className="text-[22px] xl:text-[24px] font-bold text-slate-700 leading-[1.24]">
-                          <ZhuyinText text={unit.themeTitle} className="leading-[1.24]" />
+                        <p
+                          className={`${
+                            isThreeColMath && !isDeepThinking ? 'hidden xl:block' : 'block'
+                          } text-[22px] xl:text-[23px] font-bold ${
+                            isDeepThinking ? 'text-amber-950' : 'text-slate-700'
+                          } leading-[1.22]`}
+                        >
+                          <ZhuyinText text={unit.themeTitle} className="leading-[1.22]" />
                         </p>
                       </div>
                     </div>
@@ -660,7 +706,11 @@ export function HomePage({
                           unitId={unit.id}
                           badgeId={st.badgeId}
                           unlocked={unitProgress?.unlockedStages.includes(st.stageNumber) ?? false}
-                          sizeClass="w-9 h-9 xl:w-12 xl:h-12"
+                          sizeClass={
+                            isThreeColMath && !isDeepThinking
+                              ? 'w-8 h-8 xl:w-11 xl:h-11'
+                              : 'w-9 h-9 xl:w-12 xl:h-12'
+                          }
                         />
                       ))}
                     </div>
@@ -668,7 +718,13 @@ export function HomePage({
                     <TouchButton
                       variant={theme.btnVariant}
                       onClick={() => onEnterUnit(unit.id)}
-                      className="w-full text-[24px] xl:text-[28px]"
+                      className={`w-full ${
+                        isDeepThinking
+                          ? 'text-[24px] xl:text-[28px]'
+                          : isThreeColMath
+                            ? 'text-[22px] xl:text-[25px] px-2'
+                            : 'text-[24px] xl:text-[28px]'
+                      } whitespace-nowrap`}
                       data-testid={theme.btnTestId}
                     >
                       <ZhuyinText text={unit.enterButtonLabel} className="leading-[1.2]" />
