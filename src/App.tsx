@@ -51,6 +51,7 @@ import { UNIT06_MISCONCEPTION_GUIDES } from './units/math-1a-unit06-addition/dat
 import { UNIT07_MISCONCEPTION_GUIDES } from './units/math-1a-unit07-shapes/data/shapesData';
 import { UNIT08_MISCONCEPTION_GUIDES } from './units/math-1a-unit08-subtraction/data/subtractionData';
 import { UNIT09_MISCONCEPTION_GUIDES } from './units/math-1a-unit09-clock/data/clockData';
+import { DEEP_THINKING_MISCONCEPTION_GUIDES } from './units/math-1a-deep-thinking/data/mathDeepThinkingData';
 import {
   MANDARIN_L01_MISCONCEPTION_GUIDES,
   MANDARIN_L01_PARENT_CHEATSHEET,
@@ -100,6 +101,7 @@ import { Unit06AdditionModule } from './units/math-1a-unit06-addition/Unit06Addi
 import { Unit07ShapesModule } from './units/math-1a-unit07-shapes/Unit07ShapesModule';
 import { Unit08SubtractionModule } from './units/math-1a-unit08-subtraction/Unit08SubtractionModule';
 import { Unit09ClockModule } from './units/math-1a-unit09-clock/Unit09ClockModule';
+import { MathDeepThinkingModule } from './units/math-1a-deep-thinking/MathDeepThinkingModule';
 import { MandarinL01WalkModule } from './units/mandarin-1a-lesson01-walk/MandarinL01WalkModule';
 import { MandarinL02WindModule } from './units/mandarin-1a-lesson02-wind/MandarinL02WindModule';
 import { MandarinL03TrainModule } from './units/mandarin-1a-lesson03-train/MandarinL03TrainModule';
@@ -161,6 +163,7 @@ export function App() {
   const unit07 = getUnitManifest('math-1a-unit07-shapes');
   const unit08 = getUnitManifest('math-1a-unit08-subtraction');
   const unit09 = getUnitManifest('math-1a-unit09-clock');
+  const mathDeepThinking = getUnitManifest('math-1a-deep-thinking');
   const mandarinL01 = getUnitManifest('mandarin-1a-lesson01-walk');
   const mandarinL02 = getUnitManifest('mandarin-1a-lesson02-wind');
   const mandarinL03 = getUnitManifest('mandarin-1a-lesson03-train');
@@ -339,6 +342,15 @@ export function App() {
       stages: unit09.stages,
       progress: progress.units['math-1a-unit09-clock'],
       misconceptionGuides: UNIT09_MISCONCEPTION_GUIDES,
+    },
+    {
+      unitId: 'math-1a-deep-thinking',
+      subject: 'math',
+      tabLabel: '★ 深度思考',
+      unitTitle: `${mathDeepThinking.publisherLabel} ${mathDeepThinking.gradeLabel} ${mathDeepThinking.unitNumberLabel}《${mathDeepThinking.title}》`,
+      stages: mathDeepThinking.stages,
+      progress: progress.units['math-1a-deep-thinking'],
+      misconceptionGuides: DEEP_THINKING_MISCONCEPTION_GUIDES,
     },
     {
       unitId: 'mandarin-1a-lesson01-walk',
@@ -654,6 +666,21 @@ export function App() {
           onStageCompleted={(n) => handleStageCompleted('math-1a-unit09-clock', n)}
           onReplayStage={(n) => handleReplayStage('math-1a-unit09-clock', n)}
           onNextStage={(n) => handleNextStage('math-1a-unit09-clock', n)}
+        />
+      )}
+
+      {route.view === 'stage' && activeStage && route.unitId === 'math-1a-deep-thinking' && (
+        <MathDeepThinkingModule
+          key={`dt-stage-${activeStage.stageNumber}`}
+          stage={activeStage}
+          onBackToLobby={() =>
+            setRoute({ view: 'unit-lobby', unitId: 'math-1a-deep-thinking' })
+          }
+          onOpenParentNotes={() => setParentNotesOpen(true)}
+          onMisconception={(code) => handleMisconception('math-1a-deep-thinking', code)}
+          onStageCompleted={(n) => handleStageCompleted('math-1a-deep-thinking', n)}
+          onReplayStage={(n) => handleReplayStage('math-1a-deep-thinking', n)}
+          onNextStage={(n) => handleNextStage('math-1a-deep-thinking', n)}
         />
       )}
 

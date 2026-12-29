@@ -53,7 +53,7 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
     expect(screen.getByTestId('home-card-unit07')).toBeInTheDocument();
     expect(screen.getByTestId('home-card-unit08')).toBeInTheDocument();
     expect(screen.getByTestId('home-card-unit09')).toBeInTheDocument();
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('5 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('5 ∕ 25');
 
     // Enter Unit 6 Lobby
     await user.click(screen.getByTestId('enter-unit06-button'));
@@ -273,6 +273,6 @@ describe('Unit 6 Addition: Full 5-stage flow, ten-frame manipulative, U8/U9 back
 
     // Return Home -> global badge counter shows 10 / 20 (5 U6 + 0 U7 + 2 U8 + 3 U9)
     await user.click(screen.getByTestId('back-button'));
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('10 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('10 ∕ 25');
   });
 });

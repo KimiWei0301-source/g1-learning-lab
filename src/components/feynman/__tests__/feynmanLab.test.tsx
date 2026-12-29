@@ -270,7 +270,7 @@ describe('StarFox Feynman Lab (U6-U9): Pure Engine, 3-Step Flow, Filters & Isola
     render(<App />);
 
     // Home page shows 6 / 20 main badges, 1 / 4 Visual Atlas, and 0 / 8 Feynman Lab
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
     expect(screen.getByTestId('home-visual-atlas-progress')).toHaveTextContent('1 ∕ 4');
     expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('0 ∕ 8');
 
@@ -393,7 +393,7 @@ describe('StarFox Feynman Lab (U6-U9): Pure Engine, 3-Step Flow, Filters & Isola
       'true',
     );
     await user.click(screen.getByTestId('back-button'));
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('0 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('0 ∕ 25');
     expect(screen.getByTestId('home-visual-atlas-progress')).toHaveTextContent('1 ∕ 4');
     expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('1 ∕ 8');
     expect(loadVisualAtlasProgress().cards['math-u6-ten-frame-dino'].puzzleCompleted).toBe(true);

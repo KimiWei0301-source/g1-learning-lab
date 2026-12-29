@@ -66,5 +66,5 @@ export const G1S1_PACK: SemesterPack = {
   ],
   summaryBadges: ['數學＋國語', `${G1S1_TOTAL_BADGES} 徽章`, '雙科模擬考'],
   cardTagline: '雙科模擬考',
-  previewMessage: '已開放數學 4 館、國語 7 課與雙科模擬考，全程附注音！',
+  previewMessage: '已開放數學 5 館、國語 7 課與雙科模擬考，全程附注音！',
 } as const;

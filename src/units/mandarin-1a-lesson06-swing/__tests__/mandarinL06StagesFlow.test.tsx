@@ -109,8 +109,8 @@ describe('Mandarin 1A Lesson 6 《秋千》: Full 5-stage flow, Word Family Puzz
     const user = userEvent.setup();
     const { container } = render(<App />);
 
-    // Math tab keeps 6 ∕ 20
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    // Math tab keeps 6 ∕ 25
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
 
     // Switch to Mandarin tab -> 6 ∕ 30 (dynamic) with full 2x3 (6 single-<button> cards)
     await user.click(screen.getByTestId('subject-tab-mandarin'));

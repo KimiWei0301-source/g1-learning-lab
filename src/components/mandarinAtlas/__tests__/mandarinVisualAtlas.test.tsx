@@ -247,7 +247,7 @@ describe('Mandarin Visual Memory Atlas (Hanlin 1A L1-L7): Pure Engine, SVG Anti-
     render(<App />);
 
     // Math tab untouched (2 / 20 badges, 1 / 4 Math Atlas, 1 / 8 Feynman)
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('2 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('2 ∕ 25');
     expect(screen.getByTestId('home-visual-atlas-progress')).toHaveTextContent('1 ∕ 4');
     expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('1 ∕ 8');
 

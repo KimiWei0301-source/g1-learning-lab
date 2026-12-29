@@ -222,7 +222,7 @@ describe('Visual Memory Atlas (U6-U9): Pure Engine, Anti-Spoiler Puzzle & Isolat
     render(<App />);
 
     // Home page shows main 6 / 20 badges AND active Visual Atlas 0 / 4
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
     expect(screen.getByTestId('home-visual-atlas-progress')).toHaveTextContent('0 ∕ 4');
 
     // Enter Visual Atlas Hub -> U9 Clock Atlas
@@ -301,7 +301,7 @@ describe('Visual Memory Atlas (U6-U9): Pure Engine, Anti-Spoiler Puzzle & Isolat
     );
     await user.click(screen.getByTestId('back-button'));
     expect(screen.getByTestId('home-visual-atlas-progress')).toHaveTextContent('1 ∕ 4');
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
 
     // Open Parent Notes -> verify plain-text atlas summary & clearing main progress does NOT wipe atlas key
     await user.click(screen.getByTestId('open-parent-notes-button'));
@@ -317,7 +317,7 @@ describe('Visual Memory Atlas (U6-U9): Pure Engine, Anti-Spoiler Puzzle & Isolat
     await user.click(within(drawer).getByTestId('confirm-clear-progress-button'));
     await user.click(within(drawer).getByTestId('close-parent-notes-button'));
 
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('0 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('0 ∕ 25');
     expect(screen.getByTestId('home-visual-atlas-progress')).toHaveTextContent('1 ∕ 4');
     expect(loadVisualAtlasProgress().cards['math-u9-clock-station'].puzzleCompleted).toBe(true);
   });

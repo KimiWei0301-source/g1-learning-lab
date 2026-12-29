@@ -103,8 +103,8 @@ describe('Mandarin 1A Lesson 5 《七彩的滑梯》: Full 5-stage flow, Rainbow
     const user = userEvent.setup();
     const { container } = render(<App />);
 
-    // Math tab keeps 6 ∕ 20
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    // Math tab keeps 6 ∕ 25
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
 
     // Switch to Mandarin tab -> 5 ∕ 25 (dynamic) with 5 single-<button> cards in 2x3 grid
     await user.click(screen.getByTestId('subject-tab-mandarin'));

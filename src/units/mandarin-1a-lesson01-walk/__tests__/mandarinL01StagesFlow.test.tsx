@@ -79,8 +79,8 @@ describe('Mandarin 1A Lesson 1 《一起走》: Full 5-stage flow, anti-spoiler 
     const user = userEvent.setup();
     const { container } = render(<App />);
 
-    // Default Math tab maintains 6 ∕ 20
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    // Default Math tab maintains 6 ∕ 25
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
 
     // Switch to Mandarin tab -> shows 0 ∕ N (dynamic) and single-button L1 card (zero nested buttons)
     await user.click(screen.getByTestId('subject-tab-mandarin'));
@@ -316,12 +316,12 @@ describe('Mandarin 1A Lesson 1 《一起走》: Full 5-stage flow, anti-spoiler 
     expect(within(drawer).getByTestId('parent-unit-badges')).toHaveTextContent('2 / 5');
     await user.click(screen.getByTestId('close-parent-notes-button'));
 
-    // Back Home -> Mandarin tab displays 5 ∕ N (dynamic); switching to Math still shows 6 ∕ 20
+    // Back Home -> Mandarin tab displays 5 ∕ N (dynamic); switching to Math still shows 6 ∕ 25
     await user.click(screen.getByTestId('back-button'));
     expect(screen.getByTestId('total-badge-count')).toHaveTextContent(
       `5 ∕ ${MANDARIN_BADGE_CAPACITY}`,
     );
     await user.click(screen.getByTestId('subject-tab-math'));
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
   });
 });

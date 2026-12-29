@@ -768,6 +768,14 @@ export const PHRASE_POLYPHONE_RULES: Readonly<Record<string, string>> = {
   轉斜了: '轉[ㄓㄨㄢˇ]斜[ㄒㄧㄝˊ]了[˙ㄌㄜ]',
   蓋出: '蓋[ㄍㄞˋ]出',
   哪種形狀: '哪[ㄋㄚˇ]種[ㄓㄨㄥˇ]形狀',
+
+  // g1s1 Math Deep Thinking Hall (math-1a-deep-thinking) tail-only polyphone locks
+  金冠: '金冠[ㄍㄨㄢ]',
+  這個物品: '這個[˙ㄍㄜ]物品',
+  '和3點半': '和[ㄏㄢˋ]3點半',
+  '和 3 點半': '和[ㄏㄢˋ] 3 點半',
+  開會: '開會[ㄏㄨㄟˋ]',
+  借幾顆: '借幾[ㄐㄧˇ]顆',
 };
 
 const SORTED_PHRASES = Object.keys(PHRASE_POLYPHONE_RULES).sort((a, b) => b.length - a.length);

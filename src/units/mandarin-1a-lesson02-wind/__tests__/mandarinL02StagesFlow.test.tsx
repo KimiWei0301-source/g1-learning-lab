@@ -85,8 +85,8 @@ describe('Mandarin 1A Lesson 2 《大風吹》: Full 5-stage flow, anti-spoiler 
     const user = userEvent.setup();
     const { container } = render(<App />);
 
-    // Default Math tab maintains 6 ∕ 20
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    // Default Math tab maintains 6 ∕ 25
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
 
     // Switch to Mandarin tab -> displays 2 ∕ 10 (dynamic) with L1 & L2 side-by-side single-<button> cards
     await user.click(screen.getByTestId('subject-tab-mandarin'));
@@ -336,12 +336,12 @@ describe('Mandarin 1A Lesson 2 《大風吹》: Full 5-stage flow, anti-spoiler 
     expect(within(drawer).getByTestId('parent-feynman-summary')).toBeInTheDocument();
     await user.click(screen.getByTestId('close-parent-notes-button'));
 
-    // Back Home -> Mandarin tab displays 7 ∕ 10 (L1 2 + L2 5); switching to Math still shows 6 ∕ 20
+    // Back Home -> Mandarin tab displays 7 ∕ 10 (L1 2 + L2 5); switching to Math still shows 6 ∕ 25
     await user.click(screen.getByTestId('back-button'));
     expect(screen.getByTestId('total-badge-count')).toHaveTextContent(
       `7 ∕ ${MANDARIN_BADGE_CAPACITY}`,
     );
     await user.click(screen.getByTestId('subject-tab-math'));
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('6 ∕ 25');
   });
 });

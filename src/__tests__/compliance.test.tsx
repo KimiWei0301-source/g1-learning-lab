@@ -115,6 +115,15 @@ import { MATH_MOCK_BANK } from '../components/mockExam/mathMockBank';
 import { MANDARIN_MOCK_BANK } from '../components/mockExam/mandarinMockBank';
 import { SEMESTER_PACKS } from '../semesters/registry';
 import { G1S1_MATH_STORY_SKINS } from '../utils/g1s1MathStorySkins';
+import { DEEP_THINKING_MISCONCEPTION_GUIDES } from '../units/math-1a-deep-thinking/data/mathDeepThinkingData';
+import {
+  DT_STAGE1_DETECTIVE_SETS,
+  DT_STAGE2_REVERSE_BANK,
+  DT_STAGE3_TIME_BANK,
+  DT_STAGE4_ORDER_SETS,
+  DT_STAGE5_COURT_BANK,
+  DT_STAGE5_COURT_PROMPT,
+} from '../units/math-1a-deep-thinking/engine/mathDeepThinkingEngine';
 
 const SRC_ROOT = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(SRC_ROOT, '..');
@@ -540,6 +549,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     const targetFiles = PRODUCTION_FILES.filter(
       (f) =>
         f.includes('math-1a-unit07-shapes') ||
+        f.includes('math-1a-deep-thinking') ||
         f.includes(`${path.sep}atlas${path.sep}`) ||
         f.includes(`${path.sep}feynman${path.sep}`) ||
         f.includes(`${path.sep}mockExam${path.sep}`),
@@ -551,6 +561,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         expect(code, `Out-of-scope term "${term}" found in ${file}`).not.toContain(term);
       }
       if (
+        file.includes('math-1a-deep-thinking') ||
         file.includes(`${path.sep}atlas${path.sep}`) ||
         file.includes(`${path.sep}feynman${path.sep}`) ||
         file.includes(`${path.sep}mockExam${path.sep}`)
@@ -565,18 +576,19 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         f.includes('math-1a-unit06-addition') ||
         f.includes('math-1a-unit07-shapes') ||
         f.includes('math-1a-unit08-subtraction') ||
-        f.includes('math-1a-unit09-clock'),
+        f.includes('math-1a-unit09-clock') ||
+        f.includes('math-1a-deep-thinking'),
     );
     for (const file of mathUnitFiles) {
       const code = stripComments(fs.readFileSync(file, 'utf-8'));
       expect(code, `Forbidden PR #9 copy "亮著的" found in ${file}`).not.toContain('亮著的');
-      if (file.includes('math-1a-unit09-clock')) {
+      if (file.includes('math-1a-unit09-clock') || file.includes('math-1a-deep-thinking')) {
         expect(code, `Grade-2 clock term "幾時幾分" found in ${file}`).not.toContain('幾時幾分');
       }
     }
   });
 
-  it('keeps all unit engines (Math U6-U9 + Mandarin L01-L07), visualAtlasEngine, feynmanEngine, mockExamEngine, and recentQuestionPool 100% pure TypeScript with ZERO React imports', () => {
+  it('keeps all unit engines (Math U6-U9 + Deep Thinking + Mandarin L01-L07), visualAtlasEngine, feynmanEngine, mockExamEngine, and recentQuestionPool 100% pure TypeScript with ZERO React imports', () => {
     const enginePaths = [
       path.join(SRC_ROOT, 'utils/recentQuestionPool.ts'),
       path.join(SRC_ROOT, 'utils/g1s1MathStorySkins.ts'),
@@ -584,6 +596,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       path.join(SRC_ROOT, 'units/math-1a-unit07-shapes/engine/shapesEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit08-subtraction/engine/subtractionEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit09-clock/engine/clockEngine.ts'),
+      path.join(SRC_ROOT, 'units/math-1a-deep-thinking/engine/mathDeepThinkingEngine.ts'),
       path.join(SRC_ROOT, 'units/mandarin-1a-lesson01-walk/engine/mandarinL01Engine.ts'),
       path.join(SRC_ROOT, 'units/mandarin-1a-lesson02-wind/engine/mandarinL02Engine.ts'),
       path.join(SRC_ROOT, 'units/mandarin-1a-lesson03-train/engine/mandarinL03Engine.ts'),
@@ -623,12 +636,13 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     }
   });
 
-  it('enforces <= 30 Chinese characters on all Unit 6-9 & Mandarin L01-L07 prompts/hints, Visual Atlas mnemonics, and Feynman Lab missions', () => {
+  it('enforces <= 30 Chinese characters on all Unit 6-9, Deep Thinking & Mandarin L01-L07 prompts/hints, Visual Atlas mnemonics, and Feynman Lab missions', () => {
     for (const guide of [
       ...UNIT06_MISCONCEPTION_GUIDES,
       ...UNIT07_MISCONCEPTION_GUIDES,
       ...UNIT08_MISCONCEPTION_GUIDES,
       ...UNIT09_MISCONCEPTION_GUIDES,
+      ...DEEP_THINKING_MISCONCEPTION_GUIDES,
       ...MANDARIN_L01_MISCONCEPTION_GUIDES,
       ...MANDARIN_L02_MISCONCEPTION_GUIDES,
       ...MANDARIN_L03_MISCONCEPTION_GUIDES,
@@ -1833,13 +1847,36 @@ describe('Global Compliance Gate (design_principles.md)', () => {
         skin.shortPlace,
         skin.maxPromptPreview,
       ]),
+      '數學深度思考館',
+      '跨單元思維大冒險',
+      '因果排序金冠徽章',
+      DT_STAGE5_COURT_PROMPT,
+      ...DT_STAGE1_DETECTIVE_SETS.flatMap((s) => [
+        s.promptText,
+        s.q1Text,
+        s.q2Text,
+        ...s.candidates.map((c) => c.label),
+      ]),
+      ...DT_STAGE2_REVERSE_BANK.flatMap((q) => [q.promptText, q.wrongHint]),
+      ...DT_STAGE3_TIME_BANK.flatMap((q) => [q.promptText, q.answerLabel, q.wrongHint]),
+      ...DT_STAGE4_ORDER_SETS.flatMap((s) => [
+        s.promptText,
+        s.wrongHint,
+        ...s.steps.map((st) => st.label),
+      ]),
+      ...DT_STAGE5_COURT_BANK.flatMap((c) => [
+        c.sillyQuote,
+        c.truthfulStatement,
+        c.sillyReasoning,
+        c.wrongHint,
+      ]),
     ];
     for (const s of sampleAll) {
       expect(convertToZhuyinIvs(s)).not.toContain(String.fromCodePoint(0xe01e0));
     }
   });
 
-  it('enforces ZERO nested <button> across Home Math/Mandarin, U6-U9 & Mandarin L1-L7 Lobbies/Stages, Visual Atlas, Feynman Lab, and Dual-Subject Parent Notes DOM', async () => {
+  it('enforces ZERO nested <button> across Home Math/Mandarin, U6-U9 + Deep Thinking & Mandarin L1-L7 Lobbies/Stages, Visual Atlas, Feynman Lab, and Dual-Subject Parent Notes DOM', async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
 
@@ -1851,7 +1888,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
       expect(container.querySelectorAll('ruby, rt').length, `<ruby>/<rt> in ${label}`).toBe(0);
     };
 
-    assertDomClean('HomePage 2x2');
+    assertDomClean('HomePage 3x2 Math');
 
     // Open 2x3 SemesterPickerModal & gently preview g1s2
     await user.click(screen.getByTestId('semester-picker-trigger'));
@@ -1860,7 +1897,7 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     assertDomClean('SemesterPickerModal g1s2 preview');
     await user.click(screen.getByTestId('close-semester-picker-button'));
 
-    // Open Parent Notes & switch all 4 Math tabs + Mandarin L1-L7 tabs
+    // Open Parent Notes & switch all 5 Math tabs + Mandarin L1-L7 tabs
     await user.click(screen.getByTestId('open-parent-notes-button'));
     assertDomClean('ParentNotesDrawer U6');
     await user.click(screen.getByTestId('parent-tab-math-1a-unit07-shapes'));
@@ -1869,6 +1906,8 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     assertDomClean('ParentNotesDrawer U8');
     await user.click(screen.getByTestId('parent-tab-math-1a-unit09-clock'));
     assertDomClean('ParentNotesDrawer U9');
+    await user.click(screen.getByTestId('parent-tab-math-1a-deep-thinking'));
+    assertDomClean('ParentNotesDrawer Deep Thinking');
     await user.click(screen.getByTestId('parent-subject-mandarin'));
     assertDomClean('ParentNotesDrawer Mandarin L1');
     await user.click(screen.getByTestId('parent-tab-mandarin-1a-lesson02-wind'));
@@ -1921,12 +1960,13 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     await user.click(screen.getByTestId('feynman-back-hub-button'));
     await user.click(screen.getByTestId('back-button'));
 
-    // Visit all 4 Math Unit Lobbies + all 20 Stages
+    // Visit all 5 Math Unit Lobbies + all 25 Stages
     for (const unitBtn of [
       { testId: 'enter-unit06-button', name: 'Unit 6' },
       { testId: 'enter-unit07-button', name: 'Unit 7' },
       { testId: 'enter-unit08-button', name: 'Unit 8' },
       { testId: 'enter-unit09-button', name: 'Unit 9' },
+      { testId: 'enter-deep-thinking-button', name: 'Deep Thinking' },
     ]) {
       await user.click(screen.getByTestId(unitBtn.testId));
       assertDomClean(`${unitBtn.name} Lobby`);

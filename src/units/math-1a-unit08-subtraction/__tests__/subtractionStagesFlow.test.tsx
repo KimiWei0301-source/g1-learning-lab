@@ -41,7 +41,7 @@ describe('Unit 8 Subtraction: Full 5-stage flow, manipulatives, U9 backward comp
     expect(screen.getByTestId('home-card-unit07')).toBeInTheDocument();
     expect(screen.getByTestId('home-card-unit08')).toBeInTheDocument();
     expect(screen.getByTestId('home-card-unit09')).toBeInTheDocument();
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('3 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('3 ∕ 25');
 
     // Enter Unit 8 Lobby
     await user.click(screen.getByTestId('enter-unit08-button'));
@@ -233,6 +233,6 @@ describe('Unit 8 Subtraction: Full 5-stage flow, manipulatives, U9 backward comp
 
     // Return Home -> global badge counter shows 8 / 20 (0 U6 + 0 U7 + 5 U8 + 3 U9)
     await user.click(screen.getByTestId('back-button'));
-    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('8 ∕ 20');
+    expect(screen.getByTestId('total-badge-count')).toHaveTextContent('8 ∕ 25');
   });
 });

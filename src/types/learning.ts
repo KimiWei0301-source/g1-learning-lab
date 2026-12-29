@@ -79,11 +79,19 @@ export type MandarinL07MisconceptionCode =
   | 'l07_punct_sentence_mix'
   | 'l07_thinking_logic_mix';
 
+export type MathDeepThinkingMisconceptionCode =
+  | 'dt_two_q_logic_mix'
+  | 'dt_reverse_op_mix'
+  | 'dt_time_shift_mix'
+  | 'dt_causal_order_mix'
+  | 'dt_court_trap_mix';
+
 export type MisconceptionCode =
   | Unit06MisconceptionCode
   | Unit07MisconceptionCode
   | Unit08MisconceptionCode
   | Unit09MisconceptionCode
+  | MathDeepThinkingMisconceptionCode
   | MandarinL01MisconceptionCode
   | MandarinL02MisconceptionCode
   | MandarinL03MisconceptionCode
@@ -97,6 +105,7 @@ export type UnitId =
   | 'math-1a-unit07-shapes'
   | 'math-1a-unit08-subtraction'
   | 'math-1a-unit09-clock'
+  | 'math-1a-deep-thinking'
   | 'mandarin-1a-lesson01-walk'
   | 'mandarin-1a-lesson02-wind'
   | 'mandarin-1a-lesson03-train'
