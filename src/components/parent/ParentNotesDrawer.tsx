@@ -54,6 +54,7 @@ import {
 import { TouchButton } from '../layout/TouchButton';
 import { getSemesterPack } from '../../semesters/registry';
 import type { SemesterPack } from '../../semesters/types';
+import { ParentSyncPanel } from './ParentSyncPanel';
 
 const FEYNMAN_SHORT_CODES: readonly FeynmanShortCode[] = ['U6', 'U7', 'U8', 'U9'] as const;
 
@@ -80,13 +81,14 @@ export interface ParentNotesDrawerProps {
   mandarinFeynmanProgress?: G1MandarinFeynmanProgress;
   mockExamProgress?: G1MockExamProgress;
   onClearProgress: () => void;
+  onProgressSynced?: () => void;
 }
 
 /**
  * Parent Notes Drawer strictly isolated to plain Traditional Chinese sans-serif
  * (`.font-parent-plain`, NO Zhuyin font, NO IVS characters).
- * Provides a top-level [數學 | 國語] subject switcher scalable to Math U6–U9 + Mandarin L1–L7
- * while staying single-screen zero-scroll at 1024x768 & 1440x900 with >=56x56 touch targets.
+ * Provides a top-level [數學 | 國語 | 跨裝置同步與離線] switcher scalable to Math U6–U9 +
+ * Mandarin L1–L7 while staying single-screen zero-scroll at 1024x768 & 1440x900 with >=56x56 touch targets.
  */
 export function ParentNotesDrawer({
   open,
@@ -100,6 +102,7 @@ export function ParentNotesDrawer({
   mandarinFeynmanProgress,
   mockExamProgress,
   onClearProgress,
+  onProgressSynced,
 }: ParentNotesDrawerProps) {
   const resolvedPack = activePack ?? getSemesterPack('g1s1');
   const resolveSubject = (unitId: UnitId): 'math' | 'mandarin' => {
@@ -107,7 +110,7 @@ export function ParentNotesDrawer({
     return found?.subject === 'mandarin' ? 'mandarin' : 'math';
   };
 
-  const [activeSubject, setActiveSubject] = useState<'math' | 'mandarin'>(() =>
+  const [activeSubject, setActiveSubject] = useState<'math' | 'mandarin' | 'sync'>(() =>
     resolveSubject(defaultUnitId),
   );
   const [selectedUnitId, setSelectedUnitId] = useState<UnitId>(defaultUnitId);
@@ -188,8 +191,12 @@ export function ParentNotesDrawer({
       (activeUnit.progress.misconceptionCounts[a.code] ?? 0),
   );
 
-  const handleSwitchSubject = (subj: 'math' | 'mandarin') => {
+  const handleSwitchSubject = (subj: 'math' | 'mandarin' | 'sync') => {
     setActiveSubject(subj);
+    if (subj === 'sync') {
+      setConfirmClear(false);
+      return;
+    }
     const pool = subj === 'mandarin' ? mandarinUnits : mathUnits;
     if (pool.length > 0 && !pool.some((u) => u.unitId === selectedUnitId)) {
       setSelectedUnitId(pool[0].unitId);
@@ -225,7 +232,9 @@ export function ParentNotesDrawer({
               家長小筆記（全站徽章 {totalUnlockedAll} / {totalCapacityAll}）
             </h2>
             <p className="text-xs text-slate-600 leading-tight mt-0.5">
-              {activeUnit.unitTitle}｜無注音家長閱讀介面
+              {activeSubject === 'sync'
+                ? '跨裝置同步與離線｜無注音家長管理介面'
+                : `${activeUnit.unitTitle}｜無注音家長閱讀介面`}
             </p>
             <p
               className="text-[11px] font-semibold text-sky-800 leading-tight mt-0.5"
@@ -249,14 +258,18 @@ export function ParentNotesDrawer({
             activeSubject === 'mandarin' ? 'py-1 gap-1' : 'py-1.5 gap-1.5'
           }`}
         >
-          {/* Top-level dual-subject switcher: Math vs. Mandarin (>= 56x56 each) */}
-          <div className="shrink-0 grid grid-cols-2 gap-1.5" role="tablist" aria-label="科目切換">
+          {/* Top-level switcher: Math | Mandarin | Cross-Device Sync & Offline (>= 56x56 each) */}
+          <div
+            className="shrink-0 grid grid-cols-3 gap-1.5"
+            role="tablist"
+            aria-label="科目與同步切換"
+          >
             <TouchButton
               role="tab"
               aria-selected={activeSubject === 'math'}
               variant={activeSubject === 'math' ? 'primary' : 'ghost'}
               onClick={() => handleSwitchSubject('math')}
-              className="w-full text-xs xl:text-sm px-3"
+              className="w-full text-xs xl:text-sm px-2 whitespace-nowrap"
               data-testid="parent-subject-math"
             >
               數學（{mathUnlocked} / {mathCapacity}）
@@ -266,15 +279,29 @@ export function ParentNotesDrawer({
               aria-selected={activeSubject === 'mandarin'}
               variant={activeSubject === 'mandarin' ? 'success' : 'ghost'}
               onClick={() => handleSwitchSubject('mandarin')}
-              className="w-full text-xs xl:text-sm px-3"
+              className="w-full text-xs xl:text-sm px-2 whitespace-nowrap"
               data-testid="parent-subject-mandarin"
             >
               國語（{mandarinUnlocked} / {mandarinCapacity}）
             </TouchButton>
+            <TouchButton
+              role="tab"
+              aria-selected={activeSubject === 'sync'}
+              variant={activeSubject === 'sync' ? 'indigo' : 'ghost'}
+              onClick={() => handleSwitchSubject('sync')}
+              className="w-full text-xs xl:text-sm px-1.5 whitespace-nowrap"
+              data-testid="parent-subject-sync"
+            >
+              跨裝置同步與離線
+            </TouchButton>
           </div>
 
-          {/* Unit / Lesson tabs row within active subject (1-row 5 Math tabs; 1-row scalable L1-L7 grid for Mandarin) */}
-          <div
+          {activeSubject === 'sync' ? (
+            <ParentSyncPanel onProgressSynced={onProgressSynced} />
+          ) : (
+            <>
+              {/* Unit / Lesson tabs row within active subject (1-row 5 Math tabs; 1-row scalable L1-L7 grid for Mandarin) */}
+              <div
             className={`shrink-0 grid ${
               visibleUnits.length >= 5 ? 'gap-1' : 'gap-1.5'
             } ${
@@ -717,49 +744,59 @@ export function ParentNotesDrawer({
               })}
             </div>
           </section>
-        </div>
-
-        {/* Footer: clear progress */}
-        <div className="shrink-0 px-5 py-2 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-          {!confirmClear ? (
-            <>
-              <span className="text-xs text-slate-500">
-                僅儲存於此裝置瀏覽器，不上傳任何資料。
-              </span>
-              <TouchButton
-                variant="ghost"
-                onClick={() => setConfirmClear(true)}
-                className="text-sm text-rose-700 border-rose-300 hover:bg-rose-50 px-4 shrink-0"
-                data-testid="clear-progress-button"
-              >
-                一鍵清除紀錄
-              </TouchButton>
             </>
-          ) : (
-            <div className="w-full flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-rose-700">
-                確定清除全站所有單元徽章與迷思紀錄？
-              </span>
-              <div className="flex items-center gap-2 shrink-0">
-                <TouchButton
-                  variant="ghost"
-                  onClick={() => setConfirmClear(false)}
-                  className="text-sm px-3"
-                >
-                  取消
-                </TouchButton>
-                <TouchButton
-                  variant="primary"
-                  onClick={handleConfirmClear}
-                  className="text-sm bg-rose-600 hover:bg-rose-700 border-rose-700 px-3"
-                  data-testid="confirm-clear-progress-button"
-                >
-                  確認清除
-                </TouchButton>
-              </div>
-            </div>
           )}
         </div>
+
+        {/* Footer: clear progress (Math/Mandarin tabs) or compact privacy note (Sync tab) */}
+        {activeSubject === 'sync' ? (
+          <div className="shrink-0 px-5 py-1.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-slate-500">
+              同步碼僅於本機編碼與還原，不上傳任何資料至雲端伺服器。
+            </span>
+          </div>
+        ) : (
+          <div className="shrink-0 px-5 py-2 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+            {!confirmClear ? (
+              <>
+                <span className="text-xs text-slate-500">
+                  僅儲存於此裝置瀏覽器，不上傳任何資料。
+                </span>
+                <TouchButton
+                  variant="ghost"
+                  onClick={() => setConfirmClear(true)}
+                  className="text-sm text-rose-700 border-rose-300 hover:bg-rose-50 px-4 shrink-0"
+                  data-testid="clear-progress-button"
+                >
+                  一鍵清除紀錄
+                </TouchButton>
+              </>
+            ) : (
+              <div className="w-full flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-rose-700">
+                  確定清除全站所有單元徽章與迷思紀錄？
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <TouchButton
+                    variant="ghost"
+                    onClick={() => setConfirmClear(false)}
+                    className="text-sm px-3"
+                  >
+                    取消
+                  </TouchButton>
+                  <TouchButton
+                    variant="primary"
+                    onClick={handleConfirmClear}
+                    className="text-sm bg-rose-600 hover:bg-rose-700 border-rose-700 px-3"
+                    data-testid="confirm-clear-progress-button"
+                  >
+                    確認清除
+                  </TouchButton>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </aside>
     </div>
   );

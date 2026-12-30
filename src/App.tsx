@@ -154,6 +154,16 @@ export function App() {
   );
   const [parentNotesOpen, setParentNotesOpen] = useState(false);
 
+  const handleReloadAllProgress = () => {
+    setActiveSemesterId(loadActiveSemesterId());
+    setProgress(loadProgress());
+    setAtlasProgress(loadVisualAtlasProgress());
+    setFeynmanProgress(loadFeynmanProgress());
+    setMandarinAtlasProgress(loadMandarinVisualAtlasProgress());
+    setMandarinFeynmanProgress(loadMandarinFeynmanProgress());
+    setMockExamProgress(loadMockExamProgress());
+  };
+
   const handleSelectSemester = (semesterId: SemesterId) => {
     const resolved = saveActiveSemesterId(semesterId);
     setActiveSemesterId(resolved);
@@ -801,6 +811,7 @@ export function App() {
         mandarinFeynmanProgress={mandarinFeynmanProgress}
         mockExamProgress={mockExamProgress}
         onClearProgress={handleClearProgress}
+        onProgressSynced={handleReloadAllProgress}
       />
     </>
   );

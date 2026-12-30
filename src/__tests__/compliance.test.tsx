@@ -598,6 +598,8 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     const enginePaths = [
       path.join(SRC_ROOT, 'utils/recentQuestionPool.ts'),
       path.join(SRC_ROOT, 'utils/g1s1MathStorySkins.ts'),
+      path.join(SRC_ROOT, 'utils/progressSync.ts'),
+      path.join(SRC_ROOT, 'utils/pwa.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit06-addition/engine/additionEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit07-shapes/engine/shapesEngine.ts'),
       path.join(SRC_ROOT, 'units/math-1a-unit08-subtraction/engine/subtractionEngine.ts'),
@@ -1964,6 +1966,8 @@ describe('Global Compliance Gate (design_principles.md)', () => {
     assertDomClean('ParentNotesDrawer Mandarin L6');
     await user.click(screen.getByTestId('parent-tab-mandarin-1a-lesson07-echo'));
     assertDomClean('ParentNotesDrawer Mandarin L7');
+    await user.click(screen.getByTestId('parent-subject-sync'));
+    assertDomClean('ParentNotesDrawer Sync & Offline');
     await user.click(screen.getByTestId('close-parent-notes-button'));
 
     // Visit Visual Atlas Hub + all 4 Atlases (Study & Puzzle modes)

@@ -12,6 +12,7 @@
     "verify:layout": "node scripts/verify-layout.mjs"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
@@ -29,6 +30,7 @@
     "tailwindcss": "^4.1.4",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^3.1.2"
   }
 }

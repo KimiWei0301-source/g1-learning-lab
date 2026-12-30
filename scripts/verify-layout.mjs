@@ -12,13 +12,13 @@
  * - All interactive touch targets >= 56x56px, zero clipping, zero overlap
  * - Zero nested <button>, zero <ruby>/<rt>, zero SVG <title>, zero console/HTTP errors
  *
- * Full-Site Coverage: 203 unique views x 2 resolutions = 406 screenshots
+ * Full-Site Coverage: 204 unique views x 2 resolutions = 408 screenshots
  * (392 baseline views across Home Math 3x2 + Deep Thinking Hall + 3-col 56px extensions,
  *  Home Mandarin L1-L7 + 3-col 56px extensions, Dual-Subject ParentNotes Math U6-U9/DT +
- *  Mandarin L1-L7, Math U6-U9 + Deep Thinking Lobbies/25 Stages/Visual Atlas/Feynman Lab,
- *  Mandarin L1-L7 Lobbies/35 Stages/Mandarin Visual Atlas/Mandarin StarFox Feynman Lab, and
- *  Grade-1 Math & Mandarin Final Mock Exam + Diagnosis + Wrong Review, PLUS 7 dedicated
- *  Select-Then-Confirm idle/pre-select/solved views verifying zero premature grading).
+ *  Mandarin L1-L7 + Cross-Device Sync & Offline tab, Math U6-U9 + Deep Thinking Lobbies/25 Stages/
+ *  Visual Atlas/Feynman Lab, Mandarin L1-L7 Lobbies/35 Stages/Mandarin Visual Atlas/Mandarin
+ *  StarFox Feynman Lab, and Grade-1 Math & Mandarin Final Mock Exam + Diagnosis + Wrong Review,
+ *  PLUS 7 dedicated Select-Then-Confirm idle/pre-select/solved views verifying zero premature grading).
  */
 
 import { spawn } from 'node:child_process';
@@ -791,6 +791,9 @@ async function main() {
         await page.getByTestId('parent-tab-mandarin-1a-lesson07-echo').click();
         await page.getByTestId('parent-mandarin-cheatsheet').waitFor({ state: 'visible' });
         await runCheck('05h-parent-notes-m1l7', { expectParentPlain: true });
+        await page.getByTestId('parent-subject-sync').click();
+        await page.getByTestId('parent-sync-panel').waitFor({ state: 'visible' });
+        await runCheck('05i-parent-notes-sync', { expectParentPlain: true });
         await page.getByTestId('close-parent-notes-button').click();
 
         // ==================== UNIT 6 (12 views: 06..13 incl. 4-state confirm gate) ====================
