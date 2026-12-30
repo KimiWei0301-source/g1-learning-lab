@@ -15,9 +15,9 @@
   - `src/components/layout/`：跨單元共用 `StageLayout`（單屏零捲動框架、大觸控按鈕、徽章列）。
   - `src/components/shared/`：全站共用互動元件（如 `ConfirmAnswerBar` 單行防誤觸預選確認動作列）。
   - `src/components/thinking/`：小一版三大共用思維桌遊引擎（`TwoQuestionGuessGame`、`SillyAssistantCourtGame`、`ThreeStepOrderGame`）。
-  - `src/components/parent/`：《家長小筆記》抽屜（`ParentNotesDrawer.tsx`，獨立無注音字體）。
+  - `src/components/parent/`：《家長小筆記》抽屜（`ParentNotesDrawer.tsx` 與 `ParentSyncPanel.tsx`，獨立無注音字體，支援免帳號 `G1SYNC1` 跨裝置進度同步、`.json` 備份與 `sessionStorage` 單步復原）。
   - `src/units/<subject>-<grade>-<unit>/`：各單元獨立引擎（純 TypeScript，零 React 依賴）、互動關卡元件、原創 SVG 徽章與迷思陪聊資料。
-  - `src/storage/`：獨立本機持久化鍵 `g1_learning_lab_progress_v1`（`schemaVersion: 1`），未來擴充圖鑑與費曼特訓室另開獨立鍵，絕不破壞既有進度。
+  - `src/storage/` 與 `src/utils/`：嚴守 43 鍵零碰撞本機持久化（`G1SYNC1` 僅同步 37 鍵白名單、嚴格排除 6 組 `recentPool` 鍵、0 新增 `localStorage` 鍵），並透過 `vite-plugin-pwa` 預快取 1.10 MB 全注音子集字型支援完全離線練習。
 
 ---
 

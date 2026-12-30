@@ -4,10 +4,10 @@
 
 ## 1. 平台定位與國小六年雙站分工
 
-* **技術棧**：純前端 `React 19 + Vite 6 + TypeScript (strict) + Tailwind CSS v4`，無後端資料庫、無帳號登入，透過 GitHub Actions（`.github/workflows/deploy.yml`）部署至 GitHub Pages。
+* **技術棧**：純前端 `React 19 + Vite 6 + TypeScript (strict) + Tailwind CSS v4 + vite-plugin-pwa (Workbox) + fflate`，無後端資料庫、無帳號登入，透過 GitHub Actions（`.github/workflows/deploy.yml`）部署至 GitHub Pages，支援 iPadOS / iOS / Android / 桌機離線原生 PWA 啟動。
 * **雙站分工**：
-  * **`g1-learning-lab`（本站）**：專責 **國小一～三年級注音護眼階段（`g1s1`–`g3s2`，共 6 學期槽）**，內建 `BpmfGenSenRounded-M` 全注音字型、IVS 破音鎖定與 `bopomofoPolicy: 'always' | 'toggleable'`（一上／一下全程注音，小二起預留注音開關）。
-  * **`g4-math-lab`（姊妹站）**：專責 **國小四～六年級無注音閱讀階段（`g4s1`–`g6s2`）**，與本站完全獨立部署與儲存。
+  * **`g1-learning-lab`（本站）**：專責 **國小一～三年級注音護眼階段（`g1s1`–`g3s2`，共 6 學期槽）**，內建 `BpmfGenSenRounded-M` 全注音字型、IVS 破音鎖定與 `bopomofoPolicy: 'always' | 'toggleable'`（一上／一下全程注音，小二起預留注音開關），跨裝置同步碼採 **`G1SYNC1`** 前綴。
+  * **`g4-math-lab`（姊妹站）**：專責 **國小四～六年級無注音閱讀階段（`g4s1`–`g6s2`）**，與本站完全獨立部署與儲存（跨站同步碼 `G4SYNC1` 於匯入時友善攔截）。
 
 ## 2. 四大閉環學習引擎與專案模組地圖
 
@@ -20,7 +20,8 @@
 | **2. 考前 3 分鐘圖像記憶圖鑑** | `src/components/atlas/`（數）＋ `src/components/mandarinAtlas/`（國） | 數 4 張 16 槽 ＋ 國 4 張 16 槽（共 8 張 32 槽純向量 SVG） | `viewBox="0 0 800 420"`、防原序洗牌；**拼圖模式未解鎖槽位隱藏答案標籤（國語圖鑑嚴格 0 個 SVG `<text>` 防破梗）** |
 | **3. 星狐小老師費曼特訓室** | `src/components/feynman/`（數）＋ `src/components/mandarinFeynman/`（國） | 數 8 題 ＋ 國 8 題（共 16 題三步費曼＋15 秒親子口說任務） | 共用 `src/components/feynman/StarFoxMascotSvg.tsx`（`confused` / `thinking` / `celebrate`）；Step 1–2 接入 `ConfirmAnswerBar` 先預選再確認（答對無縫進下一步）；國語頁首採分類名防破梗 |
 | **4. 🏆 期末綜合模擬考＋弱點診斷** | `src/components/mockExam/`（`mockExamEngine.ts`, `mathMockBank.ts`, `mandarinMockBank.ts`, `mockExamStorage.ts`, `MockExamStage.tsx`, `MockExamDiagnosisCard.tsx`, `MockExamMiniVisual.tsx`） | 數 24 題池 ＋ 國 28 題池（共 52 題，每次 2+2+2+2 抽 8 題） | **嚴格不跨科**；考中隱藏單元標籤＋溫和正計時（零紅倒數）；連考 3 份 0 重疊；考後零紅叉 2 欄診斷卡＋同科費曼／圖鑑／主線三合一傳送門 |
-| **家長工具與字型守門** | `src/components/parent/ParentNotesDrawer.tsx`、`src/components/zhuyin/polyphoneDict.ts`、`src/components/zhuyin/ZhuyinText.tsx`（`AntiSpoilerZhuyinText`）、`public/fonts/BpmfGenSenRounded-M-Subset.woff2` | 全站 0 缺字、6,095 IVS、`ParentNotesDrawer` 雙科摘要 | 家長區一律 `.font-parent-plain`（無注音）；「一鍵清除紀錄」僅清除主線鍵（`clearProgress`）、絕不跨鍵清空 |
+| **家長工具與字型守門** | `src/components/parent/ParentNotesDrawer.tsx`、`src/components/parent/ParentSyncPanel.tsx`、`src/components/zhuyin/polyphoneDict.ts`、`src/components/zhuyin/ZhuyinText.tsx`（`AntiSpoilerZhuyinText`）、`public/fonts/BpmfGenSenRounded-M-Subset.woff2` | 全站 0 缺字、6,095 IVS、`ParentNotesDrawer` 三頁籤（數學／國語／跨裝置同步與離線） | 家長區一律 `.font-parent-plain`（無注音）；「一鍵清除紀錄」僅清除主線鍵（`clearProgress`）、絕不跨鍵清空；同步／復原後經由 `App.tsx` `handleReloadAllProgress` 即時刷新全站進度（`HomePage.tsx` 0 變動） |
+| **PWA 離線原生化與跨裝置同步（`G1SYNC1`）** | `vite.config.ts`（`VitePWA`）、`index.html`、`public/icons/`（4 張純圖像星狐 PNG）、`src/utils/pwa.ts`、`src/utils/progressSync.ts` | Workbox 預快取含 1.10 MB 全注音字型（上限 4 MB）；`G1SYNC1.<CRC32-8>.<Base64URL>`（`fflate`） | Service Worker 僅於 `import.meta.env.PROD` 註冊；manifest 全採相對路徑相容 GitHub Pages；同步採動態 37 鍵白名單（排除 6 組 `recentPool`）、`G4SYNC1` 攔截、乾跑預覽、智慧聯集合併（預設）與 `sessionStorage` 單步復原 |
 
 ## 3. `localStorage` 命名空間與 43 鍵零碰撞鐵律
 
@@ -36,6 +37,9 @@
   6. `g1_learning_lab_mandarin_feynman_v1`（slot: `mandarinFeynman`，國語費曼 8 題）
   7. `g1_learning_lab_mock_exam_v1`（slot: `mockExam`，數國雙科模擬考紀錄）
 * **未來學期鍵（`g1s2`–`g3s2`）**：統一產生 `` `g1_learning_lab_${semesterId}_${slot}_v1` ``（6 學期 × 7 槽 ＋ 1 偏好鍵 ＝ **43 組鍵 0 碰撞**）。
+* **跨裝置同步鍵治理（`src/utils/progressSync.ts`，0 新增 `localStorage` 鍵）**：
+  * 由 `SEMESTER_PACKS` × 非 `recentPool` 6 槽 ＋ `ACTIVE_SEMESTER_STORAGE_KEY` 動態產生 **37 鍵白名單**；嚴格排除全部 **6 組 `recentPool` 鍵**（永不匯出、永不覆蓋、永不干擾）。
+  * 單步復原快照僅存於 `sessionStorage['g1_learning_lab_sync_undo_v1']`，不佔用任何 `localStorage` 鍵。
 
 ## 4. 低中年級注音護眼、防誤觸確認與合規紅線（零放寬）
 
@@ -49,10 +53,10 @@
 
 1. **填寫學期包與版本設定**：於 `src/semesters/packs/g1s2Pack.ts`（或對應新學期包）宣告該學期各科出版社、單元清單、圖鑑／費曼／模擬考對應表，並保持 `src/semesters/packs/g1s1Pack.ts` 與 `g1s1` 全部生產碼 0 變動。
 2. **建立純 TS 單元引擎與防膩抽題**：新增純 TS 單元引擎與題庫，接入 `pickWithCooldown`（`src/utils/recentQuestionPool.ts`，命名空間加上學期前綴如 `g1s2:...`），遵循 108 課綱對應階段邊界與防破梗規範。
-3. **擴充延伸館與家長小筆記**：依學期包掛載該學期的圖像記憶圖鑑、星狐費曼特訓室、不跨科期末模擬考與《家長小筆記》分學期摘要（資料透過 `resolveSemesterStorageKey(semesterId, slot)` 寫入獨立鍵）。
+3. **擴充延伸館與家長小筆記**：依學期包掛載該學期的圖像記憶圖鑑、星狐費曼特訓室、不跨科期末模擬考與《家長小筆記》分學期摘要（資料透過 `resolveSemesterStorageKey(semesterId, slot)` 寫入獨立鍵，並自動納入 `G1SYNC1` 37 鍵白名單）。
 4. **字型與破音字前置實測**：對所有新增可見漢字實測 `public/fonts/BpmfGenSenRounded-M-Subset.woff2`（若缺字才以 `scripts/build-zhuyin-font.py` 重編子集），並於 `src/components/zhuyin/polyphoneDict.ts` 尾端補鎖新增多字破音詞條。
 5. **啟用學期並通過四道品質門禁**：將目標學期包 `status` 切為 `'active'`，確認以下四道門禁全綠後再開 PR：
-   * `npm test`（含 `src/__tests__/compliance.test.tsx`、`src/components/shared/__tests__/confirmAnswerGate.test.tsx` 與 `src/semesters/__tests__/semesterPack.test.tsx` 多鍵隔離測試）
-   * `npm run build`（`tsc -b && vite build` 0 錯誤）
-   * `npm run verify:layout`（`scripts/verify-layout.mjs`，目前基線：**406 / 406 項（203 畫面 × 2 解析度，含既有 392 基準＋14 幀防誤觸四態驗證）雙解析度全綠**，涵蓋 `1024×768` 與 `1440×900`）
+   * `npm test`（目前基線：**38 測試檔 / 194 測試全綠**，含 `compliance.test.tsx`、`confirmAnswerGate.test.tsx`、`semesterPack.test.tsx`、`progressSync.test.ts` 與 `ParentSyncPanel.test.tsx`）
+   * `npm run build`（`tsc -b && vite build` 0 錯誤、0 Rollup circular chunk warning，且 `dist/sw.js` 預快取清單包含 `fonts/BpmfGenSenRounded-M-Subset.woff2` 與 `icons/*.png`）
+   * `npm run verify:layout`（`scripts/verify-layout.mjs`，目前基線：**408 / 408 項（204 畫面 × 2 解析度，含 392 基準＋14 幀防誤觸四態＋2 幀家長跨裝置同步頁籤）雙解析度全綠**，涵蓋 `1024×768` 與 `1440×900`）
    * **雙解析度截圖目視驗收**：無捲動、無重疊、無孤字折行、無破梗。
